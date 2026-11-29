@@ -1664,6 +1664,8 @@
                 height: 23px
             }
         }
+        
+
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -1675,6 +1677,7 @@
 
     <div id="canvas-container"></div>
     <canvas id="skyCanvas"></canvas>
+    
     <button id="btnSkyEdgeLeft" class="sky-edge-btn" type="button">◀ 東の空</button>
     <div id="worldMapMiniPanel" aria-label="現在の観測地点を示す世界地図">
         <div id="worldMapMini"></div>
@@ -1818,6 +1821,7 @@
             </div>
 
             <div class="location-speed-group">
+                
                 <button id="btnConstEditor" type="button"
                     style="background: #182b52; border: 1px solid #4a88cc; color: #9ce0ff; font-weight: bold;">🪄
                     星座エディタ</button>
@@ -1828,6 +1832,7 @@
                 <button id="btnToggleLabels" type="button"
                     style="background: #182247; border: 1px solid #3c78b8; color: #b8dcff; font-weight: bold;">🏷️ 名称:
                     ON</button>
+                    <button id="btnSearchISS" type="button">🛰️ ISSサーチ</button>
                     <div class="sky-interval-control"
                         style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; color: #ccc; white-space: nowrap;">
                         <span>更新:</span>
@@ -3940,6 +3945,117 @@
 
             return { alt, az, dist };
         }
+
+        // ==========================================
+            // ISS 高速サーチ機能 (1分刻み送り・次回出現検出)
+            // ==========================================
+            const btnSearchISS = document.getElementById('btnSearchISS');
+            let isSearchingISS = false;
+            let issSearchAnimId = null;
+
+            function getDaysFromDate(date) {
+                return (date.getTime() / 86400000.0) + 2440587.5 - 2451545.0;
+            }
+
+            function stopISSSearch() {
+                isSearchingISS = false;
+                if (issSearchAnimId) {
+                    cancelAnimationFrame(issSearchAnimId);
+                    issSearchAnimId = null;
+                }
+                if (btnSearchISS) {
+                    btnSearchISS.classList.remove('searching');
+                    btnSearchISS.textContent = currentLang === 'en' ? '🛰️ Search ISS' : '🛰️ ISSサーチ';
+                }
+            }
+
+            function startISSSearch() {
+                if (isSearchingISS) {
+                    stopISSSearch();
+                    return;
+                }
+
+                isRealtimeMode = false;
+                isPlaying = false;
+                btnPlayPause.textContent = tr('play');
+                btnPlayPause.style.background = '#182247';
+
+                isSearchingISS = true;
+                btnSearchISS.classList.add('searching');
+                btnSearchISS.textContent = currentLang === 'en' ? '⏹️ Stop Search' : '⏹️ サーチ中止';
+
+                // 現在すでにISSが出現中（高度0度以上）なら、一度沈むのを待つフラグを立てる
+                let currentDays = getDaysFromDate(simDate);
+                let currentIss = getISSPosition(currentDays);
+                let waitingToSet = (currentIss.alt >= 0);
+
+                // 1回の描画更新フレームあたりにシミュレートする分数（高速かつ滑らかに進めるため1フレームあたり15分分進める）
+                const STEPS_PER_FRAME = 15;
+                const ONE_MINUTE_MS = 60 * 1000;
+                const MAX_SEARCH_DAYS = 30; // 最大30日先まで探索
+                const startSearchTime = simDate.getTime();
+
+                function searchLoop() {
+                    if (!isSearchingISS) return;
+
+                    let found = false;
+
+                    for (let i = 0; i < STEPS_PER_FRAME; i++) {
+                        simDate = new Date(simDate.getTime() + ONE_MINUTE_MS);
+                        const dDays = getDaysFromDate(simDate);
+                        const iss = getISSPosition(dDays);
+
+                        if (waitingToSet) {
+                            // 出現中だったISSが地平線下に沈んだら次回出現の検出待ちへ
+                            if (iss.alt < 0) {
+                                waitingToSet = false;
+                            }
+                        } else {
+                            // 地平線上に現れた瞬間にストップ
+                            if (iss.alt >= 0) {
+                                found = true;
+                                break;
+                            }
+                        }
+
+                        // タイムアウト上限（30日経過）
+                        if (simDate.getTime() - startSearchTime > MAX_SEARCH_DAYS * 86400000) {
+                            alert(currentLang === 'en' ? 'ISS pass not found within 30 days.' : '30日以内に出現が見つかりませんでした。');
+                            stopISSSearch();
+                            updateSimulation(simDate);
+                            return;
+                        }
+                    }
+
+                    updateSimulation(simDate);
+
+                    if (found) {
+                        stopISSSearch();
+                        // 星空モードでなければ星空モードへ切り替え
+                        if (!isSkyMode) {
+                            setViewMode(lastSkyDirection || 'south');
+                        }
+                        // ISSが出現した方角（方位角）へ画面を自動追従
+                        const dDays = getDaysFromDate(simDate);
+                        const iss = getISSPosition(dDays);
+                        if (viewMode !== 'zenith') {
+                            // ISSの方位に合わせてパン方位を合わせる
+                            const targetAz = iss.az;
+                            const baseAz = ({ north: 0, east: 90, south: 180, west: 270 })[viewMode] || 180;
+                            skyPanAzimuth = targetAz - baseAz;
+                            renderTokyoSky(simDate);
+                        }
+                    } else {
+                        issSearchAnimId = requestAnimationFrame(searchLoop);
+                    }
+                }
+
+                issSearchAnimId = requestAnimationFrame(searchLoop);
+            }
+
+            if (btnSearchISS) {
+                btnSearchISS.addEventListener('click', startISSSearch);
+            }
 
         function drawISSSatelliteIcon(ctx, x, y, scale = 1.0) {
             ctx.save();
