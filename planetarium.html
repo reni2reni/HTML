@@ -1702,8 +1702,8 @@
                 <button id="btnNextDay">1日 ▷</button>
                 <div class="speed-control">
                     <span id="speedLabel">速度:</span>
-                    <input type="range" id="speedSlider" min="0.1" max="24" step="1" value="1">
-                    <span id="speedVal" style="width: 50px;">1 h/s</span>
+                    <input type="range" id="speedSlider" min="0" max="24" step="1" value="0" autocomplete="off">
+                    <span id="speedVal" style="width: 50px;">0.1 h/s</span>
                 </div>
             </div>
         </div>
@@ -1828,7 +1828,13 @@
                 <button id="btnToggleLabels" type="button"
                     style="background: #182247; border: 1px solid #3c78b8; color: #b8dcff; font-weight: bold;">🏷️ 名称:
                     ON</button>
-
+                    <div class="sky-interval-control"
+                        style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.82rem; color: #ccc; white-space: nowrap;">
+                        <span>更新:</span>
+                        <input type="range" id="skyIntervalSlider" min="0.01" max="0.1" step="0.01" value="0.1" autocomplete="off"
+                            style="width: 65px; cursor: pointer; accent-color: #00a6ff;">
+                        <span id="skyIntervalVal" style="min-width: 38px; color: #a9d8ff;">0.10s</span>
+                    </div>
                 <button id="btnLanguage" type="button" title="Language">🌐 English</button>
 
             </div>
@@ -3071,7 +3077,7 @@
         let simDate = new Date();
         let isPlaying = false;
         let isRealtimeMode = true;
-        let stepHours = 1.0;
+        let stepHours = 0.1;
 
         const skyCanvas = document.getElementById('skyCanvas');
         const skyCtx = skyCanvas.getContext('2d');
@@ -3493,7 +3499,7 @@
             }
 
             updateSpaceLabelsVisibility();
-            document.getElementById('speedVal').textContent = `${stepHours.toFixed(0)} ${tr('speedUnit')}`;
+            document.getElementById('speedVal').textContent = `${stepHours === 0.1 ? '0.1' : stepHours.toFixed(0)} ${tr('speedUnit')}`;
             dateInput.title = currentLang === 'ja' ? 'クリックして日時を直接変更' : 'Click to change date and time';
             citySelect.setAttribute('aria-label', tr('location'));
             const groups = citySelect.querySelectorAll('optgroup');
@@ -5556,9 +5562,11 @@
         });
 
         speedSlider.addEventListener('input', (e) => {
-            stepHours = parseFloat(e.target.value);
-            speedVal.textContent = `${stepHours.toFixed(0)} ${tr('speedUnit')}`;
-        });
+                let val = parseFloat(e.target.value);
+                if (val === 0) val = 0.1; // 0 の場合は 0.1 に変換
+                stepHours = val;
+                speedVal.textContent = `${stepHours === 0.1 ? '0.1' : stepHours.toFixed(0)} ${tr('speedUnit')}`;
+            });
 
         document.getElementById('btnNow').addEventListener('click', () => {
             isRealtimeMode = true;
@@ -5889,6 +5897,55 @@
             }
         });
 
+         let skyUpdateIntervalSec = 0.1;
+            const skyIntervalSlider = document.getElementById('skyIntervalSlider');
+            const skyIntervalVal = document.getElementById('skyIntervalVal');
+
+            
+            if (skyIntervalSlider) {
+                skyIntervalSlider.min = "0.01";
+                skyIntervalSlider.max = "0.1";
+                skyIntervalSlider.step = "0.01";
+                skyIntervalSlider.value = "0.1";
+                skyUpdateIntervalSec = 0.1;
+                if (skyIntervalVal) skyIntervalVal.textContent = "0.10s";
+
+                // ドラッグ操作時の更新
+                skyIntervalSlider.addEventListener('input', (e) => {
+                    let val = parseFloat(e.target.value);
+                    skyUpdateIntervalSec = val;
+                    if (skyIntervalVal) {
+                        skyIntervalVal.textContent = `${val.toFixed(2)}s`;
+                    }
+                    window._lastSkyTick = 0;
+                    if (isSkyMode) updateSimulation(simDate);
+                });
+            }
+
+            // マウスホイールで1段（0.01）ずつ変更する処理（クリック不要）
+            function enableSliderWheel(slider) {
+                if (!slider) return;
+                slider.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const step = parseFloat(slider.step) || 0.01;
+                    const min = parseFloat(slider.min) || 0.01;
+                    const max = parseFloat(slider.max) || 0.1;
+                    let currentVal = parseFloat(slider.value) || min;
+
+                    // 上スクロールで +step、下スクロールで -step（小数計算の誤差を丸める）
+                    if (e.deltaY < 0) {
+                        currentVal = Math.min(max, Math.round((currentVal + step) * 100) / 100);
+                    } else if (e.deltaY > 0) {
+                        currentVal = Math.max(min, Math.round((currentVal - step) * 100) / 100);
+                    }
+
+                    slider.value = currentVal;
+                    slider.dispatchEvent(new Event('input'));
+                }, { passive: false });
+            }
+
+            enableSliderWheel(document.getElementById('speedSlider'));
+            enableSliderWheel(skyIntervalSlider);
         document.getElementById('btnLanguage').addEventListener('click', () => {
             currentLang = currentLang === 'ja' ? 'en' : 'ja';
             localStorage.setItem('solarLanguage', currentLang);
@@ -6661,13 +6718,24 @@
 
             if (isPlaying) {
                 simDate = new Date(simDate.getTime() + stepHours * 3600000 * dt);
-                updateSimulation(simDate);
+                if (isSkyMode) {
+                    if (now - (window._lastSkyTick || 0) >= skyUpdateIntervalSec * 1000) {
+                        window._lastSkyTick = now;
+                        updateSimulation(simDate);
+                    }
+                } else {
+                    updateSimulation(simDate);
+                }
             } else if (isRealtimeMode) {
-                simDate = new Date();
-                updateSimulation(simDate);
+                if (!isSkyMode || (now - (window._lastSkyTick || 0) >= skyUpdateIntervalSec * 1000)) {
+                    window._lastSkyTick = now;
+                    simDate = new Date();
+                    updateSimulation(simDate);
+                }
             } else if (isSkyMode && showWeather && weatherAvailable) {
                 renderTokyoSky(simDate);
             }
+
 
             if (!isSkyMode) {
                 controls.update();
