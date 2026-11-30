@@ -992,6 +992,7 @@
         blocks: [
           { type: 'rule_start', icon: '▶', name: 'ルール：起動時', desc: '起動時に上から1回実行' },
           { type: 'rule_event', icon: '⚡', name: 'ルール：イベント発生時', desc: '指定イベント発生時に実行' },
+          { type: 'event_if', icon: '⚡', name: 'EventIF イベント判定', desc: '入力イベントの種類・名前を判定' },
           { type: 'wait', icon: '⏱', name: 'WAIT 待機', desc: '指定ミリ秒(式/変数可)待機' },
           { type: 'label', icon: '🏷', name: 'LABEL ラベル', desc: 'GOTOの移動先ラベル' }
         ]
@@ -1020,7 +1021,11 @@
           { sig: 'deg(rad)', insert: 'deg(', desc: 'ラジアン→度' },
           { sig: 'PI', insert: 'PI', desc: '円周率 3.14159...' },
           { sig: 'rand()', insert: 'rand()', desc: '0〜1未満の乱数' },
-          { sig: 'irand(min, max)', insert: 'irand(', desc: '整数乱数' }
+          { sig: 'irand(min, max)', insert: 'irand(', desc: '整数乱数' },
+          { sig: 'HEX_R(hex)', insert: 'HEX_R(', desc: 'カラーコード数値からR成分' },
+          { sig: 'HEX_G(hex)', insert: 'HEX_G(', desc: 'カラーコード数値からG成分' },
+          { sig: 'HEX_B(hex)', insert: 'HEX_B(', desc: 'カラーコード数値からB成分' },
+          { sig: 'RGBHEX(r,g,b)', insert: 'RGBHEX(', desc: 'RGBをカラーコード整数に変換（0xFFFFFF）' }
         ]
       },
       {
@@ -1036,7 +1041,8 @@
         title: 'グラフィック',
         blocks: [
           { type: 'clear', icon: '🧽', name: 'CLS 画面クリア', desc: 'キャンバスを白で消去' },
-          { type: 'point', icon: '•', name: 'POINT 点', desc: '指定座標に点を描画' },
+          { type: 'point', icon: '•', name: 'PSET 点描画', desc: '指定座標に点を描画（従来の描画POINT）' },
+          { type: 'point_get', icon: '🎨', name: 'POINT 色取得', desc: '指定座標のピクセル色をRGB成分で取得' },
           { type: 'rect', icon: '▰', name: 'RECT 四角形', desc: '四角形を描画（塗り/枠）' },
           { type: 'circle', icon: '◯', name: 'CIRCLE 円', desc: '円を描画（塗り/枠）' },
           { type: 'line', icon: '／', name: 'LINE 線', desc: '線分を描画' },
@@ -1086,7 +1092,8 @@
 
     const DEFAULTS = {
       rule_start: {},
-      rule_event: { eventType: 'any', targetName: 'btnAction' },
+      rule_event: { eventType: 'any', targetName: 'btnAction', eventVariable: '' },
+      event_if: { eventType: 'mouse', targetName: 'left' },
       wait: { ms: '300' },
       label: { name: 'MARK_1' },
       print: {
@@ -1102,6 +1109,7 @@
       },
       input: { prompt: '値を入力してください', variable: 'n' },
       clear: {},
+      point_get: { x: '200', y: '200', rVar: 'R', gVar: 'G', bVar: 'B' },
       point: {
         x: '200',
         y: '200',
@@ -1230,7 +1238,7 @@
 
     const ROOT_TYPES = new Set(['rule_start', 'rule_event', 'sub']);
     const CONTAINER_TYPES = new Set([
-      'rule_start', 'rule_event', 'sub', 'if', 'for', 'while', 'loop_count', 'select'
+      'rule_start', 'rule_event', 'sub', 'event_if', 'if', 'for', 'while', 'loop_count', 'select'
     ]);
     const UI_TYPES = new Set(['button', 'textbox', 'radio', 'checkbox', 'slider']);
 
@@ -1358,7 +1366,7 @@
         ...(DEFAULTS[type] ? structuredClone(DEFAULTS[type]) : {})
       };
       if (CONTAINER_TYPES.has(type)) blk.body = [];
-      if (type === 'if' || type === 'select') blk.elseBody = [];
+      if (type === 'if' || type === 'event_if' || type === 'select') blk.elseBody = [];
       if (type === 'select') {
         blk.cases = [
           { id: idCounter++, value: '1', body: [] },
@@ -1484,6 +1492,10 @@
       rad: d => (d * Math.PI) / 180,
       deg: r => (r * 180) / Math.PI,
       rand: () => Math.random(),
+      HEX_R: h => (Math.floor(Number(h)) >> 16) & 255,
+      HEX_G: h => (Math.floor(Number(h)) >> 8) & 255,
+      HEX_B: h => Math.floor(Number(h)) & 255,
+      RGBHEX: (r,g,b) => ((Math.max(0,Math.min(255,Math.round(r))) << 16) | (Math.max(0,Math.min(255,Math.round(g))) << 8) | Math.max(0,Math.min(255,Math.round(b)))),
       irand: (lo, hi) => {
         const minInt = Math.ceil(Number(lo) || 0);
         const maxInt = Math.floor(Number(hi) || 0);
@@ -2167,13 +2179,15 @@
       return {
         rule_start: '▶ ルール：起動時（上から1回実行）',
         rule_event: '⚡ ルール：イベント発生時',
+        event_if: '⚡ EventIF イベント判定',
         sub: '🧩 SUB サブルーチン定義',
         wait: '⏱ WAIT 待機',
         label: '🏷 LABEL ラベル',
         print: '📝 PRINT 文字表示',
         input: '⌨ INPUT 入力取得',
         clear: '🧽 CLS 画面クリア',
-        point: '• POINT 点',
+        point: '• PSET 点描画',
+        point_get: '🎨 POINT 色取得',
         rect: '▰ RECT 四角形',
         circle: '◯ CIRCLE 円',
         line: '／ LINE 線',
@@ -2198,7 +2212,8 @@
     function blockSummary(b) {
       switch (b.type) {
         case 'rule_start': return `[${countBlocks(b.body)}件]`;
-        case 'rule_event': return `種別:${b.eventType} 対象:${b.targetName} [${countBlocks(b.body)}件]`;
+        case 'rule_event': return `種別:${b.eventType} 対象:${b.targetName} 保存:${b.eventVariable||'なし'} [${countBlocks(b.body)}件]`;
+        case 'event_if': return `${b.eventType}:${b.targetName} [${countBlocks(b.body)}件]`;
         case 'sub': return `${b.name} [${countBlocks(b.body)}件]`;
         case 'wait': return `${b.ms} ms`;
         case 'label': return `${b.name}`;
@@ -2206,6 +2221,7 @@
         case 'input': return `"${b.prompt}" → ${b.variable}`;
         case 'clear': return '';
         case 'point': return `(${b.x},${b.y}) r:${b.size} ${colorDesc(b)}`;
+        case 'point_get': return `(${b.x},${b.y}) → R:${b.rVar} G:${b.gVar} B:${b.bVar}`;
         case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} ${b.fill ? '塗' : '枠'} ${colorDesc(b)}`;
         case 'circle': return `(${b.x},${b.y}) r:${b.r} ${b.fill ? '塗' : '枠'} ${colorDesc(b)}`;
         case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
@@ -2240,6 +2256,7 @@
         input: 'blk-statement',
         clear: 'blk-drawing',
         point: 'blk-drawing',
+        point_get: 'blk-drawing',
         rect: 'blk-drawing',
         circle: 'blk-drawing',
         line: 'blk-drawing',
@@ -2273,6 +2290,12 @@
           case 'rule_start':
             nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
+          case 'event_if': {
+            const opts = b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent'];
+            fields = `<label>イベント種別<select data-key="eventType">${['mouse','key','gamepad','button','textbox','radio','checkbox','slider','any'].map(v=>`<option value="${v}" ${b.eventType===v?'selected':''}>${v}</option>`).join('')}</select></label><label class="wide">イベント名<select data-key="targetName">${opts.map(v=>`<option value="${esc(v)}" ${b.targetName===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+            nested = `<div class="nested-label">一致した場合</div><div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            break;
+          }
           case 'rule_event':
             fields = `
               <label>イベント種別<select data-key="eventType">
@@ -2282,8 +2305,12 @@
                 <option value="radio" ${b.eventType === 'radio' ? 'selected' : ''}>ラジオ選択</option>
                 <option value="checkbox" ${b.eventType === 'checkbox' ? 'selected' : ''}>チェック切替</option>
                 <option value="slider" ${b.eventType === 'slider' ? 'selected' : ''}>スライダー操作</option>
+                <option value="mouse" ${b.eventType === 'mouse' ? 'selected' : ''}>マウス (left/right/middle/wheel)</option>
+                <option value="key" ${b.eventType === 'key' ? 'selected' : ''}>キー入力 (A/SHIFT/CTRL/ALT/SPACE/ESC)</option>
+                <option value="gamepad" ${b.eventType === 'gamepad' ? 'selected' : ''}>コントローラー (button0-; axis0-)</option>
               </select></label>
-              ${fld('targetName', 'イベント名/グループ', b.targetName, 'wide')}
+              <label>イベント名を変数に保存<input data-key="eventVariable" value="${esc(b.eventVariable||'')}" placeholder="例: EV"></label>
+              <label class="wide">イベント対象<select data-key="targetName">${(b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):b.eventType==='button'||b.eventType==='textbox'||b.eventType==='radio'||b.eventType==='checkbox'||b.eventType==='slider'?['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent']:['']).map(v=>`<option value="${esc(v)}" ${String(b.targetName||'')===v?'selected':''}>${esc(v||'(指定なし)')}</option>`).join('')}</select></label>
             `;
             nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
@@ -2309,6 +2336,9 @@
                      fld('variable', '変数', b.variable);
             break;
           case 'clear':
+            break;
+          case 'point_get':
+            fields = fld('x', 'X', b.x, 'narrow') + fld('y', 'Y', b.y, 'narrow') + fld('rVar', 'R格納変数', b.rVar) + fld('gVar', 'G格納変数', b.gVar) + fld('bVar', 'B格納変数', b.bVar);
             break;
           case 'point':
             fields = fld('x', 'X', b.x, 'narrow') +
@@ -2538,11 +2568,13 @@
         switch (b.type) {
           case 'init_vars': out.push(`${pad}REM === 初期設定（変数定義） ===`); break;
           case 'rule_start': out.push(`${pad}REM --- [起動時ルール: ${b.name || 'START'}] ---`); blocksToBasicLines(b.body || [],indent+1,out); out.push(`${pad}REM --- END START ---`); break;
+          case 'event_if': out.push(`${pad}REM EventIF ${b.eventType} ${JSON.stringify(b.targetName)}`); blocksToBasicLines(b.body||[],indent+1,out); break;
           case 'rule_event': out.push(`${pad}REM --- [イベントルール: ${b.eventType || 'CLICK'} "${b.targetName || ''}"] ---`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}REM --- END EVENT ---`); break;
           case 'print': out.push(`${pad}PRINT "${String(b.text??'').replace(/"/g,'""')}", ${b.x??0}, ${b.y??0}, ${b.size??24}, ${formatColorExpr(b)}`); break;
           case 'input': out.push(`${pad}INPUT "${String(b.prompt??'').replace(/"/g,'""')}", ${b.variable||'A$'}`); break;
           case 'clear': out.push(`${pad}CLS`); break;
           case 'point': out.push(`${pad}PSET (${b.x??0}, ${b.y??0}), ${b.size??4}, ${formatColorExpr(b)}`); break;
+          case 'point_get': out.push(`${pad}POINT (${b.x??0}, ${b.y??0}) -> ${b.rVar||'R'}, ${b.gVar||'G'}, ${b.bVar||'B'}`); break;
           case 'rect': out.push(`${pad}LINE (${b.x??0}, ${b.y??0})-(${b.rawX2!==undefined?b.rawX2:`${b.x??0}+${b.w??0}`}, ${b.rawY2!==undefined?b.rawY2:`${b.y??0}+${b.h??0}`}), ${formatColorExpr(b)}, ${b.fill?'BF':'B'}`); break;
           case 'circle': out.push(`${pad}CIRCLE (${b.x??0}, ${b.y??0}), ${b.r??20}, ${formatColorExpr(b)}${b.fill?', F':''}`); break;
           case 'line': out.push(`${pad}LINE (${b.x1??0}, ${b.y1??0})-(${b.x2??0}, ${b.y2??0}), ${formatColorExpr(b)}, ${b.width??1}`); break;
@@ -2559,11 +2591,11 @@
           case 'while': out.push(`${pad}WHILE ${b.cond??1}`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}WEND`);break;
           case 'loop_count': out.push(`${pad}LOOP (${b.count??5})`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}END LOOP`);break;
           case 'select': out.push(`${pad}SELECT CASE ${b.expr||'X'}`);for(const c of b.cases||[]){out.push(`${pad}  CASE ${c.value??0}`);blocksToBasicLines(c.body||[],indent+2,out);}if(b.elseBody?.length){out.push(`${pad}  CASE ELSE`);blocksToBasicLines(b.elseBody,indent+2,out);}out.push(`${pad}END SELECT`);break;
-          case 'button': out.push(`${pad}UI BUTTON ${JSON.stringify(b.eventName||'btn1')}, ${JSON.stringify(b.label||'ボタン')}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
-          case 'textbox': out.push(`${pad}UI TEXTBOX ${JSON.stringify(b.eventName||'txt1')}, ${JSON.stringify(b.variable||'IN$')}, ${JSON.stringify(b.placeholder||'')}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
-          case 'radio': out.push(`${pad}UI RADIO ${JSON.stringify(b.eventName||'rad1')}, ${JSON.stringify(b.groupName||'grp1')}, ${JSON.stringify(b.options||'')}, ${JSON.stringify(b.optionValues||'1,2,3')}, ${JSON.stringify(b.variable||'SEL')}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
-          case 'checkbox': out.push(`${pad}UI CHECKBOX ${JSON.stringify(b.eventName||'chk1')}, ${JSON.stringify(b.label||'チェック')}, ${JSON.stringify(b.variable||'CHK')}, ${JSON.stringify(b.checkedVal??'1')}, ${JSON.stringify(b.uncheckedVal??'0')}, ${b.defaultChecked?'true':'false'}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
-          case 'slider': out.push(`${pad}UI SLIDER ${JSON.stringify(b.eventName||'sld1')}, ${b.min??0}, ${b.max??100}, ${b.step??1}, ${JSON.stringify(b.variable||'VAL')}, ${b.initialVal??b.min??0}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
+          case 'button': out.push(`${pad}UI BUTTON "${b.eventName||'btn1'}", "${b.label||'ボタン'}", ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
+          case 'textbox': out.push(`${pad}UI TEXTBOX "${b.eventName||'txt1'}", ${b.variable||'IN$'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
+          case 'radio': out.push(`${pad}UI RADIO "${b.eventName||'rad1'}", "${b.groupName||'grp1'}", "${b.options||''}", "${b.optionValues||'1,2,3'}", ${b.variable||'SEL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
+          case 'checkbox': out.push(`${pad}UI CHECKBOX "${b.eventName||'chk1'}", "${b.label||'チェック'}", ${b.variable||'CHK'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
+          case 'slider': out.push(`${pad}UI SLIDER "${b.eventName||'sld1'}", ${b.min??0}, ${b.max??100}, ${b.step??1}, ${b.variable||'VAL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
           default: out.push(`${pad}REM ${String(b.type||'').toUpperCase()}`);
         }
       } return out;
@@ -2649,12 +2681,11 @@
         else if((m=line.match(/^UI\s+(BUTTON|TEXTBOX|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))){
           const kind=m[1].toUpperCase(), args=parseBasicArgs(m[2]);
           const val=i=>args[i]??'';
-          const isNewUI=args.length>=8 && (kind==='BUTTON' ? args.length>=8 : kind==='TEXTBOX'?args.length>=9:kind==='RADIO'?args.length>=11:kind==='CHECKBOX'?args.length>=12:kind==='SLIDER'?args.length>=12:false);
-          if(kind==='BUTTON'&&args.length>=6){if(isNewUI)b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,align:val(4)||'left',x:val(5)||0,width:val(6)||'auto',canvasY:val(7)||0};else b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};}
-          else if(kind==='TEXTBOX'&&args.length>=6){if(args.length>=9)b={type:'textbox',eventName:val(0),variable:val(1),placeholder:val(2),placement:val(3)||'top',row:val(4)||1,align:val(5)||'left',x:val(6)||0,width:val(7)||'auto',canvasY:val(8)||0};else b={type:'textbox',eventName:val(0),variable:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};}
-          else if(kind==='RADIO'&&args.length>=8){if(args.length>=11)b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,align:val(7)||'left',x:val(8)||0,width:val(9)||'auto',canvasY:val(10)||0};else {const hasVals=args.length>=9;b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:hasVals?val(3):String(val(2)).split(',').map((_,i)=>i+1).join(','),variable:hasVals?val(4):val(3),placement:hasVals?val(5):(val(4)||'top'),row:hasVals?(val(6)||1):(val(5)||1),x:hasVals?(val(7)||0):(val(6)||0),width:hasVals?(val(8)||'auto'):(val(7)||'auto')};}}
-          else if(kind==='CHECKBOX'&&args.length>=7){if(args.length>=12)b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),checkedVal:val(3),uncheckedVal:val(4),defaultChecked:String(val(5)).toLowerCase()==='true',placement:val(6)||'top',row:val(7)||1,align:val(8)||'left',x:val(9)||0,width:val(10)||'auto',canvasY:val(11)||0};else b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),placement:val(3)||'top',row:val(4)||1,x:val(5)||0,width:val(6)||'auto'};}
-          else if(kind==='SLIDER'&&args.length>=9){if(args.length>=12)b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),initialVal:val(5),placement:val(6)||'top',row:val(7)||1,align:val(8)||'left',x:val(9)||0,width:val(10)||'auto',canvasY:val(11)||0};else b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,x:val(7)||0,width:val(8)||'auto'};}
+          if(kind==='BUTTON'&&args.length>=6)b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};
+          else if(kind==='TEXTBOX'&&args.length>=6)b={type:'textbox',eventName:val(0),variable:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};
+          else if(kind==='RADIO'&&args.length>=8){const hasVals=args.length>=9;b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:hasVals?val(3):String(val(2)).split(',').map((_,i)=>i+1).join(','),variable:hasVals?val(4):val(3),placement:hasVals?val(5):(val(4)||'top'),row:hasVals?(val(6)||1):(val(5)||1),x:hasVals?(val(7)||0):(val(6)||0),width:hasVals?(val(8)||'auto'):(val(7)||'auto')};}
+          else if(kind==='CHECKBOX'&&args.length>=7)b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),placement:val(3)||'top',row:val(4)||1,x:val(5)||0,width:val(6)||'auto'};
+          else if(kind==='SLIDER'&&args.length>=9)b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,x:val(7)||0,width:val(8)||'auto'};
         }
         if(b){add(b);if(b.body||b.elseBody||b.cases)stack.push({list:b.body||b.cases?.[0]?.body||[],block:b});}
       }
@@ -2849,7 +2880,7 @@
             if (prev !== next) recordUndo(prev);
             editStartSnapshot = null;
 
-            if (k === 'colorMode' || k === 'placement' || k === 'row' || k === 'align') {
+            if (k === 'eventType' || k === 'colorMode' || k === 'placement' || k === 'row' || k === 'align') {
               syncStripRowHeights();
               renderAll();
             }
@@ -3311,6 +3342,13 @@
             vars.__color = resolveBlockColor(b, vars);
             break;
 
+          case 'point_get': {
+            const x = Math.round(Number(evalExpr(b.x, vars)) || 0), y = Math.round(Number(evalExpr(b.y, vars)) || 0);
+            const pix = ctx.getImageData(Math.max(0,Math.min(canvas.width-1,x)),Math.max(0,Math.min(canvas.height-1,y)),1,1).data;
+            vars[b.rVar||'R']=pix[0]; vars[b.gVar||'G']=pix[1]; vars[b.bVar||'B']=pix[2];
+            writeLog(`POINT (${x},${y}) RGB(${pix[0]},${pix[1]},${pix[2]})`); break;
+          }
+
           case 'point': {
             const x = Number(evalExpr(b.x, vars)) || 0;
             const y = Number(evalExpr(b.y, vars)) || 0;
@@ -3372,6 +3410,12 @@
           case 'slider':
             createRuntimeUiElement(b, vars, sessionId);
             break;
+
+          case 'event_if': {
+            const ok = String(vars.__EVENT_TYPE||'') === String(b.eventType||'') && String(vars.__EVENT_NAME||'') === String(b.targetName||'');
+            if(ok){ const retSig=await executeSequence(b.body||[],vars,callCtx,sessionId); if(retSig==='return') return 'return'; }
+            break;
+          }
 
           case 'if': {
             const lhs = evalExpr(b.leftExpr, vars);
@@ -3454,12 +3498,16 @@
       });
 
       if (matchedRules.length === 0) return;
+      rtVars.__EVENT_TYPE = evKind; rtVars.__EVENT_NAME = evTarget;
+      matchedRules.forEach(r=>{ if(r.eventVariable) rtVars[String(r.eventVariable).trim()] = evTarget; });
 
       activeSessionId = sessionId;
       btnStop.disabled = false;
       execStatusEl.textContent = `イベント実行中 (${evTarget})`;
       try {
         for (const r of matchedRules) {
+          // イベントごとに描画画面だけをクリア（実行ログや変数は保持）
+          clearScreenOnly();
           await executeSequence(r.body || [], rtVars, { depth: 0 }, sessionId);
         }
         execStatusEl.textContent = 'イベント待機中';
@@ -3475,6 +3523,34 @@
         btnStop.disabled = true;
       }
     }
+
+    // Keyboard, mouse and gamepad rule events (target names: key names, left/right/middle/wheel_up/wheel_down, button0.., axis0..)
+    const canvasInput = document.getElementById('mainCanvas');
+    document.addEventListener('keydown', e => {
+      if (e.repeat) return;
+      const keyName = ({' ':'SPACE','Escape':'ESC','Control':'CTRL','ControlLeft':'CTRL','ControlRight':'CTRL','Shift':'SHIFT','Alt':'ALT','ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT'}[e.key] || e.key.toUpperCase());
+      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName||'').toUpperCase() === keyName)) dispatchUiEvent('key', keyName, runSessionId);
+    });
+    if (canvasInput) {
+      canvasInput.addEventListener('mousedown', e => {
+        const target = e.button === 0 ? 'left' : e.button === 1 ? 'middle' : e.button === 2 ? 'right' : `button${e.button}`;
+        dispatchUiEvent('mouse', target, runSessionId);
+      });
+      canvasInput.addEventListener('contextmenu', e => e.preventDefault());
+      canvasInput.addEventListener('wheel', e => { dispatchUiEvent('mouse', e.deltaY < 0 ? 'wheel_up' : 'wheel_down', runSessionId); }, {passive:true});
+    }
+    let gamepadPrevious = {};
+    let gamepadPollHandle = null;
+    function pollGamepads() {
+      if (!navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      for (const pad of pads) if (pad) {
+        pad.buttons.forEach((btn,i) => { if (btn.pressed && !gamepadPrevious[`${pad.index}:button${i}`]) dispatchUiEvent('gamepad', `button${i}`, runSessionId); gamepadPrevious[`${pad.index}:button${i}`]=btn.pressed; });
+        pad.axes.forEach((axis,i) => { const key=`${pad.index}:axis${i}`; if (Math.abs(axis)>0.25 && !gamepadPrevious[key]) dispatchUiEvent('gamepad', `axis${i}`, runSessionId); gamepadPrevious[key]=Math.abs(axis)>0.25; });
+      }
+    }
+    function startGamepadPolling(){ if(gamepadPollHandle) clearInterval(gamepadPollHandle); gamepadPollHandle=setInterval(pollGamepads,100); }
+    function stopGamepadPolling(){ if(gamepadPollHandle){clearInterval(gamepadPollHandle);gamepadPollHandle=null;} gamepadPrevious={}; }
 
     async function runProgram() {
       const sid = ++runSessionId;
@@ -3492,6 +3568,7 @@
         if (k) rtVars[k] = evalExpr(sv.value, rtVars);
       }
 
+      startGamepadPolling();
       const startRules = program.filter(b => b.type === 'rule_start');
       if (startRules.length === 0) {
         writeLog('「▶ ルール：起動時」ブロックがありません。');
@@ -3525,6 +3602,7 @@
     // =========================================================
     btnRun.addEventListener('click', runProgram);
     btnStop.addEventListener('click', () => {
+      stopGamepadPolling();
       runSessionId++;
       btnStop.disabled = true;
       execStatusEl.textContent = '停止';
