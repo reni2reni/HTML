@@ -1,0 +1,3757 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlockBasic V1.0</title>
+  <style>
+    /* =========================================================
+       Design Tokens & Independent Panel Scrolling Layout
+       ========================================================= */
+    :root {
+      --bg-app: #18212d;
+      --bg-header: #101722;
+      --bg-panel: #202d3e;
+      --bg-panel-head: #1a2534;
+      --bg-input: #0e1520;
+      --border-subtle: #35475e;
+      --border-strong: #4b6382;
+      --text-primary: #edf3fa;
+      --text-muted: #a8b8cd;
+      --accent-green: #18a66a;
+      --accent-blue: #3b82f6;
+      --row-height: 44px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, "Segoe UI", "Yu Gothic", "Meiryo", sans-serif;
+      font-size: 14px;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      flex: 0 0 auto;
+      padding: 10px 16px;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #6ee7b7;
+      letter-spacing: 0.04em;
+    }
+
+    .brand small {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      background: #26374b;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      transition: filter 0.12s, transform 0.06s, background-color 0.12s;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.16);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-run {
+      background: var(--accent-green);
+      border-color: #34d399;
+      color: #052618;
+      font-weight: 800;
+    }
+
+    .btn-stop {
+      background: #c84b58;
+      border-color: #f87171;
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    /* Main 3-Column Grid with Independent Scrolling */
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 280px minmax(380px, 1fr) minmax(340px, 40%);
+      gap: 12px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      flex: 0 0 auto;
+      padding: 10px 13px;
+      background: var(--bg-panel-head);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 800;
+      font-size: 14.5px;
+    }
+
+    .panel-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+    }
+
+    /* =========================================================
+       Left Panel: Accordion Command Palette & Math Functions
+       ========================================================= */
+    .palette-list {
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .acc-item {
+      background: #172230;
+      border: 1px solid #354962;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .acc-trigger {
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      background: #233449;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+      text-align: left;
+    }
+
+    .acc-trigger.open {
+      background: #2d4461;
+      color: #6ee7b7;
+      border-bottom: 1px solid #3d5675;
+    }
+
+    .acc-content {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pal-block-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #25364a;
+      border: 1px solid #3f5773;
+      border-radius: 8px;
+    }
+
+    .pal-block-btn .pal-icon {
+      font-size: 18px;
+      flex: 0 0 auto;
+    }
+
+    .pal-block-btn .pal-title {
+      font-size: 13.5px;
+      font-weight: 750;
+      color: #f8fafc;
+    }
+
+    .pal-block-btn small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .math-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .math-fn-btn {
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: #1b2a3c;
+      border: 1px solid #3b5370;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .math-fn-btn:hover {
+      background: #283e58;
+      border-color: #6ee7b7;
+    }
+
+    .math-fn-btn .fn-sig {
+      font-size: 16px;
+      font-weight: 800;
+      color: #7dd3fc;
+      line-height: 1.25;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      word-break: break-word;
+    }
+
+    .math-fn-btn .fn-meta {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================
+       Center Panel: Workspace Tabs & Blocks
+       ========================================================= */
+    .ws-tabs {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .ws-tab {
+      padding: 6px 11px;
+      font-size: 13px;
+      border-radius: 8px;
+      background: #233347;
+      border: 1px solid #3c526d;
+    }
+
+    .ws-tab.active {
+      background: var(--accent-blue);
+      border-color: #60a5fa;
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .ws-body {
+      padding: 12px;
+      background: radial-gradient(#2d3d50 1px, transparent 1px);
+      background-size: 18px 18px;
+      min-height: 100%;
+      position: relative;
+    }
+
+    .nav-banner {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: #1d4ed8;
+      border: 1px solid #93c5fd;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    .nav-banner.warn {
+      background: #9a3412;
+      border-color: #fdba74;
+    }
+
+    /* Initial Setup Block */
+    .setup-card {
+      background: linear-gradient(145deg, #27394f, #1d2b3c);
+      border: 1px solid #4d688a;
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .setup-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #93c5fd;
+    }
+
+    .setup-vars {
+      margin-top: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setup-var-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .setup-var-row input {
+      background: var(--bg-input);
+      color: #f8fafc;
+      border: 1px solid #49607c;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .setup-card.collapsed .setup-vars {
+      display: none;
+    }
+
+    .setup-compact-summary {
+      margin-top: 5px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Block Node with Left Drag Tab */
+    .block-node {
+      display: flex;
+      align-items: stretch;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.28);
+      transition: outline 0.1s, opacity 0.12s;
+    }
+
+    .block-node.dragging-source {
+      opacity: 0.36;
+    }
+
+    .block-node.collapsed-drop-target {
+      outline: 3px dashed #38bdf8;
+      outline-offset: 2px;
+    }
+
+    .left-drag-tab {
+      flex: 0 0 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.24);
+      border-right: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 10px 0 0 10px;
+      cursor: grab;
+      user-select: none;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      color: inherit;
+    }
+
+    .left-drag-tab:active {
+      cursor: grabbing;
+    }
+
+    .block-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+    }
+
+    .block-title-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 7px;
+    }
+
+    .summary-toggle-btn {
+      padding: 3px 7px;
+      font-size: 12.5px;
+      line-height: 1.1;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: inherit;
+    }
+
+    .block-summary-text {
+      font-size: 12px;
+      font-weight: 650;
+      opacity: 0.94;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .block-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 8px;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 750;
+    }
+
+    .block-fields label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 4px 7px;
+      border-radius: 7px;
+    }
+
+    .block-fields input,
+    .block-fields select {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border: 1px solid rgba(0, 0, 0, 0.28);
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 13px;
+      font-weight: 650;
+      min-width: 62px;
+      max-width: 165px;
+    }
+
+    .block-fields input.wide {
+      min-width: 120px;
+      max-width: 220px;
+    }
+
+    .block-fields input.narrow {
+      width: 68px;
+      min-width: 52px;
+    }
+
+    .block-fields input[type="color"] {
+      width: 44px;
+      min-width: 44px;
+      height: 28px;
+      padding: 1px 2px;
+    }
+
+    .small-action-btn {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: inherit;
+    }
+
+    .nested-label {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .nested-dropzone {
+      margin-top: 4px;
+      padding: 8px 8px 4px 10px;
+      border-left: 4px solid rgba(255, 255, 255, 0.58);
+      background: rgba(0, 0, 0, 0.17);
+      border-radius: 7px;
+      min-height: 46px;
+      transition: background 0.12s, outline 0.12s;
+    }
+
+    .nested-dropzone:empty::after {
+      content: "ここにブロックをドロップ";
+      font-size: 12px;
+      opacity: 0.75;
+    }
+
+    .nested-dropzone.drop-active {
+      outline: 2px dashed #ffffff;
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .case-card {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+    }
+
+    .case-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .case-card-head input {
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      border: 1px solid rgba(0, 0, 0, 0.28);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 13px;
+      font-weight: 650;
+      width: 125px;
+    }
+
+    .block-footer-tools {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .block-footer-tools button {
+      padding: 4px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: inherit;
+    }
+
+    .block-footer-tools button[data-act="del"] {
+      background: rgba(185, 28, 28, 0.85);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Compact Summary Mode */
+    .block-node.collapsed .block-fields,
+    .block-node.collapsed .nested-label,
+    .block-node.collapsed .nested-dropzone,
+    .block-node.collapsed .case-card,
+    .block-node.collapsed .block-footer-tools {
+      display: none !important;
+    }
+
+    .block-node.collapsed .block-title-bar {
+      margin-bottom: 0;
+    }
+
+    /* Block Category Colors */
+    .blk-rule-start { background: #2563eb; color: #ffffff; }
+    .blk-rule-event { background: #db2777; color: #ffffff; }
+    .blk-sub        { background: #7c3aed; color: #ffffff; }
+    .blk-statement  { background: #38bdf8; color: #081c2b; }
+    .blk-drawing    { background: #6d28d9; color: #ffffff; }
+    .blk-ui         { background: #ea580c; color: #ffffff; }
+    .blk-condition  { background: #f59e0b; color: #1c1202; }
+    .blk-loop       { background: #16a34a; color: #ffffff; }
+    .blk-variable   { background: #0d9488; color: #ffffff; }
+    .blk-flow       { background: #475569; color: #ffffff; }
+
+    /* Drop Insertion Indicator Line & Target Badge */
+    .insert-line {
+      height: 4px;
+      background: #38bdf8;
+      border-radius: 4px;
+      margin: 4px 0 9px 0;
+      position: relative;
+      box-shadow: 0 0 8px #38bdf8;
+      pointer-events: none;
+    }
+
+    .insert-tag {
+      position: absolute;
+      top: -12px;
+      left: 8px;
+      background: #0369a1;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .trash-drop {
+      flex: 0 0 auto;
+      margin: 8px 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #b91c1c;
+      border: 1px solid #f87171;
+      color: #ffffff;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13.5px;
+    }
+
+    .trash-drop.hover {
+      outline: 3px solid #ffffff;
+      filter: brightness(1.15);
+    }
+
+    /* =========================================================
+       Right Panel: Top/Bottom UI Strips, Canvas, Fixed Log Box
+       ========================================================= */
+    .right-panel-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Top & Bottom UI Strips: Fixed row height, auto 1-row when row 2 unused */
+    .ui-strip {
+      position: relative;
+      width: 100%;
+      height: var(--row-height);
+      background: #101824;
+      border: 1px solid #35475e;
+      border-radius: 8px;
+      overflow: hidden;
+      transition: height 0.14s ease;
+    }
+
+    .ui-strip.two-rows {
+      height: calc(var(--row-height) * 2);
+    }
+
+    .ui-strip-item {
+      position: absolute;
+      top: 4px;
+      height: calc(var(--row-height) - 8px);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      border-radius: 6px;
+    }
+
+    .ui-strip-item.row-2 {
+      top: calc(var(--row-height) + 4px);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      background: #0b111a;
+      border: 1px solid #35475e;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .canvas-box canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      background: #ffffff;
+    }
+
+    .canvas-overlay-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .rt-btn {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #3b82f6, #2563eb);
+      color: #ffffff;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .rt-text {
+      pointer-events: auto;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1.5px solid #3b82f6;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 12.5px;
+      font-weight: 650;
+    }
+
+    .rt-group {
+      pointer-events: auto;
+      background: #1e2d40;
+      color: #f8fafc;
+      border: 1px solid #4c6687;
+      border-radius: 6px;
+      padding: 2px 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .rt-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .rt-slider {
+      pointer-events: auto;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Fixed Height Log Box with Internal Scroll Only */
+    .log-panel-box {
+      flex: 0 0 auto;
+      height: 148px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      background: #0e1520;
+      border: 1px solid #35475e;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+
+    /* Drag Ghost */
+    .drag-ghost {
+      position: fixed;
+      z-index: 99999;
+      pointer-events: none;
+      display: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 2px solid #38bdf8;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+      transform: translate(14px, 14px);
+    }
+
+    /* Modal for INPUT block */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 18, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99998;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #1e2d40;
+      border: 1px solid #526c8e;
+      border-radius: 12px;
+      padding: 16px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box h3 {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      color: #6ee7b7;
+    }
+
+    .modal-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid #64748b;
+      background: var(--bg-input);
+      color: #f8fafc;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .modal-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 240px 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+      .right-panel {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 680px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: 220px 1fr 280px;
+      }
+      .right-panel {
+        grid-column: auto;
+      }
+    }
+    /* 中央パネルを縦並びにして下端の見切れを防止 */
+.workspace-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.workspace-panel .panel-head {
+  flex-shrink: 0;
+}
+
+.workspace-panel .ws-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 24px;
+}
+
+.workspace-panel .trash-drop {
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>BLOCKY BASIC v12</h1>
+      <small>イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・固定ログスクロール・完全Undo/Redo</small>
+    </div>
+    <div class="toolbar">
+      <button class="btn-run" id="btnRun">▶ 実行</button>
+      <button class="btn-stop" id="btnStop" disabled>■ 停止</button>
+      <button id="btnClearScreen">画面クリア</button>
+      <button id="btnUndo" disabled>↶ 元に戻す</button>
+      <button id="btnRedo" disabled>↷ やり直し</button>
+      <button id="btnSave">保存</button>
+      <button id="btnLoad">読み込み</button>
+      <button id="btnReset">全消去</button><button id="btnBasSave">BASで保存</button><button id="btnBasLoad">BAS読み込み</button><input type="file" id="basFileInput" accept=".bas" hidden>
+      <input type="file" id="fileInput" accept=".json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Panel: Collapsible Command Palette -->
+    <section class="panel">
+      <div class="panel-head">
+        <span>命令パレット</span>
+        <span style="font-size:11.5px;color:var(--text-muted);font-weight:500;">再クリックで閉じる</span>
+      </div>
+      <div class="panel-scroll">
+        <div class="palette-list" id="paletteList"></div>
+      </div>
+    </section>
+
+    <!-- Center Panel: Workspace -->
+    <section class="panel workspace-panel">
+      <div class="panel-head">
+        <div class="ws-tabs">
+          <button class="ws-tab active" id="tabMain">📋 メインプログラム</button>
+          <button class="ws-tab" id="tabSub">🧩 サブルーチン定義</button><button class="ws-tab" id="btnBasicView">💻 BASICコード</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="small-action-btn" id="btnToggleAllSummary">▸ すべて簡易表示</button>
+          <span id="blockCounter" style="font-size:12px;color:var(--text-muted);">0ブロック</span>
+        </div>
+      </div>
+      
+      <div class="panel-scroll ws-body" id="wsBody"></div>
+      <div id="basicCodeView" style="display:none;flex:1 1 auto;min-height:0;overflow:hidden;padding:12px;background:#0e1520;box-sizing:border-box;"><textarea id="basicCodeText" spellcheck="false" style="width:100%;height:100%;min-height:0;box-sizing:border-box;resize:none;white-space:pre;font:13px/1.6 ui-monospace,monospace;color:#dbeafe;background:#0e1520;border:0;outline:none;margin:0;"></textarea></div>
+
+    </section>
+
+    <!-- Right Panel: Top UI Strip, Canvas, Bottom UI Strip, Fixed Log Box -->
+    <section class="panel right-panel">
+      <div class="panel-head">
+        <span>実行結果</span>
+        <span id="execStatus" style="font-size:12px;color:#6ee7b7;">待機中</span>
+      </div>
+      <div class="panel-scroll right-panel-body" id="rightBody">
+        <div class="ui-strip" id="topUiStrip"></div>
+        <div class="canvas-box" id="canvasBox">
+          <canvas id="mainCanvas" width="800" height="600"></canvas>
+          <div class="canvas-overlay-layer" id="canvasUiOverlay"></div>
+        </div>
+        <div class="ui-strip" id="bottomUiStrip"></div>
+        <div class="log-panel-box" id="logBox">準備完了。</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="drag-ghost" id="dragGhost"></div>
+
+  <div class="modal-backdrop" id="inputModal">
+    <div class="modal-box">
+      <h3 id="modalPromptTitle">入力</h3>
+      <input type="text" id="modalInputEl" placeholder="値を入力">
+      <div class="modal-btns">
+        <button id="modalCancelBtn">キャンセル</button>
+        <button class="btn-run" id="modalOkBtn">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Palette Categories & Block Definitions
+    // =========================================================
+    const CATEGORIES = [
+      {
+        id: 'general',
+        title: '一般',
+        blocks: [
+          { type: 'rule_start', icon: '▶', name: 'ルール：起動時', desc: '起動時に上から1回実行' },
+          { type: 'rule_event', icon: '⚡', name: 'ルール：イベント発生時', desc: '指定イベント発生時に実行' },
+          { type: 'wait', icon: '⏱', name: 'WAIT 待機', desc: '指定ミリ秒(式/変数可)待機' },
+          { type: 'label', icon: '🏷', name: 'LABEL ラベル', desc: 'GOTOの移動先ラベル' }
+        ]
+      },
+      {
+        id: 'math',
+        title: '計算関数',
+        isMath: true,
+        items: [
+          { sig: 'abs(x)', insert: 'abs(', desc: '絶対値' },
+          { sig: 'floor(x)', insert: 'floor(', desc: '切り捨て' },
+          { sig: 'ceil(x)', insert: 'ceil(', desc: '切り上げ' },
+          { sig: 'round(x)', insert: 'round(', desc: '四捨五入' },
+          { sig: 'trunc(x)', insert: 'trunc(', desc: '小数点以下切捨' },
+          { sig: 'sign(x)', insert: 'sign(', desc: '符号 (-1/0/1)' },
+          { sig: 'min(a, b)', insert: 'min(', desc: '最小値' },
+          { sig: 'max(a, b)', insert: 'max(', desc: '最大値' },
+          { sig: 'clamp(x, min, max)', insert: 'clamp(', desc: '範囲制限' },
+          { sig: 'sqrt(x)', insert: 'sqrt(', desc: '平方根' },
+          { sig: 'pow(x, y)', insert: 'pow(', desc: 'x の y 乗' },
+          { sig: 'sin(x)', insert: 'sin(', desc: '正弦 (rad)' },
+          { sig: 'cos(x)', insert: 'cos(', desc: '余弦 (rad)' },
+          { sig: 'tan(x)', insert: 'tan(', desc: '正接 (rad)' },
+          { sig: 'atan2(y, x)', insert: 'atan2(', desc: '2点角度 (rad)' },
+          { sig: 'rad(deg)', insert: 'rad(', desc: '度→ラジアン' },
+          { sig: 'deg(rad)', insert: 'deg(', desc: 'ラジアン→度' },
+          { sig: 'PI', insert: 'PI', desc: '円周率 3.14159...' },
+          { sig: 'rand()', insert: 'rand()', desc: '0〜1未満の乱数' },
+          { sig: 'irand(min, max)', insert: 'irand(', desc: '整数乱数' }
+        ]
+      },
+      {
+        id: 'string',
+        title: '文字列',
+        blocks: [
+          { type: 'print', icon: '📝', name: 'PRINT 文字表示', desc: '文字を描画（{式/変数}対応）' },
+          { type: 'input', icon: '⌨', name: 'INPUT 入力取得', desc: '入力ダイアログで変数へ格納' }
+        ]
+      },
+      {
+        id: 'graphic',
+        title: 'グラフィック',
+        blocks: [
+          { type: 'clear', icon: '🧽', name: 'CLS 画面クリア', desc: 'キャンバスを白で消去' },
+          { type: 'point', icon: '•', name: 'POINT 点', desc: '指定座標に点を描画' },
+          { type: 'rect', icon: '▰', name: 'RECT 四角形', desc: '四角形を描画（塗り/枠）' },
+          { type: 'circle', icon: '◯', name: 'CIRCLE 円', desc: '円を描画（塗り/枠）' },
+          { type: 'line', icon: '／', name: 'LINE 線', desc: '線分を描画' },
+          { type: 'color', icon: '🎨', name: 'COLOR 色設定', desc: '標準描画色を設定' }
+        ]
+      },
+      {
+        id: 'ui',
+        title: 'ユーザーインターフェイス',
+        blocks: [
+          { type: 'button', icon: '🔘', name: 'BUTTON ボタン', desc: 'クリック時にイベント発火' },
+          { type: 'textbox', icon: '🔤', name: 'TEXTBOX テキスト欄', desc: '入力を変数へ反映＆イベント発火' },
+          { type: 'radio', icon: '🔘', name: 'RADIO ラジオボタン', desc: 'グループ排他選択＆変数格納' },
+          { type: 'checkbox', icon: '☑', name: 'CHECKBOX チェック', desc: 'ON/OFF切替＆変数格納' },
+          { type: 'slider', icon: '🎚', name: 'SLIDER スライダー', desc: '範囲値操作＆変数格納' }
+        ]
+      },
+      {
+        id: 'condition',
+        title: '条件判断',
+        blocks: [
+          { type: 'if', icon: '🔶', name: 'IF / ELSE 条件分岐', desc: '条件式でTHEN / ELSEに分岐' },
+          { type: 'for', icon: '🔁', name: 'FOR / NEXT 繰り返し', desc: '開始〜終了までSTEP増分で反復' },
+          { type: 'while', icon: '🔄', name: 'WHILE 条件繰り返し', desc: '1で真・1以外で偽終了' },
+          { type: 'loop_count', icon: '🔂', name: 'LOOP 回数繰り返し', desc: '指定回数だけ繰り返し' },
+          { type: 'select', icon: '🔀', name: 'SELECT 複数分岐', desc: 'CASE追加可能＋ELSE分岐' }
+        ]
+      },
+      {
+        id: 'variable',
+        title: '変数',
+        blocks: [
+          { type: 'let', icon: '🔢', name: 'LET 変数代入', desc: '変数に値や計算式を代入' }
+        ]
+      },
+      {
+        id: 'subroutine',
+        title: 'サブルーチン',
+        blocks: [
+          { type: 'sub', icon: '🧩', name: 'SUB サブルーチン定義', desc: 'サブルーチン定義タブで作成' },
+          { type: 'gosub', icon: '📞', name: 'GOSUB サブルーチン呼出', desc: '指定SUBを実行して戻る' },
+          { type: 'goto', icon: '↪', name: 'GOTO ラベル移動', desc: '同一ブロック列のLABELへ移動' },
+          { type: 'return', icon: '↩', name: 'RETURN 戻る', desc: 'サブルーチンから戻る' }
+        ]
+      }
+    ];
+
+    const DEFAULTS = {
+      rule_start: {},
+      rule_event: { eventType: 'any', targetName: 'btnAction' },
+      wait: { ms: '300' },
+      label: { name: 'MARK_1' },
+      print: {
+        text: '値={n}, 範囲={val}',
+        x: '36',
+        y: '64',
+        size: '26',
+        colorMode: 'picker',
+        color: '#0f172a',
+        r: '15',
+        g: '23',
+        b: '42'
+      },
+      input: { prompt: '値を入力してください', variable: 'n' },
+      clear: {},
+      point: {
+        x: '200',
+        y: '200',
+        size: '8',
+        colorMode: 'picker',
+        color: '#ef4444',
+        r: '239',
+        g: '68',
+        b: '68'
+      },
+      rect: {
+        x: '120',
+        y: '140',
+        w: '160',
+        h: '110',
+        fill: true,
+        colorMode: 'picker',
+        color: '#3b82f6',
+        r: '59',
+        g: '130',
+        b: '246'
+      },
+      circle: {
+        x: '420',
+        y: '310',
+        r: '75',
+        fill: true,
+        colorMode: 'rgb',
+        color: '#10b981',
+        cr: '40 + n * 15',
+        cg: '160',
+        cb: '220 - n * 10'
+      },
+      line: {
+        x1: '60',
+        y1: '80',
+        x2: '340',
+        y2: '260',
+        width: '4',
+        colorMode: 'picker',
+        color: '#f59e0b',
+        r: '245',
+        g: '158',
+        b: '11'
+      },
+      color: {
+        colorMode: 'picker',
+        color: '#0f172a',
+        r: '15',
+        g: '23',
+        b: '42'
+      },
+      button: {
+        label: '実行トリガ',
+        eventName: 'btnAction',
+        placement: 'top',
+        row: '1',
+        align: 'left',
+        x: '0',
+        width: 'auto',
+        canvasY: '20'
+      },
+      textbox: {
+        variable: 'msg',
+        placeholder: '文字を入力',
+        eventName: 'txtEvent',
+        placement: 'top',
+        row: '1',
+        align: 'left',
+        x: '130',
+        width: '150',
+        canvasY: '20'
+      },
+      radio: {
+        groupName: 'paletteGrp',
+        options: '赤,緑,青',
+        optionValues: '1,2,3',
+        variable: 'colorChoice',
+        eventName: 'radioEvent',
+        placement: 'top',
+        row: '1',
+        align: 'left',
+        x: '300',
+        width: 'auto',
+        canvasY: '65'
+      },
+      checkbox: {
+        label: '塗りつぶし',
+        variable: 'fillMode',
+        checkedVal: '1',
+        uncheckedVal: '0',
+        defaultChecked: true,
+        eventName: 'chkEvent',
+        placement: 'bottom',
+        row: '1',
+        align: 'left',
+        x: '0',
+        width: 'auto',
+        canvasY: '110'
+      },
+      slider: {
+        variable: 'val',
+        min: '0',
+        max: '100',
+        step: '1',
+        initialVal: '40',
+        eventName: 'sliderEvent',
+        placement: 'bottom',
+        row: '1',
+        align: 'right',
+        x: '0',
+        width: '140',
+        canvasY: '155'
+      },
+      if: { leftExpr: 'n', op: '>', rightExpr: '3' },
+      for: { variable: 'i', start: '1', end: '5', step: '1' },
+      while: { cond: '1' },
+      loop_count: { count: '4' },
+      select: { expr: 'n' },
+      let: { variable: 'n', value: 'n + 1' },
+      sub: { name: 'renderScene' },
+      gosub: { target: 'renderScene' },
+      goto: { target: 'MARK_1' },
+      return: {}
+    };
+
+    const ROOT_TYPES = new Set(['rule_start', 'rule_event', 'sub']);
+    const CONTAINER_TYPES = new Set([
+      'rule_start', 'rule_event', 'sub', 'if', 'for', 'while', 'loop_count', 'select'
+    ]);
+    const UI_TYPES = new Set(['button', 'textbox', 'radio', 'checkbox', 'slider']);
+
+    // =========================================================
+    // 2. Application State & Undo/Redo Stack
+    // =========================================================
+    let idCounter = 1;
+    let openCatId = 'general';
+    let wsMode = 'main'; // 'main' | 'sub'
+    let setupCollapsed = false;
+    let setupVars = [
+      { id: 9001, name: 'n', value: '1' },
+      { id: 9002, name: 'val', value: '45' },
+      { id: 9003, name: 'msg', value: 'BASIC' },
+      { id: 9004, name: 'colorChoice', value: '赤' },
+      { id: 9005, name: 'fillMode', value: '1' }
+    ];
+    let program = [];
+    let subroutines = [];
+
+    const undoHistory = [];
+    const redoHistory = [];
+    let editStartSnapshot = null;
+
+    let focusedTextInput = null;
+    let runSessionId = 0;
+    let activeSessionId = 0;
+
+    // DOM Elements
+    const paletteListEl = document.getElementById('paletteList');
+    const wsBodyEl = document.getElementById('wsBody');
+
+    const dragGhostEl = document.getElementById('dragGhost');
+    const topUiStripEl = document.getElementById('topUiStrip');
+    const bottomUiStripEl = document.getElementById('bottomUiStrip');
+    const canvasUiOverlayEl = document.getElementById('canvasUiOverlay');
+    const mainCanvasEl = document.getElementById('mainCanvas');
+    const ctx = mainCanvasEl.getContext('2d');
+    const logBoxEl = document.getElementById('logBox');
+    const execStatusEl = document.getElementById('execStatus');
+    const blockCounterEl = document.getElementById('blockCounter');
+    const btnRun = document.getElementById('btnRun');
+    const btnStop = document.getElementById('btnStop');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnRedo = document.getElementById('btnRedo');
+    const btnToggleAllSummary = document.getElementById('btnToggleAllSummary');
+    const tabMain = document.getElementById('tabMain');
+    const tabSub = document.getElementById('tabSub');
+
+    function snapshotState() {
+      return JSON.stringify({
+        setupCollapsed,
+        setupVars,
+        program,
+        subroutines
+      });
+    }
+
+    function applySnapshot(rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        setupCollapsed = Boolean(parsed.setupCollapsed);
+        setupVars = Array.isArray(parsed.setupVars) ? parsed.setupVars : [];
+        program = Array.isArray(parsed.program) ? parsed.program : [];
+        subroutines = Array.isArray(parsed.subroutines) ? parsed.subroutines : [];
+        reindexTreeIds(program);
+        reindexTreeIds(subroutines);
+        renderAll();
+      } catch (e) {
+        writeLog('状態復元エラー: ' + e.message);
+      }
+    }
+
+    function recordUndo(beforeJson) {
+      if (!beforeJson) return;
+      if (undoHistory.length > 0 && undoHistory[undoHistory.length - 1] === beforeJson) return;
+      undoHistory.push(beforeJson);
+      if (undoHistory.length > 100) undoHistory.shift();
+      redoHistory.length = 0;
+      refreshHistoryButtons();
+    }
+
+    function mutateWithUndo(fn) {
+      const before = snapshotState();
+      fn();
+      const after = snapshotState();
+      if (before !== after) {
+        recordUndo(before);
+      }
+    }
+
+    function doUndo() {
+      if (undoHistory.length === 0) return;
+      const now = snapshotState();
+      const prev = undoHistory.pop();
+      redoHistory.push(now);
+      applySnapshot(prev);
+      refreshHistoryButtons();
+      writeLog('↶ 元に戻しました');
+    }
+
+    function doRedo() {
+      if (redoHistory.length === 0) return;
+      const now = snapshotState();
+      const next = redoHistory.pop();
+      undoHistory.push(now);
+      applySnapshot(next);
+      refreshHistoryButtons();
+      writeLog('↷ やり直しました');
+    }
+
+    function refreshHistoryButtons() {
+      btnUndo.disabled = undoHistory.length === 0;
+      btnRedo.disabled = redoHistory.length === 0;
+    }
+
+    // =========================================================
+    // 3. Tree Manipulation Helpers
+    // =========================================================
+    function makeBlock(type) {
+      const blk = {
+        id: idCounter++,
+        type,
+        collapsed: false,
+        ...(DEFAULTS[type] ? structuredClone(DEFAULTS[type]) : {})
+      };
+      if (CONTAINER_TYPES.has(type)) blk.body = [];
+      if (type === 'if' || type === 'select') blk.elseBody = [];
+      if (type === 'select') {
+        blk.cases = [
+          { id: idCounter++, value: '1', body: [] },
+          { id: idCounter++, value: '2', body: [] }
+        ];
+      }
+      return blk;
+    }
+
+    function reindexTreeIds(list) {
+      if (!Array.isArray(list)) return;
+      for (const b of list) {
+        if (typeof b.id !== 'number') b.id = idCounter++;
+        else if (b.id >= idCounter) idCounter = b.id + 1;
+        if (Array.isArray(b.cases)) {
+          for (const c of b.cases) {
+            if (typeof c.id !== 'number') c.id = idCounter++;
+            else if (c.id >= idCounter) idCounter = c.id + 1;
+            reindexTreeIds(c.body);
+          }
+        }
+        reindexTreeIds(b.body);
+        reindexTreeIds(b.elseBody);
+      }
+    }
+
+    function countBlocks(list) {
+      if (!Array.isArray(list)) return 0;
+      return list.reduce((acc, b) => {
+        const caseSum = Array.isArray(b.cases)
+          ? b.cases.reduce((s, c) => s + countBlocks(c.body || []), 0)
+          : 0;
+        return acc + 1 + countBlocks(b.body) + countBlocks(b.elseBody) + caseSum;
+      }, 0);
+    }
+
+    function findBlock(list, id) {
+      if (!Array.isArray(list)) return null;
+      for (const b of list) {
+        if (b.id === id) return b;
+        const r1 = findBlock(b.body, id);
+        if (r1) return r1;
+        const r2 = findBlock(b.elseBody, id);
+        if (r2) return r2;
+        if (Array.isArray(b.cases)) {
+          for (const c of b.cases) {
+            const rc = findBlock(c.body, id);
+            if (rc) return rc;
+          }
+        }
+      }
+      return null;
+    }
+
+    function findOwnerList(list, id) {
+      if (!Array.isArray(list)) return null;
+      for (const b of list) {
+        if (b.id === id) return list;
+        const r1 = findOwnerList(b.body, id);
+        if (r1) return r1;
+        const r2 = findOwnerList(b.elseBody, id);
+        if (r2) return r2;
+        if (Array.isArray(b.cases)) {
+          for (const c of b.cases) {
+            const rc = findOwnerList(c.body, id);
+            if (rc) return rc;
+          }
+        }
+      }
+      return null;
+    }
+
+    function deleteFromList(list, id) {
+      if (!Array.isArray(list)) return false;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) {
+          list.splice(i, 1);
+          return true;
+        }
+        if (deleteFromList(list[i].body, id)) return true;
+        if (deleteFromList(list[i].elseBody, id)) return true;
+        if (Array.isArray(list[i].cases)) {
+          for (const c of list[i].cases) {
+            if (deleteFromList(c.body, id)) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function deleteBlockById(id) {
+      return deleteFromList(program, id) || deleteFromList(subroutines, id);
+    }
+
+    function containsId(parentBlock, targetId) {
+      if (!parentBlock) return false;
+      if (parentBlock.id === targetId) return true;
+      if (Array.isArray(parentBlock.body) && parentBlock.body.some(ch => containsId(ch, targetId))) return true;
+      if (Array.isArray(parentBlock.elseBody) && parentBlock.elseBody.some(ch => containsId(ch, targetId))) return true;
+      if (Array.isArray(parentBlock.cases) && parentBlock.cases.some(c => (c.body || []).some(ch => containsId(ch, targetId)))) return true;
+      return false;
+    }
+
+    // =========================================================
+    // 4. Safe Math & Expression Evaluator (20 Functions + PI)
+    // =========================================================
+    const MATH_LIBRARY = {
+      abs: x => Math.abs(x),
+      floor: x => Math.floor(x),
+      ceil: x => Math.ceil(x),
+      round: x => Math.round(x),
+      trunc: x => Math.trunc(x),
+      sign: x => Math.sign(x),
+      min: (...a) => (a.length ? Math.min(...a) : 0),
+      max: (...a) => (a.length ? Math.max(...a) : 0),
+      clamp: (x, lo, hi) => Math.min(Math.max(x, lo), hi),
+      sqrt: x => Math.sqrt(x),
+      pow: (x, y) => Math.pow(x, y),
+      sin: x => Math.sin(x),
+      cos: x => Math.cos(x),
+      tan: x => Math.tan(x),
+      atan2: (y, x) => Math.atan2(y, x),
+      rad: d => (d * Math.PI) / 180,
+      deg: r => (r * 180) / Math.PI,
+      rand: () => Math.random(),
+      irand: (lo, hi) => {
+        const minInt = Math.ceil(Number(lo) || 0);
+        const maxInt = Math.floor(Number(hi) || 0);
+        return Math.floor(Math.random() * (maxInt - minInt + 1)) + minInt;
+      }
+    };
+
+    function lexExpression(exprStr) {
+      const out = [];
+      let i = 0;
+      while (i < exprStr.length) {
+        const ch = exprStr[i];
+        if (/\s/.test(ch)) {
+          i++;
+          continue;
+        }
+        if (/[0-9.]/.test(ch)) {
+          let buf = '';
+          let dots = 0;
+          while (i < exprStr.length && /[0-9.]/.test(exprStr[i])) {
+            if (exprStr[i] === '.') dots++;
+            if (dots > 1) break;
+            buf += exprStr[i++];
+          }
+          out.push({ kind: 'num', val: Number(buf) });
+          continue;
+        }
+        if (/[a-zA-Z_]/.test(ch)) {
+          let idBuf = '';
+          while (i < exprStr.length && /[a-zA-Z0-9_]/.test(exprStr[i])) {
+            idBuf += exprStr[i++];
+          }
+          out.push({ kind: 'id', val: idBuf });
+          continue;
+        }
+        if ('+-*/%(),'.includes(ch)) {
+          out.push({ kind: 'op', val: ch });
+          i++;
+          continue;
+        }
+        return null;
+      }
+      return out;
+    }
+
+    function evalExpr(raw, vars) {
+      if (typeof raw === 'number') return raw;
+      const text = String(raw ?? '').trim();
+      if (text === '') return 0;
+
+      if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
+        return text.slice(1, -1);
+      }
+
+      if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(text) && Object.prototype.hasOwnProperty.call(vars, text)) {
+        const v = vars[text];
+        if (typeof v === 'string' && Number.isNaN(Number(v))) {
+          return v;
+        }
+      }
+
+      const tokens = lexExpression(text);
+      if (!tokens || tokens.length === 0) return text;
+
+      let cursor = 0;
+      const peek = () => tokens[cursor] || null;
+      const next = () => tokens[cursor++];
+
+      function exprAdditive() {
+        let left = exprMultiplicative();
+        while (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
+          const op = next().val;
+          const right = exprMultiplicative();
+          left = op === '+' ? left + right : left - right;
+        }
+        return left;
+      }
+
+      function exprMultiplicative() {
+        let left = exprUnary();
+        while (peek() && peek().kind === 'op' && (peek().val === '*' || peek().val === '/' || peek().val === '%')) {
+          const op = next().val;
+          const right = exprUnary();
+          if (op === '*') left = left * right;
+          else if (op === '/') left = right === 0 ? 0 : left / right;
+          else left = right === 0 ? 0 : left % right;
+        }
+        return left;
+      }
+
+      function exprUnary() {
+        if (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
+          const op = next().val;
+          const val = exprUnary();
+          return op === '-' ? -val : val;
+        }
+        return exprPrimary();
+      }
+
+      function exprPrimary() {
+        const tok = peek();
+        if (!tok) throw new Error('式が不完全です');
+
+        if (tok.kind === 'num') {
+          next();
+          return tok.val;
+        }
+
+        if (tok.kind === 'op' && tok.val === '(') {
+          next();
+          const inside = exprAdditive();
+          if (!peek() || peek().kind !== 'op' || peek().val !== ')') {
+            throw new Error('閉じカッコ ) が不足しています');
+          }
+          next();
+          return inside;
+        }
+
+        if (tok.kind === 'id') {
+          next();
+          const ident = tok.val;
+          if (peek() && peek().kind === 'op' && peek().val === '(') {
+            next();
+            const args = [];
+            if (peek() && !(peek().kind === 'op' && peek().val === ')')) {
+              args.push(exprAdditive());
+              while (peek() && peek().kind === 'op' && peek().val === ',') {
+                next();
+                args.push(exprAdditive());
+              }
+            }
+            if (!peek() || peek().kind !== 'op' || peek().val !== ')') {
+              throw new Error(`関数 ${ident} の閉じカッコ ) がありません`);
+            }
+            next();
+            const fn = MATH_LIBRARY[ident];
+            if (!fn) throw new Error(`未対応の関数: ${ident}`);
+            return Number(fn(...args));
+          }
+          if (ident === 'PI') return Math.PI;
+          if (Object.prototype.hasOwnProperty.call(vars, ident)) {
+            const num = Number(vars[ident]);
+            return Number.isFinite(num) ? num : 0;
+          }
+          return 0;
+        }
+
+        throw new Error('不正な式');
+      }
+
+      try {
+        const res = exprAdditive();
+        if (cursor !== tokens.length) return text;
+        return Number.isFinite(res) ? res : 0;
+      } catch {
+        return text;
+      }
+    }
+
+    function evalCondition(aRaw, op, bRaw) {
+      const numA = Number(aRaw);
+      const numB = Number(bRaw);
+      const numeric = !Number.isNaN(numA) && !Number.isNaN(numB) && String(aRaw).trim() !== '' && String(bRaw).trim() !== '';
+      const a = numeric ? numA : String(aRaw);
+      const b = numeric ? numB : String(bRaw);
+      switch (op) {
+        case '<': return a < b;
+        case '<=': return a <= b;
+        case '=': return a == b;
+        case '!=': return a != b;
+        case '>': return a > b;
+        case '>=': return a >= b;
+        default: return false;
+      }
+    }
+
+    function resolveBlockColor(block, vars) {
+      if (block.colorMode === 'expr') return block.colorExpr || block.color || vars.__color || '#0f172a';
+      if (block.colorMode === 'rgb') {
+        const rk = block.type === 'circle' ? 'cr' : 'r';
+        const gk = block.type === 'circle' ? 'cg' : 'g';
+        const bk = block.type === 'circle' ? 'cb' : 'b';
+        const r = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[rk], vars)) || 0)));
+        const g = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[gk], vars)) || 0)));
+        const b = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[bk], vars)) || 0)));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+      return block.color || vars.__color || '#0f172a';
+    }
+
+    // =========================================================
+    // 5. Left Palette Rendering & Math Template Insertion
+    // =========================================================
+    function insertTemplateIntoFocused(tpl) {
+      if (focusedTextInput && document.body.contains(focusedTextInput)) {
+        const el = focusedTextInput;
+        const s = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
+        const e = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
+        if (editStartSnapshot === null) {
+          editStartSnapshot = snapshotState();
+        }
+        el.value = el.value.slice(0, s) + tpl + el.value.slice(e);
+        const pos = s + tpl.length;
+        el.focus();
+        if (typeof el.setSelectionRange === 'function') {
+          el.setSelectionRange(pos, pos);
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        writeLog(`計算式 ${tpl} を挿入しました`);
+        return;
+      }
+
+      const helper = document.createElement('textarea');
+      helper.value = tpl;
+      helper.style.position = 'fixed';
+      helper.style.left = '-9999px';
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand('copy');
+        writeLog(`計算式 ${tpl} をコピーしました（入力欄を選択中にクリックすると直接挿入されます）`);
+      } catch {
+        writeLog(`計算関数: ${tpl}`);
+      }
+      document.body.removeChild(helper);
+    }
+
+    function renderPalette() {
+      paletteListEl.innerHTML = '';
+      for (const cat of CATEGORIES) {
+        const isOpen = openCatId === cat.id;
+        const wrap = document.createElement('div');
+        wrap.className = 'acc-item';
+
+        const trig = document.createElement('button');
+        trig.type = 'button';
+        trig.className = 'acc-trigger' + (isOpen ? ' open' : '');
+        trig.innerHTML = `<span>${esc(cat.title)}</span><span>${isOpen ? '▾' : '▸'}</span>`;
+        trig.addEventListener('click', () => {
+          // Clicking an open category closes it
+          openCatId = isOpen ? null : cat.id;
+          renderPalette();
+        });
+        wrap.appendChild(trig);
+
+        if (isOpen) {
+          const body = document.createElement('div');
+          body.className = 'acc-content';
+
+          if (cat.isMath) {
+            const grid = document.createElement('div');
+            grid.className = 'math-grid';
+            for (const fn of cat.items) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'math-fn-btn';
+              btn.title = `${fn.sig} : ${fn.desc}`;
+              btn.innerHTML = `<span class="fn-sig">${esc(fn.sig)}</span><span class="fn-meta">${esc(fn.desc)}</span>`;
+              btn.addEventListener('click', () => insertTemplateIntoFocused(fn.insert));
+              grid.appendChild(btn);
+            }
+            body.appendChild(grid);
+          } else {
+            for (const item of cat.blocks) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'pal-block-btn';
+              btn.draggable = true;
+              btn.innerHTML = `
+                <span class="pal-icon">${item.icon}</span>
+                <div>
+                  <div class="pal-title">${esc(item.name)}</div>
+                  <small>${esc(item.desc)}</small>
+                </div>
+              `;
+              btn.addEventListener('click', () => addBlockFromPaletteClick(item.type));
+              btn.addEventListener('dragstart', e => beginPaletteDrag(e, item.type, item.name));
+              btn.addEventListener('dragend', finishDrag);
+              body.appendChild(btn);
+            }
+          }
+          wrap.appendChild(body);
+        }
+        paletteListEl.appendChild(wrap);
+      }
+    }
+
+    function addBlockFromPaletteClick(type) {
+      if (type === 'sub') wsMode = 'sub';
+      else if (type === 'rule_start' || type === 'rule_event') wsMode = 'main';
+
+      const targetRoot = wsMode === 'main' ? program : subroutines;
+      const blk = makeBlock(type);
+
+      mutateWithUndo(() => {
+        if (ROOT_TYPES.has(type)) {
+          targetRoot.push(blk);
+        } else {
+          let parent = [...targetRoot].reverse().find(b => ROOT_TYPES.has(b.type));
+          if (!parent) {
+            parent = makeBlock(wsMode === 'main' ? 'rule_start' : 'sub');
+            targetRoot.push(parent);
+          }
+          parent.collapsed = false;
+          parent.body.push(blk);
+        }
+      });
+
+      syncStripRowHeights();
+      renderAll();
+    }
+
+    // =========================================================
+    // 6. Drag & Drop with Real-Time Insertion Navigation
+    // =========================================================
+    let dragCtx = {
+      active: false,
+      from: null, // 'palette' | 'workspace'
+      type: null,
+      id: null,
+      label: ''
+    };
+
+    let dropPlan = {
+      ok: false,
+      list: null,
+      index: 0,
+      expandTarget: null,
+      msg: ''
+    };
+
+    function beginPaletteDrag(e, type, label) {
+      dragCtx = { active: true, from: 'palette', type, id: null, label };
+      e.dataTransfer.effectAllowed = 'copy';
+      e.dataTransfer.setData('text/plain', type);
+      dragGhostEl.textContent = label;
+      dragGhostEl.style.display = 'block';
+    }
+
+    function beginWorkspaceDrag(e, id, label) {
+      const root = wsMode === 'main' ? program : subroutines;
+      const blk = findBlock(root, id);
+      if (!blk) return;
+      dragCtx = { active: true, from: 'workspace', type: blk.type, id, label };
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(id));
+      const el = wsBodyEl.querySelector(`.block-node[data-id="${id}"]`);
+      if (el) el.classList.add('dragging-source');
+      dragGhostEl.textContent = label;
+      dragGhostEl.style.display = 'block';
+    }
+
+    function clearNavIndicators() {
+      wsBodyEl.querySelectorAll('.insert-line, .nav-banner').forEach(el => el.remove());
+      wsBodyEl.querySelectorAll('.drop-active, .collapsed-drop-target').forEach(el => {
+        el.classList.remove('drop-active', 'collapsed-drop-target');
+      });
+    }
+
+    function finishDrag() {
+      dragCtx = { active: false, from: null, type: null, id: null, label: '' };
+      dropPlan = { ok: false, list: null, index: 0, expandTarget: null, msg: '' };
+      dragGhostEl.style.display = 'none';
+
+      wsBodyEl.querySelectorAll('.dragging-source').forEach(el => el.classList.remove('dragging-source'));
+      clearNavIndicators();
+    }
+
+    function formatContainerName(parentBlk, slot, caseId) {
+      if (!parentBlk) {
+        return wsMode === 'main' ? 'メインプログラム一覧' : 'サブルーチン定義一覧';
+      }
+      if (parentBlk.type === 'rule_start') return '▶ ルール：起動時 の中';
+      if (parentBlk.type === 'rule_event') return `⚡ ルール：イベント (${parentBlk.targetName}) の中`;
+      if (parentBlk.type === 'sub') return `🧩 SUB ${parentBlk.name} の中`;
+      if (parentBlk.type === 'if') {
+        const branch = slot === 'elseBody' ? 'ELSE' : 'THEN';
+        return `IF ${parentBlk.leftExpr} ${parentBlk.op} ${parentBlk.rightExpr} → ${branch} の中`;
+      }
+      if (parentBlk.type === 'for') return `FOR ${parentBlk.variable} (${parentBlk.start}→${parentBlk.end}) の中`;
+      if (parentBlk.type === 'while') return `WHILE (${parentBlk.cond}) の中`;
+      if (parentBlk.type === 'loop_count') return `LOOP (${parentBlk.count}回) の中`;
+      if (parentBlk.type === 'select') {
+        if (slot === 'case' && caseId != null) {
+          const cObj = (parentBlk.cases || []).find(c => c.id === caseId);
+          return `SELECT (${parentBlk.expr}) → CASE (${cObj ? cObj.value : ''}) の中`;
+        }
+        return `SELECT (${parentBlk.expr}) → ELSE の中`;
+      }
+      return 'ブロック内';
+    }
+
+    function findInsertIndex(containerEl, clientY) {
+      const directNodes = Array.from(containerEl.querySelectorAll(':scope > .block-node')).filter(
+        el => Number(el.dataset.id) !== dragCtx.id
+      );
+      let idx = directNodes.length;
+      let beforeEl = null;
+      for (let i = 0; i < directNodes.length; i++) {
+        const rect = directNodes[i].getBoundingClientRect();
+        const mid = rect.top + rect.height / 2;
+        if (clientY < mid) {
+          idx = i;
+          beforeEl = directNodes[i];
+          break;
+        }
+      }
+      return { idx, beforeEl };
+    }
+
+    document.addEventListener('dragover', e => {
+      if (!dragCtx.active) return;
+      dragGhostEl.style.left = e.clientX + 'px';
+      dragGhostEl.style.top = e.clientY + 'px';
+    });
+
+    wsBodyEl.addEventListener('dragover', e => {
+      if (!dragCtx.active) return;
+      e.preventDefault();
+      clearNavIndicators();
+
+      const root = wsMode === 'main' ? program : subroutines;
+      const draggedObj = dragCtx.from === 'workspace' ? findBlock(root, dragCtx.id) : null;
+      const isRootOnly = ROOT_TYPES.has(dragCtx.type);
+
+      // Check collapsed container direct drop
+      if (!isRootOnly) {
+        const collapsedEls = Array.from(wsBodyEl.querySelectorAll('.block-node.collapsed'));
+        let hitCollapsed = null;
+        for (const el of collapsedEls) {
+          const cid = Number(el.dataset.id);
+          if (cid === dragCtx.id) continue;
+          const bObj = findBlock(root, cid);
+          if (!bObj || !CONTAINER_TYPES.has(bObj.type)) continue;
+          if (draggedObj && containsId(draggedObj, cid)) continue;
+          const r = el.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+            hitCollapsed = { el, bObj };
+          }
+        }
+        if (hitCollapsed) {
+          hitCollapsed.el.classList.add('collapsed-drop-target');
+          const targetBlk = hitCollapsed.bObj;
+          let targetList = targetBlk.body;
+          let slotName = 'body';
+          let cId = null;
+          if (targetBlk.type === 'select') {
+            if (!Array.isArray(targetBlk.cases) || targetBlk.cases.length === 0) {
+              targetBlk.cases = [{ id: idCounter++, value: '1', body: [] }];
+            }
+            targetList = targetBlk.cases[0].body;
+            slotName = 'case';
+            cId = targetBlk.cases[0].id;
+          }
+          const desc = formatContainerName(targetBlk, slotName, cId);
+          const msg = `↳ 折りたたみ「${desc}」に挿入（自動展開）`;
+          dropPlan = { ok: true, list: targetList, index: targetList.length, expandTarget: targetBlk, msg };
+
+          const banner = document.createElement('div');
+          banner.className = 'nav-banner';
+          banner.textContent = `📍 ${msg}`;
+          wsBodyEl.prepend(banner);
+          dragGhostEl.textContent = `${dragCtx.label} ${msg}`;
+          return;
+        }
+      }
+
+      // Find deepest nested dropzone under cursor
+      let deepZone = null;
+      if (!isRootOnly) {
+        const zones = Array.from(wsBodyEl.querySelectorAll('.nested-dropzone'));
+        let minArea = Infinity;
+        for (const z of zones) {
+          const pId = Number(z.dataset.parentId);
+          if (pId === dragCtx.id) continue;
+          if (draggedObj && containsId(draggedObj, pId)) continue;
+          const r = z.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+            const area = r.width * r.height;
+            if (area <= minArea) {
+              minArea = area;
+              deepZone = z;
+            }
+          }
+        }
+      }
+
+      let containerEl = wsBodyEl;
+      let targetList = root;
+      let parentBlk = null;
+      let slot = 'body';
+      let caseId = null;
+
+      if (deepZone) {
+        const pId = Number(deepZone.dataset.parentId);
+        slot = deepZone.dataset.slot || 'body';
+        parentBlk = findBlock(root, pId);
+        if (!parentBlk) return;
+        if (slot === 'case') {
+          caseId = Number(deepZone.dataset.caseId);
+          const cObj = (parentBlk.cases || []).find(c => c.id === caseId);
+          if (!cObj) return;
+          targetList = cObj.body;
+        } else {
+          targetList = parentBlk[slot];
+        }
+        containerEl = deepZone;
+        deepZone.classList.add('drop-active');
+      } else if (!isRootOnly && root.length > 0) {
+        const warn = document.createElement('div');
+        warn.className = 'nav-banner warn';
+        warn.textContent = wsMode === 'main'
+          ? '⚠️ 通常ブロックは「▶ ルール：起動時」または「⚡ ルール：イベント発生時」の中へドロップしてください'
+          : '⚠️ サブルーチン内ブロックは「🧩 SUB サブルーチン定義」の中へドロップしてください';
+        wsBodyEl.prepend(warn);
+        dropPlan = { ok: false, list: null, index: 0, expandTarget: null, msg: '枠外' };
+        dragGhostEl.textContent = `${dragCtx.label}（枠内へ）`;
+        return;
+      }
+
+      const { idx, beforeEl } = findInsertIndex(containerEl, e.clientY);
+      const desc = formatContainerName(parentBlk, slot, caseId);
+      const orderStr = idx === 0 ? '先頭（1番目）' : `${idx + 1}番目`;
+      const msg = `↳ 「${desc}」の ${orderStr} に挿入`;
+
+      dropPlan = { ok: true, list: targetList, index: idx, expandTarget: null, msg };
+
+      const line = document.createElement('div');
+      line.className = 'insert-line';
+      const tag = document.createElement('span');
+      tag.className = 'insert-tag';
+      tag.textContent = msg;
+      line.appendChild(tag);
+
+      if (beforeEl) containerEl.insertBefore(line, beforeEl);
+      else containerEl.appendChild(line);
+
+      const banner = document.createElement('div');
+      banner.className = 'nav-banner';
+      banner.textContent = `📍 ${msg}`;
+      wsBodyEl.prepend(banner);
+      dragGhostEl.textContent = `${dragCtx.label} ${msg}`;
+    });
+
+    wsBodyEl.addEventListener('dragleave', e => {
+      if (!wsBodyEl.contains(e.relatedTarget)) {
+        clearNavIndicators();
+      }
+    });
+
+    wsBodyEl.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!dragCtx.active) return;
+
+      const root = wsMode === 'main' ? program : subroutines;
+      let targetList = dropPlan.list;
+      let insertAt = dropPlan.index;
+      const expandBlk = dropPlan.expandTarget;
+
+      if (!dropPlan.ok && root.length === 0 && !ROOT_TYPES.has(dragCtx.type)) {
+        const autoParent = makeBlock(wsMode === 'main' ? 'rule_start' : 'sub');
+        mutateWithUndo(() => {
+          root.push(autoParent);
+          const item = dragCtx.from === 'palette' ? makeBlock(dragCtx.type) : findBlock(root, dragCtx.id);
+          if (dragCtx.from === 'workspace') deleteBlockById(dragCtx.id);
+          if (item) autoParent.body.push(item);
+        });
+        finishDrag();
+        syncStripRowHeights();
+        renderAll();
+        return;
+      }
+
+      if (!dropPlan.ok || !Array.isArray(targetList)) {
+        finishDrag();
+        return;
+      }
+
+      mutateWithUndo(() => {
+        let movedOrNew = null;
+        if (dragCtx.from === 'palette') {
+          movedOrNew = makeBlock(dragCtx.type);
+        } else {
+          movedOrNew = findBlock(root, dragCtx.id);
+          if (!movedOrNew) return;
+          const oldList = findOwnerList(root, dragCtx.id);
+          const oldIdx = oldList ? oldList.indexOf(movedOrNew) : -1;
+          deleteBlockById(dragCtx.id);
+          if (oldList === targetList && oldIdx !== -1 && oldIdx < insertAt) {
+            insertAt = Math.max(0, insertAt - 1);
+          }
+        }
+        if (expandBlk) expandBlk.collapsed = false;
+        const safeIndex = Math.max(0, Math.min(insertAt, targetList.length));
+        targetList.splice(safeIndex, 0, movedOrNew);
+      });
+
+      finishDrag();
+      syncStripRowHeights();
+      renderAll();
+    });
+
+
+
+    // =========================================================
+    // 7. Workspace Rendering, Summary Mode & Controls
+    // =========================================================
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function hexOrDefault(c) {
+      return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : '#0f172a';
+    }
+
+    function fld(key, label, value, cls = '') {
+      return `<label>${esc(label)}<input type="text" class="${cls}" data-key="${key}" value="${esc(value)}"></label>`;
+    }
+
+    function colorControls(b) {
+      const mode = b.colorMode || 'picker';
+      const rk = b.type === 'circle' ? 'cr' : 'r';
+      const gk = b.type === 'circle' ? 'cg' : 'g';
+      const bk = b.type === 'circle' ? 'cb' : 'b';
+      const modeSel = `<label>色指定<select data-key="colorMode">
+        <option value="picker" ${mode === 'picker' ? 'selected' : ''}>Picker</option>
+        <option value="rgb" ${mode === 'rgb' ? 'selected' : ''}>RGB(変数可)</option>
+        <option value="expr" ${mode === 'expr' ? 'selected' : ''}>式を保持</option>
+      </select></label>`;
+      if (mode === 'expr') return modeSel + fld('colorExpr', '色の式', b.colorExpr ?? 'RGB(0, 0, 0)');
+      if (mode === 'rgb') {
+        return modeSel +
+          fld(rk, 'R', b[rk] ?? '0', 'narrow') +
+          fld(gk, 'G', b[gk] ?? '0', 'narrow') +
+          fld(bk, 'B', b[bk] ?? '0', 'narrow');
+      }
+      return modeSel + `<label>色<input type="color" data-key="color" value="${esc(hexOrDefault(b.color))}"></label>`;
+    }
+
+    function colorDesc(b) {
+      if (b.colorMode === 'expr') return b.colorExpr || '色の式';
+      if (b.colorMode === 'rgb') {
+        const rk = b.type === 'circle' ? 'cr' : 'r';
+        const gk = b.type === 'circle' ? 'cg' : 'g';
+        const bk = b.type === 'circle' ? 'cb' : 'b';
+        return `rgb(${b[rk]},${b[gk]},${b[bk]})`;
+      }
+      return b.color || '#0f172a';
+    }
+
+    function uiPlacementFields(b) {
+      return `
+        <label>配置<select data-key="placement">
+          <option value="top" ${b.placement === 'top' ? 'selected' : ''}>実行パネルの上</option>
+          <option value="bottom" ${b.placement === 'bottom' ? 'selected' : ''}>実行パネルの下</option>
+          <option value="canvas" ${b.placement === 'canvas' ? 'selected' : ''}>パネル内</option>
+        </select></label>
+        <label>行<select data-key="row">
+          <option value="1" ${String(b.row) !== '2' ? 'selected' : ''}>1行目</option>
+          <option value="2" ${String(b.row) === '2' ? 'selected' : ''}>2行目</option>
+        </select></label>
+        <label>整列<select data-key="align">
+          <option value="left" ${b.align !== 'right' ? 'selected' : ''}>左詰め</option>
+          <option value="right" ${b.align === 'right' ? 'selected' : ''}>右詰め</option>
+        </select></label>
+        ${fld('x', 'X座標', b.x, 'narrow')}
+        ${fld('width', '幅(auto/式)', b.width, 'narrow')}
+        ${fld('canvasY', 'パネル内Y', b.canvasY, 'narrow')}
+      `;
+    }
+
+    function blockTitle(type) {
+      return {
+        rule_start: '▶ ルール：起動時（上から1回実行）',
+        rule_event: '⚡ ルール：イベント発生時',
+        sub: '🧩 SUB サブルーチン定義',
+        wait: '⏱ WAIT 待機',
+        label: '🏷 LABEL ラベル',
+        print: '📝 PRINT 文字表示',
+        input: '⌨ INPUT 入力取得',
+        clear: '🧽 CLS 画面クリア',
+        point: '• POINT 点',
+        rect: '▰ RECT 四角形',
+        circle: '◯ CIRCLE 円',
+        line: '／ LINE 線',
+        color: '🎨 COLOR 色設定',
+        button: '🔘 BUTTON ボタン',
+        textbox: '🔤 TEXTBOX テキスト欄',
+        radio: '🔘 RADIO ラジオボタン',
+        checkbox: '☑ CHECKBOX チェック',
+        slider: '🎚 SLIDER スライダー',
+        if: '🔶 IF / ELSE 条件分岐',
+        for: '🔁 FOR / NEXT 繰り返し',
+        while: '🔄 WHILE 条件繰り返し',
+        loop_count: '🔂 LOOP 回数繰り返し',
+        select: '🔀 SELECT 複数分岐',
+        let: '🔢 LET 変数代入',
+        gosub: '📞 GOSUB サブルーチン呼出',
+        goto: '↪ GOTO ラベル移動',
+        return: '↩ RETURN 戻る'
+      }[type] || type;
+    }
+
+    function blockSummary(b) {
+      switch (b.type) {
+        case 'rule_start': return `[${countBlocks(b.body)}件]`;
+        case 'rule_event': return `種別:${b.eventType} 対象:${b.targetName} [${countBlocks(b.body)}件]`;
+        case 'sub': return `${b.name} [${countBlocks(b.body)}件]`;
+        case 'wait': return `${b.ms} ms`;
+        case 'label': return `${b.name}`;
+        case 'print': return `"${b.text}" (${b.x},${b.y}) ${colorDesc(b)}`;
+        case 'input': return `"${b.prompt}" → ${b.variable}`;
+        case 'clear': return '';
+        case 'point': return `(${b.x},${b.y}) r:${b.size} ${colorDesc(b)}`;
+        case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} ${b.fill ? '塗' : '枠'} ${colorDesc(b)}`;
+        case 'circle': return `(${b.x},${b.y}) r:${b.r} ${b.fill ? '塗' : '枠'} ${colorDesc(b)}`;
+        case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
+        case 'color': return colorDesc(b);
+        case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${b.align} X:${b.x} W:${b.width}]`;
+        case 'textbox': return `var:${b.variable} [${b.placement}/R${b.row}/${b.align} X:${b.x} W:${b.width}]`;
+        case 'radio': return `grp:${b.groupName} (${b.options}) → ${b.variable}`;
+        case 'checkbox': return `"${b.label}" → ${b.variable} (${b.checkedVal}/${b.uncheckedVal})`;
+        case 'slider': return `var:${b.variable} [${b.min}..${b.max} step:${b.step}]`;
+        case 'if': return `${b.leftExpr} ${b.op} ${b.rightExpr} [THEN:${countBlocks(b.body)} / ELSE:${countBlocks(b.elseBody)}]`;
+        case 'for': return `${b.variable}=${b.start} TO ${b.end} STEP ${b.step} [${countBlocks(b.body)}件]`;
+        case 'while': return `(${b.cond}) [${countBlocks(b.body)}件]`;
+        case 'loop_count': return `(${b.count}回) [${countBlocks(b.body)}件]`;
+        case 'select': {
+          const sum = (b.cases || []).reduce((s, c) => s + countBlocks(c.body), 0);
+          return `(${b.expr}) [CASE:${(b.cases || []).length}(${sum}) / ELSE:${countBlocks(b.elseBody)}]`;
+        }
+        case 'let': return `${b.variable} = ${b.value}`;
+        case 'gosub': return `→ ${b.target}`;
+        case 'goto': return `→ ${b.target}`;
+        case 'return': return '';
+        default: return '';
+      }
+    }
+
+    function blockColorClass(type) {
+      return {
+        rule_start: 'blk-rule-start',
+        rule_event: 'blk-rule-event',
+        sub: 'blk-sub',
+        print: 'blk-statement',
+        input: 'blk-statement',
+        clear: 'blk-drawing',
+        point: 'blk-drawing',
+        rect: 'blk-drawing',
+        circle: 'blk-drawing',
+        line: 'blk-drawing',
+        color: 'blk-drawing',
+        button: 'blk-ui',
+        textbox: 'blk-ui',
+        radio: 'blk-ui',
+        checkbox: 'blk-ui',
+        slider: 'blk-ui',
+        if: 'blk-condition',
+        select: 'blk-condition',
+        for: 'blk-loop',
+        while: 'blk-loop',
+        loop_count: 'blk-loop',
+        let: 'blk-variable',
+        gosub: 'blk-flow',
+        goto: 'blk-flow',
+        return: 'blk-flow',
+        label: 'blk-flow',
+        wait: 'blk-flow'
+      }[type] || 'blk-statement';
+    }
+
+    function renderBlocksHtml(list) {
+      if (!Array.isArray(list)) return '';
+      return list.map(b => {
+        let fields = '';
+        let nested = '';
+
+        switch (b.type) {
+          case 'rule_start':
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            break;
+          case 'rule_event':
+            fields = `
+              <label>イベント種別<select data-key="eventType">
+                <option value="any" ${b.eventType === 'any' ? 'selected' : ''}>すべて(イベント名一致)</option>
+                <option value="button" ${b.eventType === 'button' ? 'selected' : ''}>ボタン押下</option>
+                <option value="textbox" ${b.eventType === 'textbox' ? 'selected' : ''}>テキスト入力</option>
+                <option value="radio" ${b.eventType === 'radio' ? 'selected' : ''}>ラジオ選択</option>
+                <option value="checkbox" ${b.eventType === 'checkbox' ? 'selected' : ''}>チェック切替</option>
+                <option value="slider" ${b.eventType === 'slider' ? 'selected' : ''}>スライダー操作</option>
+              </select></label>
+              ${fld('targetName', 'イベント名/グループ', b.targetName, 'wide')}
+            `;
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            break;
+          case 'sub':
+            fields = fld('name', 'サブルーチン名', b.name, 'wide');
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END SUB</div>`;
+            break;
+          case 'wait':
+            fields = fld('ms', '待機時間(ms)', b.ms);
+            break;
+          case 'label':
+            fields = fld('name', 'ラベル名', b.name, 'wide');
+            break;
+          case 'print':
+            fields = fld('text', '文字', b.text, 'wide') +
+                     fld('x', 'X', b.x, 'narrow') +
+                     fld('y', 'Y', b.y, 'narrow') +
+                     fld('size', 'サイズ', b.size, 'narrow') +
+                     colorControls(b);
+            break;
+          case 'input':
+            fields = fld('prompt', '案内', b.prompt, 'wide') +
+                     fld('variable', '変数', b.variable);
+            break;
+          case 'clear':
+            break;
+          case 'point':
+            fields = fld('x', 'X', b.x, 'narrow') +
+                     fld('y', 'Y', b.y, 'narrow') +
+                     fld('size', '半径', b.size, 'narrow') +
+                     colorControls(b);
+            break;
+          case 'rect':
+            fields = fld('x', 'X', b.x, 'narrow') +
+                     fld('y', 'Y', b.y, 'narrow') +
+                     fld('w', '幅W', b.w, 'narrow') +
+                     fld('h', '高H', b.h, 'narrow') +
+                     `<label>塗り<select data-key="fill">
+                        <option value="true" ${b.fill ? 'selected' : ''}>塗る</option>
+                        <option value="false" ${!b.fill ? 'selected' : ''}>枠</option>
+                      </select></label>` +
+                     colorControls(b);
+            break;
+          case 'circle':
+            fields = fld('x', '中心X', b.x, 'narrow') +
+                     fld('y', '中心Y', b.y, 'narrow') +
+                     fld('r', '半径R', b.r, 'narrow') +
+                     `<label>塗り<select data-key="fill">
+                        <option value="true" ${b.fill ? 'selected' : ''}>塗る</option>
+                        <option value="false" ${!b.fill ? 'selected' : ''}>枠</option>
+                      </select></label>` +
+                     colorControls(b);
+            break;
+          case 'line':
+            fields = fld('x1', 'X1', b.x1, 'narrow') +
+                     fld('y1', 'Y1', b.y1, 'narrow') +
+                     fld('x2', 'X2', b.x2, 'narrow') +
+                     fld('y2', 'Y2', b.y2, 'narrow') +
+                     fld('width', '太さ', b.width, 'narrow') +
+                     colorControls(b);
+            break;
+          case 'color':
+            fields = colorControls(b);
+            break;
+          case 'button':
+            fields = fld('label', '表示文字', b.label) +
+                     fld('eventName', 'イベント名', b.eventName) +
+                     uiPlacementFields(b);
+            break;
+          case 'textbox':
+            fields = fld('variable', '変数', b.variable) +
+                     fld('placeholder', '案内', b.placeholder) +
+                     fld('eventName', 'イベント名', b.eventName) +
+                     uiPlacementFields(b);
+            break;
+          case 'radio':
+            fields = fld('groupName', 'グループ名', b.groupName) +
+                     fld('options', '選択肢ラベル(,区切)', b.options, 'wide') +
+                     fld('optionValues', '内部数値(,区切)', b.optionValues || '1,2,3', 'wide') +
+                     fld('variable', '変数', b.variable) +
+                     fld('eventName', 'イベント名', b.eventName) +
+                     uiPlacementFields(b);
+            break;
+          case 'checkbox':
+            fields = fld('label', 'ラベル', b.label) +
+                     fld('variable', '変数', b.variable) +
+                     fld('checkedVal', 'ON値', b.checkedVal, 'narrow') +
+                     fld('uncheckedVal', 'OFF値', b.uncheckedVal, 'narrow') +
+                     `<label>初期<select data-key="defaultChecked">
+                        <option value="true" ${b.defaultChecked ? 'selected' : ''}>ON</option>
+                        <option value="false" ${!b.defaultChecked ? 'selected' : ''}>OFF</option>
+                      </select></label>` +
+                     fld('eventName', 'イベント名', b.eventName) +
+                     uiPlacementFields(b);
+            break;
+          case 'slider':
+            fields = fld('variable', '変数', b.variable) +
+                     fld('min', '最小', b.min, 'narrow') +
+                     fld('max', '最大', b.max, 'narrow') +
+                     fld('step', '刻み', b.step, 'narrow') +
+                     fld('initialVal', '初期値', b.initialVal, 'narrow') +
+                     fld('eventName', 'イベント名', b.eventName) +
+                     uiPlacementFields(b);
+            break;
+          case 'if':
+            fields = fld('leftExpr', '左辺', b.leftExpr) +
+                     `<label>比較<select data-key="op">
+                        ${['<', '<=', '=', '!=', '>', '>='].map(op => `<option value="${op}" ${b.op === op ? 'selected' : ''}>${op}</option>`).join('')}
+                      </select></label>` +
+                     fld('rightExpr', '右辺', b.rightExpr);
+            nested = `
+              <div class="nested-label">THEN</div>
+              <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>
+              <div class="nested-label">ELSE</div>
+              <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="elseBody">${renderBlocksHtml(b.elseBody)}</div>
+              <div class="nested-label">END IF</div>
+            `;
+            break;
+          case 'for':
+            fields = fld('variable', '変数', b.variable, 'narrow') +
+                     fld('start', '開始', b.start, 'narrow') +
+                     fld('end', '終了', b.end, 'narrow') +
+                     fld('step', '増分', b.step, 'narrow');
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">NEXT ${esc(b.variable)}</div>`;
+            break;
+          case 'while':
+            fields = fld('cond', '条件式(1で真)', b.cond, 'wide');
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">WEND</div>`;
+            break;
+          case 'loop_count':
+            fields = fld('count', '回数', b.count);
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END LOOP</div>`;
+            break;
+          case 'select': {
+            fields = fld('expr', '対象式', b.expr) +
+                     `<button type="button" class="small-action-btn" data-act="add-case">＋ CASE追加</button>`;
+            const casesHtml = (b.cases || []).map((c, idx) => `
+              <div class="case-card">
+                <div class="case-card-head">
+                  <label>CASE ${idx + 1} 値/式
+                    <input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}">
+                  </label>
+                  <button type="button" class="small-action-btn" data-act="del-case" data-case-id="${c.id}">✕ 削除</button>
+                </div>
+                <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="case" data-case-id="${c.id}">${renderBlocksHtml(c.body)}</div>
+              </div>
+            `).join('');
+            nested = `
+              ${casesHtml}
+              <div class="nested-label">ELSE</div>
+              <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="elseBody">${renderBlocksHtml(b.elseBody)}</div>
+              <div class="nested-label">END SELECT</div>
+            `;
+            break;
+          }
+          case 'let':
+            fields = fld('variable', '変数', b.variable) +
+                     fld('value', '値/式', b.value, 'wide');
+            break;
+          case 'gosub':
+            fields = fld('target', 'SUB名', b.target, 'wide');
+            break;
+          case 'goto':
+            fields = fld('target', 'LABEL名', b.target, 'wide');
+            break;
+          case 'return':
+            break;
+        }
+
+        return `
+          <div class="block-node ${blockColorClass(b.type)} ${b.collapsed ? 'collapsed' : ''}" data-id="${b.id}">
+            <div class="left-drag-tab" draggable="true" title="ドラッグして移動・挿入">⋮⋮</div>
+            <div class="block-main">
+              <div class="block-title-bar">
+                <button type="button" class="summary-toggle-btn" title="簡易表示の切り替え">${b.collapsed ? '▸' : '▾'}</button>
+                <span>${esc(blockTitle(b.type))}</span>
+                <span class="block-summary-text">${esc(blockSummary(b))}</span>
+              </div>
+              ${fields ? `<div class="block-fields">${fields}</div>` : ''}
+              ${nested}
+              <div class="block-footer-tools">
+                <button type="button" data-act="up">↑</button>
+                <button type="button" data-act="down">↓</button>
+                <button type="button" data-act="del">削除</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSetupHtml() {
+      const compactList = setupVars.map(v => `${v.name}=${v.value}`).join(', ');
+      const rows = setupVars.map(v => `
+        <div class="setup-var-row" data-vid="${v.id}">
+          <input type="text" data-vkey="name" value="${esc(v.name)}" placeholder="変数名" style="width:105px;">
+          <span>=</span>
+          <input type="text" data-vkey="value" value="${esc(v.value)}" placeholder="初期値または計算式" style="width:165px;">
+          <button type="button" class="small-action-btn" data-vdel="${v.id}">✕</button>
+        </div>
+      `).join('');
+
+      return `
+        <div class="setup-card ${setupCollapsed ? 'collapsed' : ''}" id="setupCard">
+          <div class="setup-top">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <button type="button" class="summary-toggle-btn" id="btnToggleSetup">${setupCollapsed ? '▸' : '▾'}</button>
+              <span>⚙ 初期設定（変数の定義）</span>
+            </div>
+            <button type="button" class="small-action-btn" id="btnAddVar">＋ 変数追加</button>
+          </div>
+          ${setupCollapsed ? `<div class="setup-compact-summary">${esc(compactList || '変数なし')}</div>` : ''}
+          <div class="setup-vars">${rows}</div>
+        </div>
+      `;
+    }
+
+    function allCollapsed() {
+      const root = wsMode === 'main' ? program : subroutines;
+      const check = arr => arr.every(b =>
+        b.collapsed &&
+        check(b.body || []) &&
+        check(b.elseBody || []) &&
+        (!Array.isArray(b.cases) || b.cases.every(c => check(c.body || [])))
+      );
+      return (wsMode === 'main' ? setupCollapsed : true) && check(root);
+    }
+
+    function setAllCollapsed(arr, flag) {
+      if (!Array.isArray(arr)) return;
+      for (const b of arr) {
+        b.collapsed = flag;
+        setAllCollapsed(b.body, flag);
+        setAllCollapsed(b.elseBody, flag);
+        if (Array.isArray(b.cases)) {
+          for (const c of b.cases) setAllCollapsed(c.body, flag);
+        }
+      }
+    }
+
+    function formatColorExpr(b, fallback = '#222222') {
+      if (b.colorMode === 'expr') return b.colorExpr || fallback;
+      if (b.colorMode === 'rgb') {
+        const rk = b.type === 'circle' ? 'cr' : 'r', gk = b.type === 'circle' ? 'cg' : 'g', bk = b.type === 'circle' ? 'cb' : 'b';
+        return `RGB(${b[rk] ?? 0}, ${b[gk] ?? 0}, ${b[bk] ?? 0})`;
+      }
+      return b.color || fallback;
+    }
+    function blocksToBasicLines(list, indent = 0, out = []) {
+      const pad = '  '.repeat(indent);
+      for (const b of (list || [])) {
+        switch (b.type) {
+          case 'init_vars': out.push(`${pad}REM === 初期設定（変数定義） ===`); break;
+          case 'rule_start': out.push(`${pad}REM --- [起動時ルール: ${b.name || 'START'}] ---`); blocksToBasicLines(b.body || [],indent+1,out); out.push(`${pad}REM --- END START ---`); break;
+          case 'rule_event': out.push(`${pad}REM --- [イベントルール: ${b.eventType || 'CLICK'} "${b.targetName || ''}"] ---`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}REM --- END EVENT ---`); break;
+          case 'print': out.push(`${pad}PRINT "${String(b.text??'').replace(/"/g,'""')}", ${b.x??0}, ${b.y??0}, ${b.size??24}, ${formatColorExpr(b)}`); break;
+          case 'input': out.push(`${pad}INPUT "${String(b.prompt??'').replace(/"/g,'""')}", ${b.variable||'A$'}`); break;
+          case 'clear': out.push(`${pad}CLS`); break;
+          case 'point': out.push(`${pad}PSET (${b.x??0}, ${b.y??0}), ${b.size??4}, ${formatColorExpr(b)}`); break;
+          case 'rect': out.push(`${pad}LINE (${b.x??0}, ${b.y??0})-(${b.rawX2!==undefined?b.rawX2:`${b.x??0}+${b.w??0}`}, ${b.rawY2!==undefined?b.rawY2:`${b.y??0}+${b.h??0}`}), ${formatColorExpr(b)}, ${b.fill?'BF':'B'}`); break;
+          case 'circle': out.push(`${pad}CIRCLE (${b.x??0}, ${b.y??0}), ${b.r??20}, ${formatColorExpr(b)}${b.fill?', F':''}`); break;
+          case 'line': out.push(`${pad}LINE (${b.x1??0}, ${b.y1??0})-(${b.x2??0}, ${b.y2??0}), ${formatColorExpr(b)}, ${b.width??1}`); break;
+          case 'color': out.push(`${pad}COLOR ${formatColorExpr(b)}`); break;
+          case 'let': out.push(`${pad}LET ${b.variable||'X'} = ${b.value??0}`); break;
+          case 'wait': out.push(`${pad}WAIT ${b.ms??500}`); break;
+          case 'label': out.push(`${pad}${b.name||'LABEL1'}:`); break;
+          case 'goto': out.push(`${pad}GOTO ${b.target||'LABEL1'}`); break;
+          case 'sub': out.push(`${pad}SUB ${b.name||'SUB1'}`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}END SUB`); break;
+          case 'gosub': out.push(`${pad}GOSUB ${b.target||'SUB1'}`); break;
+          case 'return': out.push(`${pad}RETURN`); break;
+          case 'if': out.push(`${pad}IF ${b.leftExpr||'I'} ${b.op||'='} ${b.rightExpr??0} THEN`); blocksToBasicLines(b.body||[],indent+1,out); if(b.elseBody?.length){out.push(`${pad}ELSE`);blocksToBasicLines(b.elseBody,indent+1,out);}out.push(`${pad}END IF`);break;
+          case 'for': out.push(`${pad}FOR ${b.variable||'I'} = ${b.start??0} TO ${b.end??5} STEP ${b.step??1}`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}NEXT ${b.variable||'I'}`);break;
+          case 'while': out.push(`${pad}WHILE ${b.cond??1}`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}WEND`);break;
+          case 'loop_count': out.push(`${pad}LOOP (${b.count??5})`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}END LOOP`);break;
+          case 'select': out.push(`${pad}SELECT CASE ${b.expr||'X'}`);for(const c of b.cases||[]){out.push(`${pad}  CASE ${c.value??0}`);blocksToBasicLines(c.body||[],indent+2,out);}if(b.elseBody?.length){out.push(`${pad}  CASE ELSE`);blocksToBasicLines(b.elseBody,indent+2,out);}out.push(`${pad}END SELECT`);break;
+          case 'button': out.push(`${pad}UI BUTTON ${JSON.stringify(b.eventName||'btn1')}, ${JSON.stringify(b.label||'ボタン')}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
+          case 'textbox': out.push(`${pad}UI TEXTBOX ${JSON.stringify(b.eventName||'txt1')}, ${JSON.stringify(b.variable||'IN$')}, ${JSON.stringify(b.placeholder||'')}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
+          case 'radio': out.push(`${pad}UI RADIO ${JSON.stringify(b.eventName||'rad1')}, ${JSON.stringify(b.groupName||'grp1')}, ${JSON.stringify(b.options||'')}, ${JSON.stringify(b.optionValues||'1,2,3')}, ${JSON.stringify(b.variable||'SEL')}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
+          case 'checkbox': out.push(`${pad}UI CHECKBOX ${JSON.stringify(b.eventName||'chk1')}, ${JSON.stringify(b.label||'チェック')}, ${JSON.stringify(b.variable||'CHK')}, ${JSON.stringify(b.checkedVal??'1')}, ${JSON.stringify(b.uncheckedVal??'0')}, ${b.defaultChecked?'true':'false'}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
+          case 'slider': out.push(`${pad}UI SLIDER ${JSON.stringify(b.eventName||'sld1')}, ${b.min??0}, ${b.max??100}, ${b.step??1}, ${JSON.stringify(b.variable||'VAL')}, ${b.initialVal??b.min??0}, ${b.placement||'top'}, ${b.row||1}, ${b.align||'left'}, ${b.x??0}, ${JSON.stringify(b.width||'auto')}, ${b.canvasY??0}`);break;
+          default: out.push(`${pad}REM ${String(b.type||'').toUpperCase()}`);
+        }
+      } return out;
+    }
+    function buildBasicCode() {
+      const out=['REM === BLOCKY BASIC (STRUCTURED) ===','INITIALIZE'];
+      for(const v of setupVars||[]) if(v.name) out.push(`  LET ${v.name} = ${v.value??0}`);
+      out.push('ENDINITIALIZE','');
+      for(const b of (program||[])) {
+        if(b.type==='rule_start'){out.push(`ONSTART ${b.name||'START'}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDONSTART','');}
+        else if(b.type==='rule_event'){out.push(`RULE ${b.eventType||'CLICK'} ${JSON.stringify(b.targetName||'')}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDRULE','');}
+        else if(b.type==='init_vars'){ /* setup vars are represented in INITIALIZE */ }
+        else blocksToBasicLines([b],0,out);
+      }
+      for(const b of (subroutines||[])) { if(b.type==='sub'){out.push(`SUB ${b.name||'SUB1'}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDSUB','');} else blocksToBasicLines([b],0,out); }
+      return out.join('\n');
+    }
+    let basicViewMode = false;
+    function toggleBasicView() {
+      basicViewMode = !basicViewMode;
+      wsBodyEl.style.display = basicViewMode ? 'none' : '';
+      const codeView=document.getElementById('basicCodeView'); codeView.style.display=basicViewMode?'flex':'none';
+      const headTools=document.getElementById('btnToggleAllSummary').parentElement; headTools.style.display=basicViewMode?'none':'flex';
+      document.getElementById('btnBasicView').textContent=basicViewMode?'📋 ブロック表示':'💻 BASICコード';
+      if(basicViewMode) document.getElementById('basicCodeText').value=buildBasicCode();
+    }
+    document.getElementById('btnBasicView').addEventListener('click',toggleBasicView);
+    document.getElementById('basicCodeText').addEventListener('input',()=>{try{const parsed=parseBasicToBlocks(document.getElementById('basicCodeText').value);if(parsed?.__structured){program=parsed.program;subroutines=parsed.subroutines;}else{program=parsed||[];subroutines=[];}reindexTreeIds(program);reindexTreeIds(subroutines);wsMode='main';renderAll();}catch(err){writeLog('コード解析エラー: '+err.message);}});
+
+    function parseBasicArgs(text) {
+      const args=[]; let cur='', quoted=false, depth=0;
+      for(let i=0;i<text.length;i++){const ch=text[i];
+        if(ch==='\\'&&quoted&&i+1<text.length){cur+=text[++i];continue;}
+        if(ch==='\"'){quoted=!quoted;cur+=ch;continue;}
+        if(!quoted&&ch==='('){depth++;cur+=ch;continue;}
+        if(!quoted&&ch===')'){depth=Math.max(0,depth-1);cur+=ch;continue;}
+        if(ch===','&&!quoted&&depth===0){args.push(parseBasicArg(cur.trim()));cur='';continue;}cur+=ch;
+      }
+      if(cur.trim()||text.endsWith(','))args.push(parseBasicArg(cur.trim())); return args;
+    }
+    function parseBasicArg(v){if(/^\".*\"$/s.test(v)){try{return JSON.parse(v);}catch(e){return v.slice(1,-1).replace(/\"\"/g,'\"');}}return v;}
+
+    function parseBasicLegacy(source) {
+      const metaLine=source.split(/\r?\n/).map(x=>x.trim()).find(x=>/^REM BLOCKY_STATE_JSON:/i.test(x));
+      if(metaLine){try{const state=JSON.parse(decodeURIComponent(escape(atob(metaLine.slice(metaLine.indexOf(':')+1)))));if(state&&Array.isArray(state.program)&&Array.isArray(state.subroutines)){return {__blockyState:true,state};}}catch(e){}}
+      const lines=source.split(/\r?\n/).map(x=>x.trim()).filter(x=>x && !/^REM\b/i.test(x));
+      const root=[], stack=[{list:root, block:null, elseMode:false}];
+      const add=b=>{b.id=idCounter++;let cur=stack[stack.length-1];cur.list.push(b);};
+      for(let line of lines){
+        if(/^END SELECT$/i.test(line)){ while(stack.length>1 && stack[stack.length-1].block?.type!=='select') stack.pop(); if(stack.length>1)stack.pop(); continue;}
+        if(/^END SUB$/i.test(line)||/^END IF$/i.test(line)||/^NEXT\b/i.test(line)||/^WEND$/i.test(line)||/^END LOOP$/i.test(line)||/^END EVENT$/i.test(line)||/^END START$/i.test(line)){if(stack.length>1)stack.pop();continue;}
+        if(/^ELSE$/i.test(line)){let c=stack[stack.length-1]; if(c.block){c.block.elseBody=[];c.list=c.block.elseBody;}continue;}
+        if(/^CASE ELSE$/i.test(line)){let si=-1;for(let j=stack.length-1;j>=0;j--)if(stack[j].block?.type==='select'){si=j;break;}if(si>=0){stack.length=si+1;const sel=stack[si].block;sel.elseBody=[];stack.push({list:sel.elseBody,block:{type:'case_else',parent:sel}});}continue;}
+        let b=null, m;
+        if((m=line.match(/^SUB\s+(\S+)/i)))b={type:'sub',name:m[1],body:[]};
+        else if((m=line.match(/^IF\s+(.+?)\s*(<=|>=|<>|=|<|>)\s*(.+?)\s+THEN$/i)))b={type:'if',leftExpr:m[1],op:m[2],rightExpr:m[3],body:[],elseBody:[]};
+        else if((m=line.match(/^FOR\s+(\w+)\s*=\s*(.*?)\s+TO\s+(.*?)\s+STEP\s+(.*)$/i)))b={type:'for',variable:m[1],start:m[2],end:m[3],step:m[4],body:[]};
+        else if((m=line.match(/^WHILE\s+(.+)$/i)))b={type:'while',cond:m[1],body:[]};
+        else if((m=line.match(/^LOOP\s*\((.*?)\)$/i)))b={type:'loop_count',count:m[1],body:[]};
+        else if((m=line.match(/^SELECT CASE\s+(.+)$/i)))b={type:'select',expr:m[1],cases:[],elseBody:[]};
+        else if((m=line.match(/^CASE\s+(.+)$/i))){let si=-1;for(let j=stack.length-1;j>=0;j--)if(stack[j].block?.type==='select'){si=j;break;}if(si>=0){stack.length=si+1;let sel=stack[si].block;let ca={id:idCounter++,type:'case',value:m[1],body:[]};sel.cases.push(ca);stack.push({list:ca.body,block:ca});}continue;}
+        else if((m=line.match(/^LET\s+(\w+)\s*=\s*(.+)$/i)))b={type:'let',variable:m[1],value:m[2]};
+        else if((m=line.match(/^INPUT\s+"(.*?)",\s*(\w+)$/i)))b={type:'input',prompt:m[1],variable:m[2]};
+        else if(/^CLS$/i.test(line))b={type:'clear'};
+        else if((m=line.match(/^WAIT\s+(.*)$/i)))b={type:'wait',ms:m[1]};
+        else if((m=line.match(/^GOTO\s+(\S+)$/i)))b={type:'goto',target:m[1]};
+        else if((m=line.match(/^GOSUB\s+(\S+)$/i)))b={type:'gosub',target:m[1]};
+        else if(/^RETURN$/i.test(line))b={type:'return'};
+        else if((m=line.match(/^([\w]+):$/)))b={type:'label',name:m[1]};
+        else if((m=line.match(/^COLOR\s+(.+)$/i)))b={type:'color',color:m[1]};
+        else if((m=line.match(/^PRINT\s+"(.*?)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(.+)$/i)))b={type:'print',text:m[1],x:m[2],y:m[3],size:m[4],color:m[5]};
+        // LINE rectangle syntax: parse coordinate pairs with nested expressions and preserve color/fill.
+        else if((m=line.match(/^LINE\s*\((.*?)\)-\((.*?)\),\s*(.+)$/i))){
+          const xy1=parseBasicArgs(m[1]), xy2=parseBasicArgs(m[2]), tail=parseBasicArgs(m[3]);
+          if(xy1.length>=2&&xy2.length>=2&&tail.length>=1){
+            const x1=xy1[0],y1=xy1[1],x2=xy2[0],y2=xy2[1],style=String(tail[1]??'').toUpperCase();
+            b={type:'rect',x:x1,y:y1,w:`(${x2})-(${x1})`,h:`(${y2})-(${y1})`,rawX2:x2,rawY2:y2,color:tail[0],fill:style==='BF'||style==='F'};
+          }
+        }
+        else if((m=line.match(/^PSET\s*\((.*?),\s*(.*?)\),\s*(.*?),\s*(.+)$/i)))b={type:'point',x:m[1],y:m[2],size:m[3],color:m[4]};
+        else if((m=line.match(/^CIRCLE\s*\((.*?),\s*(.*?)\),\s*(.*?)(?:,\s*(F))?$/i))){const tail=parseBasicArgs(m[3]);const radius=tail[0]??20,colorExpr=String(tail[1]??'#222222').trim();b={type:'circle',x:m[1],y:m[2],r:radius,color:'#222222',fill:!!m[4]};if(/^RGB\s*\(/i.test(colorExpr)){const rgbMatch=colorExpr.match(/^RGB\s*\((.*)\)$/i);const rgbArgs=rgbMatch?parseBasicArgs(rgbMatch[1]):[];if(rgbArgs.length===3){b.colorMode='rgb';b.cr=rgbArgs[0];b.cg=rgbArgs[1];b.cb=rgbArgs[2];}else{b.colorMode='expr';b.colorExpr=colorExpr;}}else{b.color=colorExpr;b.colorMode='picker';}}
+        // UI commands: parse comma-separated arguments while respecting quoted strings.
+        else if((m=line.match(/^UI\s+(BUTTON|TEXTBOX|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))){
+          const kind=m[1].toUpperCase(), args=parseBasicArgs(m[2]);
+          const val=i=>args[i]??'';
+          const isNewUI=args.length>=8 && (kind==='BUTTON' ? args.length>=8 : kind==='TEXTBOX'?args.length>=9:kind==='RADIO'?args.length>=11:kind==='CHECKBOX'?args.length>=12:kind==='SLIDER'?args.length>=12:false);
+          if(kind==='BUTTON'&&args.length>=6){if(isNewUI)b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,align:val(4)||'left',x:val(5)||0,width:val(6)||'auto',canvasY:val(7)||0};else b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};}
+          else if(kind==='TEXTBOX'&&args.length>=6){if(args.length>=9)b={type:'textbox',eventName:val(0),variable:val(1),placeholder:val(2),placement:val(3)||'top',row:val(4)||1,align:val(5)||'left',x:val(6)||0,width:val(7)||'auto',canvasY:val(8)||0};else b={type:'textbox',eventName:val(0),variable:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};}
+          else if(kind==='RADIO'&&args.length>=8){if(args.length>=11)b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,align:val(7)||'left',x:val(8)||0,width:val(9)||'auto',canvasY:val(10)||0};else {const hasVals=args.length>=9;b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:hasVals?val(3):String(val(2)).split(',').map((_,i)=>i+1).join(','),variable:hasVals?val(4):val(3),placement:hasVals?val(5):(val(4)||'top'),row:hasVals?(val(6)||1):(val(5)||1),x:hasVals?(val(7)||0):(val(6)||0),width:hasVals?(val(8)||'auto'):(val(7)||'auto')};}}
+          else if(kind==='CHECKBOX'&&args.length>=7){if(args.length>=12)b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),checkedVal:val(3),uncheckedVal:val(4),defaultChecked:String(val(5)).toLowerCase()==='true',placement:val(6)||'top',row:val(7)||1,align:val(8)||'left',x:val(9)||0,width:val(10)||'auto',canvasY:val(11)||0};else b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),placement:val(3)||'top',row:val(4)||1,x:val(5)||0,width:val(6)||'auto'};}
+          else if(kind==='SLIDER'&&args.length>=9){if(args.length>=12)b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),initialVal:val(5),placement:val(6)||'top',row:val(7)||1,align:val(8)||'left',x:val(9)||0,width:val(10)||'auto',canvasY:val(11)||0};else b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,x:val(7)||0,width:val(8)||'auto'};}
+        }
+        if(b){add(b);if(b.body||b.elseBody||b.cases)stack.push({list:b.body||b.cases?.[0]?.body||[],block:b});}
+      }
+      return root;
+    }
+    function parseBasicToBlocks(source) {
+      // Structured text grammar: INITIALIZE, ONSTART, RULE, SUB. Translate headers into legacy marker comments,
+      // then partition parsed structures into the distinct main/subroutine workspaces.
+      const raw=source.split(/\r?\n/); let inInit=false, initVars=[], converted=[];
+      for(let line of raw){const t=line.trim();
+        if(/^INITIALIZE$/i.test(t)){inInit=true;converted.push('REM === 初期設定 ===');continue;}
+        if(/^ENDINITIALIZE$/i.test(t)){inInit=false;continue;}
+        if(inInit){const m=t.match(/^LET\s+([\w$]+)\s*=\s*(.+)$/i);if(m)initVars.push({name:m[1],value:m[2]});continue;}
+        let m;
+        if((m=t.match(/^ONSTART\s*(.*)$/i))){converted.push(`SUB __ONSTART__${m[1]||'START'}`);continue;}
+        if(/^ENDONSTART$/i.test(t)){converted.push('END SUB');continue;}
+        if((m=t.match(/^RULE\s+(\S+)\s+(.*)$/i))){let target='';try{target=JSON.parse(m[2]);}catch(e){target=m[2].replace(/^['"]|['"]$/g,'');}converted.push(`SUB __RULE__${m[1]}__${target}`);continue;}
+        if(/^ENDRULE$/i.test(t)){converted.push('END SUB');continue;}
+        if(/^ENDSUB$/i.test(t)){converted.push('END SUB');continue;}
+        converted.push(line);
+      }
+      const parsed=parseBasicLegacy(converted.join('\n'));
+      const main=[], subs=[];
+      for(const b of parsed||[]){if(b.type==='sub'&&b.name.startsWith('__ONSTART__'))main.push({type:'rule_start',name:b.name.slice(10),body:b.body||[]});else if(b.type==='sub'&&b.name.startsWith('__RULE__')){const v=b.name.slice(8),ix=v.indexOf('__');main.push({type:'rule_event',eventType:ix>=0?v.slice(0,ix):'CLICK',targetName:ix>=0?v.slice(ix+2):'',body:b.body||[]});}else if(b.type==='sub')subs.push(b);else main.push(b);}
+      // If a SUB appeared top-level, the legacy parser already preserved its body.
+      setupVars=initVars; setupCollapsed=false;
+      return {__structured:true,program:main,subroutines:subs};
+    }
+    function saveBas(){const code=buildBasicCode();const blob=new Blob([code],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='program.bas';a.click();URL.revokeObjectURL(url);}
+    document.getElementById('btnBasSave').addEventListener('click',saveBas);
+    document.getElementById('btnBasLoad').addEventListener('click',()=>document.getElementById('basFileInput').click());
+    document.getElementById('basFileInput').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=parseBasicToBlocks(String(r.result||''));if(parsed?.__structured){program=parsed.program;subroutines=parsed.subroutines;wsMode='main';}else if(parsed?.__blockyState){const st=parsed.state;setupCollapsed=!!st.setupCollapsed;setupVars=Array.isArray(st.setupVars)?st.setupVars:[];program=st.program;subroutines=st.subroutines;}else{program=parsed;subroutines=[];setupVars=[];}reindexTreeIds(program);reindexTreeIds(subroutines);wsMode=parsed?.__blockyState?(parsed.state.wsMode==='sub'?'sub':'main'):'main';renderAll();writeLog('BASファイルをブロックに変換しました');}catch(err){writeLog('BAS読み込みエラー: '+err.message);}e.target.value='';};r.readAsText(f);});
+
+    function renderAll() {
+      tabMain.classList.toggle('active', wsMode === 'main');
+      tabSub.classList.toggle('active', wsMode === 'sub');
+      const root = wsMode === 'main' ? program : subroutines;
+      blockCounterEl.textContent = `${countBlocks(root)}ブロック`;
+      btnToggleAllSummary.textContent = allCollapsed() ? '▾ すべて展開表示' : '▸ すべて簡易表示';
+
+      const setupPart = wsMode === 'main' ? renderSetupHtml() : '';
+      const emptyPart = root.length === 0
+        ? `<div style="text-align:center;padding:28px 12px;color:var(--text-muted);">
+            ${wsMode === 'main'
+              ? '左のパレットから「ルール：起動時」や各ブロックを追加・ドロップしてください'
+              : '左の「サブルーチン」から「SUB サブルーチン定義」を追加してください'}
+           </div>`
+        : '';
+
+      wsBodyEl.innerHTML = setupPart + renderBlocksHtml(root) + emptyPart;
+      bindAllWorkspaceHandlers();
+      if (basicViewMode && document.activeElement !== document.getElementById("basicCodeText")) document.getElementById("basicCodeText").value = buildBasicCode();
+    }
+
+    function bindAllWorkspaceHandlers() {
+      const btnSetupToggle = document.getElementById('btnToggleSetup');
+      if (btnSetupToggle) {
+        btnSetupToggle.addEventListener('click', () => {
+          setupCollapsed = !setupCollapsed;
+          renderAll();
+        });
+      }
+
+      const btnAddVar = document.getElementById('btnAddVar');
+      if (btnAddVar) {
+        btnAddVar.addEventListener('click', () => {
+          mutateWithUndo(() => {
+            setupCollapsed = false;
+            setupVars.push({ id: idCounter++, name: 'var' + (setupVars.length + 1), value: '0' });
+          });
+          renderAll();
+        });
+      }
+
+      wsBodyEl.querySelectorAll('[data-vdel]').forEach(delBtn => {
+        delBtn.addEventListener('click', () => {
+          const vid = Number(delBtn.dataset.vdel);
+          mutateWithUndo(() => {
+            setupVars = setupVars.filter(v => v.id !== vid);
+          });
+          renderAll();
+        });
+      });
+
+      wsBodyEl.querySelectorAll('.setup-var-row input').forEach(inp => {
+        const vid = Number(inp.closest('.setup-var-row').dataset.vid);
+        const vkey = inp.dataset.vkey;
+        const vObj = setupVars.find(v => v.id === vid);
+        if (!vObj) return;
+
+        inp.addEventListener('focus', () => {
+          focusedTextInput = inp;
+          if (editStartSnapshot === null) editStartSnapshot = snapshotState();
+        });
+        inp.addEventListener('input', () => {
+          vObj[vkey] = inp.value;
+        });
+        inp.addEventListener('change', () => {
+          const prev = editStartSnapshot || snapshotState();
+          vObj[vkey] = inp.value;
+          const next = snapshotState();
+          if (prev !== next) recordUndo(prev);
+          editStartSnapshot = null;
+        });
+      });
+
+      const root = wsMode === 'main' ? program : subroutines;
+      wsBodyEl.querySelectorAll('.block-node').forEach(nodeEl => {
+        const bid = Number(nodeEl.dataset.id);
+        const blk = findBlock(root, bid);
+        if (!blk) return;
+
+        const tab = nodeEl.querySelector(':scope > .left-drag-tab');
+        if (tab) {
+          tab.addEventListener('dragstart', e => {
+            e.stopPropagation();
+            beginWorkspaceDrag(e, bid, blockTitle(blk.type));
+          });
+          tab.addEventListener('dragend', e => {
+            e.stopPropagation();
+            finishDrag();
+          });
+        }
+
+        const sumBtn = nodeEl.querySelector(':scope > .block-main > .block-title-bar .summary-toggle-btn');
+        if (sumBtn) {
+          sumBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            blk.collapsed = !blk.collapsed;
+            renderAll();
+          });
+        }
+
+        nodeEl.querySelectorAll(':scope > .block-main > .block-footer-tools button').forEach(actBtn => {
+          actBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            const act = actBtn.dataset.act;
+            const ownerList = findOwnerList(root, bid);
+            if (!ownerList) return;
+            const idx = ownerList.indexOf(blk);
+            if (idx === -1) return;
+
+            if (act === 'del') {
+              mutateWithUndo(() => {
+                deleteBlockById(bid);
+              });
+              syncStripRowHeights();
+              renderAll();
+            } else if (act === 'up' && idx > 0) {
+              mutateWithUndo(() => {
+                [ownerList[idx - 1], ownerList[idx]] = [ownerList[idx], ownerList[idx - 1]];
+              });
+              renderAll();
+            } else if (act === 'down' && idx < ownerList.length - 1) {
+              mutateWithUndo(() => {
+                [ownerList[idx + 1], ownerList[idx]] = [ownerList[idx], ownerList[idx + 1]];
+              });
+              renderAll();
+            }
+          });
+        });
+
+        nodeEl.querySelectorAll('[data-key]').forEach(ctrl => {
+          if (ctrl.closest('.block-node') !== nodeEl) return;
+          const k = ctrl.dataset.key;
+
+          ctrl.addEventListener('focus', () => {
+            if (ctrl.tagName === 'INPUT' && ctrl.type === 'text') {
+              focusedTextInput = ctrl;
+            }
+            if (editStartSnapshot === null) editStartSnapshot = snapshotState();
+          });
+
+          const applyVal = () => {
+            if (k === 'fill' || k === 'defaultChecked') {
+              blk[k] = ctrl.value === 'true';
+            } else {
+              blk[k] = ctrl.value;
+            }
+          };
+
+          ctrl.addEventListener('input', () => {
+            applyVal();
+            const sumEl = nodeEl.querySelector(':scope > .block-main > .block-title-bar .block-summary-text');
+            if (sumEl) sumEl.textContent = blockSummary(blk);
+          });
+
+          ctrl.addEventListener('change', () => {
+            const prev = editStartSnapshot || snapshotState();
+            applyVal();
+            const next = snapshotState();
+            if (prev !== next) recordUndo(prev);
+            editStartSnapshot = null;
+
+            if (k === 'colorMode' || k === 'placement' || k === 'row' || k === 'align') {
+              syncStripRowHeights();
+              renderAll();
+            }
+          });
+        });
+
+        nodeEl.querySelectorAll('[data-act="add-case"]').forEach(addBtn => {
+          if (addBtn.closest('.block-node') !== nodeEl) return;
+          addBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            mutateWithUndo(() => {
+              if (!Array.isArray(blk.cases)) blk.cases = [];
+              blk.cases.push({ id: idCounter++, value: String(blk.cases.length + 1), body: [] });
+            });
+            renderAll();
+          });
+        });
+
+        nodeEl.querySelectorAll('[data-act="del-case"]').forEach(delBtn => {
+          if (delBtn.closest('.block-node') !== nodeEl) return;
+          delBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            const cid = Number(delBtn.dataset.caseId);
+            mutateWithUndo(() => {
+              if (Array.isArray(blk.cases)) {
+                blk.cases = blk.cases.filter(c => c.id !== cid);
+              }
+            });
+            renderAll();
+          });
+        });
+
+        nodeEl.querySelectorAll('[data-case-key]').forEach(cInp => {
+          if (cInp.closest('.block-node') !== nodeEl) return;
+          const cid = Number(cInp.dataset.caseId);
+          const cKey = cInp.dataset.caseKey;
+          const cObj = (blk.cases || []).find(c => c.id === cid);
+          if (!cObj) return;
+
+          cInp.addEventListener('focus', () => {
+            focusedTextInput = cInp;
+            if (editStartSnapshot === null) editStartSnapshot = snapshotState();
+          });
+          cInp.addEventListener('input', () => {
+            cObj[cKey] = cInp.value;
+          });
+          cInp.addEventListener('change', () => {
+            const prev = editStartSnapshot || snapshotState();
+            cObj[cKey] = cInp.value;
+            const next = snapshotState();
+            if (prev !== next) recordUndo(prev);
+            editStartSnapshot = null;
+          });
+        });
+      });
+    }
+
+    // =========================================================
+    // 8. UI Strip Layout (Row 1/2, X, Width, Left/Right Align) & Runtime
+    // =========================================================
+    let rtVars = {};
+    let rtLogs = [];
+    let stripPlacements = { top: [], bottom: [] };
+
+    function writeLog(msg) {
+      rtLogs.push(msg);
+      if (rtLogs.length > 200) rtLogs.shift();
+      logBoxEl.textContent = rtLogs.join('\n');
+      logBoxEl.scrollTop = logBoxEl.scrollHeight;
+    }
+
+    function clearScreenOnly() {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, mainCanvasEl.width, mainCanvasEl.height);
+    }
+
+    function clearUiStripsAndOverlay() {
+      topUiStripEl.innerHTML = '';
+      bottomUiStripEl.innerHTML = '';
+      canvasUiOverlayEl.innerHTML = '';
+      stripPlacements = { top: [], bottom: [] };
+      syncStripRowHeights();
+    }
+
+    // Automatically collapses top or bottom strip to 1 row when no UI elements target row 2
+    function syncStripRowHeights() {
+      let topHasRow2 = false;
+      let bottomHasRow2 = false;
+
+      const scanBlocks = arr => {
+        if (!Array.isArray(arr)) return;
+        for (const b of arr) {
+          if (UI_TYPES.has(b.type) && String(b.row) === '2') {
+            if (b.placement === 'top') topHasRow2 = true;
+            if (b.placement === 'bottom') bottomHasRow2 = true;
+          }
+          scanBlocks(b.body);
+          scanBlocks(b.elseBody);
+          if (Array.isArray(b.cases)) {
+            for (const c of b.cases) scanBlocks(c.body);
+          }
+        }
+      };
+
+      scanBlocks(program);
+      scanBlocks(subroutines);
+
+      topUiStripEl.classList.toggle('two-rows', topHasRow2);
+      bottomUiStripEl.classList.toggle('two-rows', bottomHasRow2);
+    }
+
+    // Computes X positions in top-to-bottom order for left-aligned and right-aligned items per row
+    function relayoutStrip(stripEl, items) {
+      const stripWidth = Math.max(240, stripEl.clientWidth || 420);
+      for (const rowNum of [1, 2]) {
+        const leftItems = items.filter(it => it.row === rowNum && it.align !== 'right');
+        const rightItems = items.filter(it => it.row === rowNum && it.align === 'right');
+
+        let cursorLeft = 6;
+        for (const it of leftItems) {
+          it.el.classList.toggle('row-2', rowNum === 2);
+          const customW = parseWidthVal(it.rawWidth, rtVars);
+          if (customW !== null) {
+            it.el.style.width = `${customW}px`;
+          } else {
+            it.el.style.width = 'auto';
+          }
+          const actualW = it.el.offsetWidth || 80;
+          const xPos = cursorLeft + (Number(it.xOffset) || 0);
+          it.el.style.left = `${xPos}px`;
+          it.el.style.right = 'auto';
+          cursorLeft = Math.max(cursorLeft + actualW + 6, xPos + actualW + 6);
+        }
+
+        let cursorRight = 6;
+        for (const it of rightItems) {
+          it.el.classList.toggle('row-2', rowNum === 2);
+          const customW = parseWidthVal(it.rawWidth, rtVars);
+          if (customW !== null) {
+            it.el.style.width = `${customW}px`;
+          } else {
+            it.el.style.width = 'auto';
+          }
+          const actualW = it.el.offsetWidth || 80;
+          const rightPos = cursorRight + (Number(it.xOffset) || 0);
+          it.el.style.right = `${rightPos}px`;
+          it.el.style.left = 'auto';
+          cursorRight = Math.max(cursorRight + actualW + 6, rightPos + actualW + 6);
+        }
+      }
+      void stripWidth;
+    }
+
+    function parseWidthVal(rawW, vars) {
+      const s = String(rawW ?? '').trim().toLowerCase();
+      if (!s || s === 'auto') return null;
+      const n = Number(evalExpr(s, vars));
+      return Number.isFinite(n) && n > 16 ? Math.round(n) : null;
+    }
+
+    function renderTemplate(tpl, vars) {
+      return String(tpl ?? '').replace(/\{([^}]+)\}/g, (_, expr) => {
+        const val = evalExpr(expr.trim(), vars);
+        return val === undefined || val === null ? '' : String(val);
+      });
+    }
+
+    function createRuntimeUiElement(block, vars, sessionId) {
+      const placement = block.placement || 'top';
+      const rowNum = String(block.row) === '2' ? 2 : 1;
+      const alignMode = block.align === 'right' ? 'right' : 'left';
+      const xVal = Number(evalExpr(block.x, vars)) || 0;
+      const evName = String(block.eventName || '').trim();
+
+      let controlEl = null;
+
+      if (block.type === 'button') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rt-btn';
+        btn.textContent = renderTemplate(block.label || 'Button', vars);
+        btn.addEventListener('click', () => {
+          dispatchUiEvent('button', evName || block.label, sessionId);
+        });
+        controlEl = btn;
+      } else if (block.type === 'textbox') {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'rt-text';
+        inp.placeholder = block.placeholder || '';
+        const vName = String(block.variable || '').trim();
+        if (vName && Object.prototype.hasOwnProperty.call(vars, vName)) {
+          inp.value = String(vars[vName]);
+        }
+        inp.addEventListener('input', () => {
+          if (vName) {
+            const raw = inp.value;
+            vars[vName] = raw !== '' && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+          }
+        });
+        inp.addEventListener('change', () => {
+          if (vName) {
+            const raw = inp.value;
+            vars[vName] = raw !== '' && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+          }
+          dispatchUiEvent('textbox', evName || vName, sessionId);
+        });
+        controlEl = inp;
+      } else if (block.type === 'radio') {
+        const grpBox = document.createElement('div');
+        grpBox.className = 'rt-group';
+        const grpName = String(block.groupName || 'grp').trim();
+        const vName = String(block.variable || '').trim();
+        const opts = String(block.options || '').split(',').map(s => s.trim()).filter(Boolean);
+        const valueTokens = String(block.optionValues || opts.map((_,i)=>i+1).join(',')).split(',').map(s=>s.trim());
+        const optionPairs = opts.map((label, idx) => ({label, value: valueTokens[idx] ?? String(idx+1)}));
+        const currentVal = vName ? String(vars[vName] ?? '') : '';
+
+        optionPairs.forEach((pair, idx) => {
+          const lbl = document.createElement('label');
+          const rad = document.createElement('input');
+          rad.type = 'radio';
+          rad.name = `rt_radio_${sessionId}_${grpName}`;
+          rad.value = pair.value;
+          rad.checked = currentVal ? currentVal === String(pair.value) : idx === 0;
+          if (idx === 0 && vName && !currentVal) {
+            vars[vName] = !Number.isNaN(Number(pair.value)) ? Number(pair.value) : pair.value;
+          }
+          rad.addEventListener('change', () => {
+            if (rad.checked) {
+              if (vName) vars[vName] = !Number.isNaN(Number(pair.value)) ? Number(pair.value) : pair.value;
+              dispatchUiEvent('radio', evName || grpName, sessionId);
+            }
+          });
+          lbl.appendChild(rad);
+          lbl.appendChild(document.createTextNode(pair.label));
+          grpBox.appendChild(lbl);
+        });
+        controlEl = grpBox;
+      } else if (block.type === 'checkbox') {
+        const chkBox = document.createElement('label');
+        chkBox.className = 'rt-group';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        const vName = String(block.variable || '').trim();
+        const onVal = evalExpr(block.checkedVal ?? '1', vars);
+        const offVal = evalExpr(block.uncheckedVal ?? '0', vars);
+        const isChecked = Boolean(block.defaultChecked);
+        chk.checked = isChecked;
+        if (vName) {
+          vars[vName] = isChecked ? onVal : offVal;
+        }
+        chk.addEventListener('change', () => {
+          const nextVal = chk.checked ? onVal : offVal;
+          if (vName) vars[vName] = nextVal;
+          dispatchUiEvent('checkbox', evName || vName || block.label, sessionId);
+        });
+        chkBox.appendChild(chk);
+        chkBox.appendChild(document.createTextNode(renderTemplate(block.label || 'Check', vars)));
+        controlEl = chkBox;
+      } else if (block.type === 'slider') {
+        const sBox = document.createElement('div');
+        sBox.className = 'rt-group';
+        const sld = document.createElement('input');
+        sld.type = 'range';
+        sld.className = 'rt-slider';
+        const minN = Number(evalExpr(block.min ?? 0, vars)) || 0;
+        const maxN = Number(evalExpr(block.max ?? 100, vars)) || 100;
+        const stepN = Number(evalExpr(block.step ?? 1, vars)) || 1;
+        const initN = Number(evalExpr(block.initialVal ?? minN, vars));
+        sld.min = String(minN);
+        sld.max = String(maxN);
+        sld.step = String(stepN);
+        const startVal = Number.isFinite(initN) ? initN : minN;
+        sld.value = String(startVal);
+        const vName = String(block.variable || '').trim();
+        if (vName) vars[vName] = startVal;
+
+        const numReadout = document.createElement('span');
+        numReadout.textContent = String(startVal);
+        numReadout.style.fontFamily = 'ui-monospace, monospace';
+
+        sld.addEventListener('input', () => {
+          const num = Number(sld.value);
+          numReadout.textContent = String(num);
+          if (vName) vars[vName] = num;
+          dispatchUiEvent('slider', evName || vName, sessionId);
+        });
+
+        sBox.appendChild(sld);
+        sBox.appendChild(numReadout);
+        controlEl = sBox;
+      }
+
+      if (!controlEl) return;
+
+      if (placement === 'canvas') {
+        const cy = Number(evalExpr(block.canvasY, vars)) || 0;
+        const customW = parseWidthVal(block.width, vars);
+        if (customW !== null) controlEl.style.width = `${customW}px`;
+        controlEl.style.position = 'absolute';
+        controlEl.style.left = `${(xVal / mainCanvasEl.width) * 100}%`;
+        controlEl.style.top = `${(cy / mainCanvasEl.height) * 100}%`;
+        canvasUiOverlayEl.appendChild(controlEl);
+        return;
+      }
+
+      const targetStrip = placement === 'bottom' ? bottomUiStripEl : topUiStripEl;
+      const stripKey = placement === 'bottom' ? 'bottom' : 'top';
+      if (rowNum === 2) targetStrip.classList.add('two-rows');
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'ui-strip-item';
+      wrapper.appendChild(controlEl);
+      targetStrip.appendChild(wrapper);
+
+      stripPlacements[stripKey].push({
+        el: wrapper,
+        row: rowNum,
+        align: alignMode,
+        xOffset: xVal,
+        rawWidth: block.width
+      });
+      relayoutStrip(targetStrip, stripPlacements[stripKey]);
+    }
+
+    function sleepMs(ms, sessionId) {
+      const duration = Math.max(0, Number(ms) || 0);
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => {
+          if (sessionId !== runSessionId) reject(new Error('__ABORTED__'));
+          else resolve();
+        }, duration);
+        const poll = setInterval(() => {
+          if (sessionId !== runSessionId) {
+            clearTimeout(t);
+            clearInterval(poll);
+            reject(new Error('__ABORTED__'));
+          }
+        }, 35);
+        setTimeout(() => clearInterval(poll), duration + 60);
+      });
+    }
+
+    function askUserModal(promptMsg) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('inputModal');
+        const title = document.getElementById('modalPromptTitle');
+        const inp = document.getElementById('modalInputEl');
+        const ok = document.getElementById('modalOkBtn');
+        const cancel = document.getElementById('modalCancelBtn');
+
+        title.textContent = promptMsg || '入力してください';
+        inp.value = '';
+        modal.style.display = 'flex';
+        inp.focus();
+
+        const finish = val => {
+          modal.style.display = 'none';
+          ok.onclick = null;
+          cancel.onclick = null;
+          inp.onkeydown = null;
+          resolve(val);
+        };
+
+        ok.onclick = () => finish(inp.value);
+        cancel.onclick = () => finish('');
+        inp.onkeydown = e => {
+          if (e.key === 'Enter') finish(inp.value);
+          if (e.key === 'Escape') finish('');
+        };
+      });
+    }
+
+    async function executeSequence(seq, vars, callCtx, sessionId) {
+      if (!Array.isArray(seq)) return null;
+      const labels = new Map();
+      seq.forEach((b, idx) => {
+        if (b.type === 'label' && b.name) {
+          labels.set(String(b.name).trim(), idx);
+        }
+      });
+
+      let ip = 0;
+      let jumpCounter = 0;
+
+      while (ip < seq.length) {
+        if (sessionId !== runSessionId) throw new Error('__ABORTED__');
+        const b = seq[ip++];
+
+        switch (b.type) {
+          case 'label':
+            break;
+
+          case 'goto': {
+            const target = String(b.target || '').trim();
+            if (!labels.has(target)) throw new Error(`GOTO先ラベル "${target}" が見つかりません`);
+            if (++jumpCounter > 3000) throw new Error('GOTOジャンプ回数が上限(3000)を超えました');
+            ip = labels.get(target);
+            break;
+          }
+
+          case 'gosub': {
+            const subName = String(b.target || '').trim();
+            const subBlk = subroutines.find(s => s.type === 'sub' && String(s.name).trim() === subName);
+            if (!subBlk) throw new Error(`サブルーチン "${subName}" が見つかりません`);
+            if (callCtx.depth > 40) throw new Error('GOSUBの入れ子が深すぎます');
+            callCtx.depth++;
+            await executeSequence(subBlk.body || [], vars, callCtx, sessionId);
+            callCtx.depth--;
+            break;
+          }
+
+          case 'return':
+            return 'return';
+
+          case 'wait': {
+            const ms = Number(evalExpr(b.ms, vars)) || 0;
+            writeLog(`WAIT ${ms}ms`);
+            await sleepMs(ms, sessionId);
+            break;
+          }
+
+          case 'let': {
+            const vName = String(b.variable || '').trim();
+            if (vName) vars[vName] = evalExpr(b.value, vars);
+            break;
+          }
+
+          case 'input': {
+            const vName = String(b.variable || '').trim();
+            const ans = await askUserModal(renderTemplate(b.prompt, vars));
+            if (sessionId !== runSessionId) throw new Error('__ABORTED__');
+            if (vName) {
+              vars[vName] = ans !== '' && !Number.isNaN(Number(ans)) ? Number(ans) : ans;
+            }
+            writeLog(`INPUT ${vName} = ${vars[vName]}`);
+            break;
+          }
+
+          case 'print': {
+            const txt = renderTemplate(b.text, vars);
+            const x = Number(evalExpr(b.x, vars)) || 0;
+            const y = Number(evalExpr(b.y, vars)) || 0;
+            const sz = Math.max(8, Number(evalExpr(b.size, vars)) || 24);
+            ctx.fillStyle = resolveBlockColor(b, vars);
+            ctx.font = `bold ${sz}px sans-serif`;
+            ctx.fillText(txt, x, y);
+            writeLog(`PRINT "${txt}"`);
+            break;
+          }
+
+          case 'clear':
+            clearScreenOnly();
+            writeLog('CLS');
+            break;
+
+          case 'color':
+            vars.__color = resolveBlockColor(b, vars);
+            break;
+
+          case 'point': {
+            const x = Number(evalExpr(b.x, vars)) || 0;
+            const y = Number(evalExpr(b.y, vars)) || 0;
+            const rad = Math.max(1, Number(evalExpr(b.size, vars)) || 4);
+            ctx.fillStyle = resolveBlockColor(b, vars);
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+
+          case 'rect': {
+            const x = Number(evalExpr(b.x, vars)) || 0;
+            const y = Number(evalExpr(b.y, vars)) || 0;
+            const w = Number(evalExpr(b.w, vars)) || 0;
+            const h = Number(evalExpr(b.h, vars)) || 0;
+            const col = resolveBlockColor(b, vars);
+            ctx.fillStyle = col;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2;
+            if (b.fill) ctx.fillRect(x, y, w, h);
+            else ctx.strokeRect(x, y, w, h);
+            break;
+          }
+
+          case 'circle': {
+            const x = Number(evalExpr(b.x, vars)) || 0;
+            const y = Number(evalExpr(b.y, vars)) || 0;
+            const rad = Math.max(0, Number(evalExpr(b.r, vars)) || 0);
+            const col = resolveBlockColor(b, vars);
+            ctx.fillStyle = col;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, Math.PI * 2);
+            if (b.fill) ctx.fill();
+            else ctx.stroke();
+            break;
+          }
+
+          case 'line': {
+            const x1 = Number(evalExpr(b.x1, vars)) || 0;
+            const y1 = Number(evalExpr(b.y1, vars)) || 0;
+            const x2 = Number(evalExpr(b.x2, vars)) || 0;
+            const y2 = Number(evalExpr(b.y2, vars)) || 0;
+            ctx.strokeStyle = resolveBlockColor(b, vars);
+            ctx.lineWidth = Math.max(1, Number(evalExpr(b.width, vars)) || 2);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+            break;
+          }
+
+          case 'button':
+          case 'textbox':
+          case 'radio':
+          case 'checkbox':
+          case 'slider':
+            createRuntimeUiElement(b, vars, sessionId);
+            break;
+
+          case 'if': {
+            const lhs = evalExpr(b.leftExpr, vars);
+            const rhs = evalExpr(b.rightExpr, vars);
+            const cond = evalCondition(lhs, b.op, rhs);
+            const retSig = await executeSequence(cond ? (b.body || []) : (b.elseBody || []), vars, callCtx, sessionId);
+            if (retSig === 'return') return 'return';
+            break;
+          }
+
+          case 'for': {
+            const vName = String(b.variable || 'i').trim() || 'i';
+            const stepVal = Number(evalExpr(b.step, vars)) || 1;
+            const startVal = Number(evalExpr(b.start, vars)) || 0;
+            const endVal = Number(evalExpr(b.end, vars)) || 0;
+            let iter = 0;
+            for (let cur = startVal; stepVal > 0 ? cur <= endVal : cur >= endVal; cur += stepVal) {
+              if (sessionId !== runSessionId) throw new Error('__ABORTED__');
+              if (++iter > 5000) throw new Error('FORループが上限(5000)を超えました');
+              vars[vName] = cur;
+              const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
+              if (retSig === 'return') return 'return';
+            }
+            break;
+          }
+
+          case 'while': {
+            let iter = 0;
+            while (true) {
+              if (sessionId !== runSessionId) throw new Error('__ABORTED__');
+              const cVal = Number(evalExpr(b.cond, vars));
+              if (Number.isNaN(cVal) || cVal !== 1) break;
+              if (++iter > 3000) throw new Error('WHILEループが上限(3000)を超えました');
+              const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
+              if (retSig === 'return') return 'return';
+              if (iter % 120 === 0) await sleepMs(0, sessionId);
+            }
+            break;
+          }
+
+          case 'loop_count': {
+            const rawCount = Number(evalExpr(b.count, vars));
+            const times = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
+            if (times > 5000) throw new Error('LOOP回数が上限(5000)を超えました');
+            for (let i = 0; i < times; i++) {
+              if (sessionId !== runSessionId) throw new Error('__ABORTED__');
+              const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
+              if (retSig === 'return') return 'return';
+              if (i > 0 && i % 120 === 0) await sleepMs(0, sessionId);
+            }
+            break;
+          }
+
+          case 'select': {
+            const targetVal = evalExpr(b.expr, vars);
+            let matched = null;
+            for (const c of (b.cases || [])) {
+              const caseVal = evalExpr(c.value, vars);
+              if (evalCondition(targetVal, '=', caseVal)) {
+                matched = c;
+                break;
+              }
+            }
+            const branchList = matched ? (matched.body || []) : (b.elseBody || []);
+            const retSig = await executeSequence(branchList, vars, callCtx, sessionId);
+            if (retSig === 'return') return 'return';
+            break;
+          }
+        }
+      }
+      return null;
+    }
+
+    async function dispatchUiEvent(evKind, evTarget, sessionId) {
+      const matchedRules = program.filter(b => {
+        if (b.type !== 'rule_event') return false;
+        const kindOk = !b.eventType || b.eventType === 'any' || b.eventType === evKind;
+        const nameOk = String(b.targetName || '').trim() === String(evTarget || '').trim();
+        return kindOk && nameOk;
+      });
+
+      if (matchedRules.length === 0) return;
+
+      activeSessionId = sessionId;
+      btnStop.disabled = false;
+      execStatusEl.textContent = `イベント実行中 (${evTarget})`;
+      try {
+        for (const r of matchedRules) {
+          await executeSequence(r.body || [], rtVars, { depth: 0 }, sessionId);
+        }
+        execStatusEl.textContent = 'イベント待機中';
+      } catch (err) {
+        if (err.message === '__ABORTED__') {
+          writeLog('■ 実行を停止しました');
+          execStatusEl.textContent = '停止';
+        } else {
+          writeLog('エラー: ' + err.message);
+          execStatusEl.textContent = 'エラー';
+        }
+      } finally {
+        btnStop.disabled = true;
+      }
+    }
+
+    async function runProgram() {
+      const sid = ++runSessionId;
+      activeSessionId = sid;
+      btnStop.disabled = false;
+      execStatusEl.textContent = '実行中...';
+      rtLogs = [];
+      rtVars = { __color: '#0f172a' };
+
+      clearScreenOnly();
+      clearUiStripsAndOverlay();
+
+      for (const sv of setupVars) {
+        const k = String(sv.name || '').trim();
+        if (k) rtVars[k] = evalExpr(sv.value, rtVars);
+      }
+
+      const startRules = program.filter(b => b.type === 'rule_start');
+      if (startRules.length === 0) {
+        writeLog('「▶ ルール：起動時」ブロックがありません。');
+        btnStop.disabled = true;
+        execStatusEl.textContent = '待機中';
+        return;
+      }
+
+      try {
+        for (const r of startRules) {
+          await executeSequence(r.body || [], rtVars, { depth: 0 }, sid);
+        }
+        const hasEvents = program.some(b => b.type === 'rule_event');
+        execStatusEl.textContent = hasEvents ? 'イベント待機中' : '完了';
+        writeLog(hasEvents ? '起動時ルール完了（UI操作待機中）' : '実行完了');
+      } catch (err) {
+        if (err.message === '__ABORTED__') {
+          writeLog('■ 実行を停止しました');
+          execStatusEl.textContent = '停止';
+        } else {
+          writeLog('エラー: ' + err.message);
+          execStatusEl.textContent = 'エラー';
+        }
+      } finally {
+        btnStop.disabled = true;
+      }
+    }
+
+    // =========================================================
+    // 9. Toolbar, Shortcuts, Resize & Sample Program
+    // =========================================================
+    btnRun.addEventListener('click', runProgram);
+    btnStop.addEventListener('click', () => {
+      runSessionId++;
+      btnStop.disabled = true;
+      execStatusEl.textContent = '停止';
+    });
+
+    document.getElementById('btnClearScreen').addEventListener('click', () => {
+      clearScreenOnly();
+      clearUiStripsAndOverlay();
+      writeLog('画面をクリアしました');
+    });
+
+    btnUndo.addEventListener('click', doUndo);
+    btnRedo.addEventListener('click', doRedo);
+
+    document.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+      } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+        e.preventDefault();
+        doRedo();
+      }
+    });
+
+    tabMain.addEventListener('click', () => {
+      wsMode = 'main';
+      renderAll();
+    });
+
+    tabSub.addEventListener('click', () => {
+      wsMode = 'sub';
+      renderAll();
+    });
+
+    btnToggleAllSummary.addEventListener('click', () => {
+      const nextFlag = !allCollapsed();
+      if (wsMode === 'main') {
+        setupCollapsed = nextFlag;
+        setAllCollapsed(program, nextFlag);
+      } else {
+        setAllCollapsed(subroutines, nextFlag);
+      }
+      renderAll();
+    });
+
+    document.getElementById('btnSave').addEventListener('click', () => {
+      const data = {
+        version: 12,
+        setupCollapsed,
+        setupVars,
+        program,
+        subroutines
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'blocky-basic-v12.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      writeLog('保存しました');
+    });
+
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('btnLoad').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          mutateWithUndo(() => {
+            setupCollapsed = Boolean(parsed.setupCollapsed);
+            setupVars = Array.isArray(parsed.setupVars) ? parsed.setupVars : [];
+            program = Array.isArray(parsed.program) ? parsed.program : [];
+            subroutines = Array.isArray(parsed.subroutines) ? parsed.subroutines : [];
+            reindexTreeIds(program);
+            reindexTreeIds(subroutines);
+          });
+          renderAll();
+          writeLog('読み込みました');
+        } catch (err) {
+          writeLog('読み込みエラー: ' + err.message);
+        }
+      };
+      reader.readAsText(f);
+      fileInput.value = '';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      runSessionId++;
+      mutateWithUndo(() => {
+        setupVars = [];
+        program = [];
+        subroutines = [];
+      });
+      clearScreenOnly();
+      clearUiStripsAndOverlay();
+      renderAll();
+      writeLog('全消去しました（Ctrl+Zで復元可能）');
+    });
+
+    window.addEventListener('resize', () => {
+      relayoutStrip(topUiStripEl, stripPlacements.top);
+      relayoutStrip(bottomUiStripEl, stripPlacements.bottom);
+    });
+
+    function initDefaultDemo() {
+      const rStart = makeBlock('rule_start');
+      const bBtn = makeBlock('button');
+      bBtn.label = '再描画';
+      bBtn.eventName = 'redrawEv';
+      bBtn.placement = 'top';
+      bBtn.row = '1';
+      bBtn.align = 'left';
+
+      const bRad = makeBlock('radio');
+      bRad.groupName = 'modeGrp';
+      bRad.options = '円,四角,波';
+      bRad.optionValues = '1,2,3';
+      bRad.variable = 'shapeMode';
+      bRad.eventName = 'redrawEv';
+      bRad.placement = 'top';
+      bRad.row = '1';
+      bRad.align = 'right';
+
+      const bChk = makeBlock('checkbox');
+      bChk.label = '塗りつぶし';
+      bChk.variable = 'fillMode';
+      bChk.checkedVal = '1';
+      bChk.uncheckedVal = '0';
+      bChk.defaultChecked = true;
+      bChk.eventName = 'redrawEv';
+      bChk.placement = 'bottom';
+      bChk.row = '1';
+      bChk.align = 'left';
+
+      const bSld = makeBlock('slider');
+      bSld.variable = 'val';
+      bSld.min = '10';
+      bSld.max = '120';
+      bSld.step = '5';
+      bSld.initialVal = '55';
+      bSld.eventName = 'redrawEv';
+      bSld.placement = 'bottom';
+      bSld.row = '1';
+      bSld.align = 'right';
+      bSld.width = '140';
+
+      const bCall = makeBlock('gosub');
+      bCall.target = 'renderScene';
+      rStart.body.push(bBtn, bRad, bChk, bSld, bCall);
+
+      const rEv = makeBlock('rule_event');
+      rEv.eventType = 'any';
+      rEv.targetName = 'redrawEv';
+      const evCall = makeBlock('gosub');
+      evCall.target = 'renderScene';
+      rEv.body.push(evCall);
+
+      program = [rStart, rEv];
+
+      const subScene = makeBlock('sub');
+      subScene.name = 'renderScene';
+      const cls = makeBlock('clear');
+      const prt = makeBlock('print');
+      prt.text = '図形={shapeMode} / 半径={val} / 塗={fillMode}';
+      prt.x = '30';
+      prt.y = '52';
+      prt.size = '24';
+
+      const sel = makeBlock('select');
+      sel.expr = 'shapeMode';
+      sel.cases = [
+        { id: idCounter++, value: '1', body: [] },
+        { id: idCounter++, value: '2', body: [] },
+        { id: idCounter++, value: '3', body: [] }
+      ];
+
+      const c1 = makeBlock('circle');
+      c1.x = '400';
+      c1.y = '320';
+      c1.r = 'val + 20';
+      c1.colorMode = 'rgb';
+      c1.cr = 'clamp(val * 2, 0, 255)';
+      c1.cg = '120';
+      c1.cb = '220';
+      sel.cases[0].body.push(c1);
+
+      const r1 = makeBlock('rect');
+      r1.x = '400 - (val + 30)';
+      r1.y = '320 - (val + 20)';
+      r1.w = '(val + 30) * 2';
+      r1.h = '(val + 20) * 2';
+      r1.color = '#3b82f6';
+      sel.cases[1].body.push(r1);
+
+      const lp = makeBlock('loop_count');
+      lp.count = '12';
+      const incN = makeBlock('let');
+      incN.variable = 'n';
+      incN.value = 'n + 1';
+      const pt = makeBlock('point');
+      pt.x = '120 + n * 48';
+      pt.y = '320 + sin(n * 0.8) * val';
+      pt.size = '10';
+      pt.color = '#ec4899';
+      lp.body.push(incN, pt);
+      sel.cases[2].body.push(lp);
+
+      const resetN = makeBlock('let');
+      resetN.variable = 'n';
+      resetN.value = '0';
+
+      subScene.body.push(cls, prt, resetN, sel);
+      subroutines = [subScene];
+    }
+
+    initDefaultDemo();
+    clearScreenOnly();
+    clearUiStripsAndOverlay();
+    renderPalette();
+    renderAll();
+    refreshHistoryButtons();
+  </script>
+</body>
+</html>
