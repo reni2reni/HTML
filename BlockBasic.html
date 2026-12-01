@@ -80,6 +80,29 @@
       align-items: center;
     }
 
+    .auto-yield-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: #25364a;
+      color: var(--text-primary);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .auto-yield-control select {
+      min-width: 48px;
+      padding: 4px 5px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      font: inherit;
+    }
+
     .settings-menu {
       position: relative;
       margin-left: auto;
@@ -1102,6 +1125,16 @@
       <button class="btn-run" id="btnRun">▶ 実行</button>
       <button id="btnToggleExecution">実行画面 OFF</button>
       <button class="btn-stop" id="btnStop" disabled>■ 停止</button>
+      <label class="auto-yield-control" title="ループ中に画面へ処理を譲る頻度です。高い段階ほど計算優先になります。BASICのWAIT命令には影響しません。">
+        自動WAIT
+        <select id="autoYieldLevel" aria-label="自動WAITレベル">
+          <option value="1">1 標準</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5 高速</option>
+        </select>
+      </label>
       <button id="btnClearScreen">画面クリア</button>
       <button id="btnReset">全消去</button>
       <button id="btnUndo" disabled>↶ 元に戻す</button>
@@ -1240,7 +1273,8 @@
           { sig: 'HEX_R(hex)', insert: 'HEX_R(', desc: 'カラーコード数値からR成分' },
           { sig: 'HEX_G(hex)', insert: 'HEX_G(', desc: 'カラーコード数値からG成分' },
           { sig: 'HEX_B(hex)', insert: 'HEX_B(', desc: 'カラーコード数値からB成分' },
-          { sig: 'RGBHEX(r,g,b)', insert: 'RGBHEX(', desc: 'RGBをカラーコード整数に変換（0xFFFFFF）' }
+          { sig: 'RGBHEX(r,g,b)', insert: 'RGBHEX(', desc: 'RGBをカラーコード整数に変換（0xFFFFFF）' },
+          { sig: 'PAL(n)', insert: 'PAL(', desc: '256色パレット（0〜255）' }
         ]
       },
       {
@@ -1270,6 +1304,7 @@
         blocks: [
           { type: 'button', icon: '🔘', name: 'BUTTON ボタン', desc: 'クリック時にイベント発火' },
           { type: 'textbox', icon: '🔤', name: 'TEXTBOX テキスト欄', desc: '入力を変数へ反映＆イベント発火' },
+          { type: 'number_input', icon: '🔢', name: 'NUMINPUT 数値入力', desc: '数値入力を変数へ格納＆イベント発火' },
           { type: 'radio', icon: '🔘', name: 'RADIO ラジオボタン', desc: 'グループ排他選択＆変数格納' },
           { type: 'checkbox', icon: '☑', name: 'CHECKBOX チェック', desc: 'ON/OFF切替＆変数格納' },
           { type: 'slider', icon: '🎚', name: 'SLIDER スライダー', desc: '範囲値操作＆変数格納' }
@@ -1398,6 +1433,21 @@
         width: '80',
         canvasY: '20'
       },
+      number_input: {
+        variable: 'numVal',
+        min: '0',
+        max: '100',
+        step: '1',
+        initialVal: '0',
+        placeholder: '数値を入力',
+        eventName: 'numEvent',
+        placement: 'top',
+        row: '1',
+        align: 'left',
+        x: '450',
+        width: '100',
+        canvasY: '200'
+      },
       radio: {
         groupName: 'paletteGrp',
         options: '赤,緑,青',
@@ -1455,7 +1505,14 @@
     const CONTAINER_TYPES = new Set([
       'rule_start', 'rule_event', 'sub', 'event_if', 'if', 'for', 'while', 'loop_count', 'select'
     ]);
-    const UI_TYPES = new Set(['button', 'textbox', 'radio', 'checkbox', 'slider']);
+    const UI_TYPES = new Set([
+        'button',
+        'textbox',
+        'numberinput',
+        'radio',
+        'checkbox',
+        'slider',
+      ]);
 
     // =========================================================
     // Internationalization (JA / EN) Support
@@ -1873,6 +1930,21 @@
     let contextBlockId = null;
     let runSessionId = 0;
 
+    const autoYieldLevelEl = document.getElementById('autoYieldLevel');
+    try {
+      const savedYieldLevel = Number(localStorage.getItem('blocky_basic_auto_yield_level'));
+      if (savedYieldLevel >= 1 && savedYieldLevel <= 5) autoYieldLevelEl.value = String(savedYieldLevel);
+    } catch (e) { }
+    autoYieldLevelEl.addEventListener('change', () => {
+      try { localStorage.setItem('blocky_basic_auto_yield_level', autoYieldLevelEl.value); } catch (e) { }
+    });
+
+    function getAutoYieldInterval(baseInterval) {
+      const level = Math.max(1, Math.min(5, Number(autoYieldLevelEl.value) || 1));
+      const multipliers = [1, 4, 16, 64, 128];
+      return baseInterval * multipliers[level - 1];
+    }
+
     const paletteListEl = document.getElementById('paletteList');
     const wsBodyEl = document.getElementById('wsBody');
     const dragGhostEl = document.getElementById('dragGhost');
@@ -2078,7 +2150,27 @@
     // =========================================================
     // 4. Safe Math & Expression Evaluator
     // =========================================================
+    // 256色パレット：HSVの色相を0〜255に均等配置した連続レインボー
+    function palette256Color(index) {
+      const n = Math.max(0, Math.min(255, Math.round(Number(index) || 0)));
+      const h = n / 256 * 6;
+      const sector = Math.floor(h);
+      const f = h - sector;
+      const q = Math.round(255 * (1 - f));
+      const t = Math.round(255 * f);
+      const rgb = [
+        [255, t, 0], [q, 255, 0], [0, 255, t],
+        [0, q, 255], [t, 0, 255], [255, 0, q]
+      ][sector % 6];
+      return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
     const MATH_LIBRARY = {
+      PAL: index => {
+        const color = palette256Color(index);
+        const m = color.match(/\\d+/g).map(Number);
+        return MATH_LIBRARY.RGBHEX(m[0], m[1], m[2]);
+      },
       abs: x => Math.abs(x),
       floor: x => Math.floor(x),
       ceil: x => Math.ceil(x),
@@ -2304,6 +2396,10 @@
     function resolveBlockColor(block, vars) {
       if (block.colorMode === 'expr') {
         return evalColorValue(block.colorExpr, vars) || evalColorValue(block.color, vars) || vars.__color || '#0f172a';
+      }
+      if (block.colorMode === 'palette') {
+        const index = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block.paletteIndex ?? '0', vars)) || 0)));
+        return palette256Color(index);
       }
       if (block.colorMode === 'rgb') {
         const rk = block.type === 'circle' ? 'cr' : 'r';
@@ -3021,9 +3117,15 @@
       const modeSel = `<label>${esc(trFieldLabel('色指定'))}<select data-key="colorMode">
         <option value="picker" ${mode === 'picker' ? 'selected' : ''}>Picker</option>
         <option value="rgb" ${mode === 'rgb' ? 'selected' : ''}>${esc(trOptionText('RGB(変数可)'))}</option>
+        <option value="palette" ${mode === 'palette' ? 'selected' : ''}>256色パレット(0〜255)</option>
         <option value="expr" ${mode === 'expr' ? 'selected' : ''}>${esc(trOptionText('式を保持'))}</option>
       </select></label>`;
       if (mode === 'expr') return modeSel + fld('colorExpr', '色の式', b.colorExpr ?? 'RGB(0, 0, 0)', '', 'expr');
+      if (mode === 'palette') {
+        const idx = b.paletteIndex ?? '0';
+        return modeSel + fld('paletteIndex', 'パレット番号(0〜255・変数可)', idx, 'narrow', 'expr') +
+          `<span title="256色レインボーパレット" style="display:inline-block;width:24px;height:24px;border:1px solid #334155;border-radius:5px;background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)"></span>`;
+      }
       if (mode === 'rgb') {
         return modeSel +
           fld(rk, 'R', b[rk] ?? '0', 'narrow', 'expr') +
@@ -3035,6 +3137,7 @@
 
     function colorDesc(b) {
       if (b.colorMode === 'expr') return b.colorExpr || '色の式';
+      if (b.colorMode === 'palette') return `PAL(${b.paletteIndex ?? '0'})`;
       if (b.colorMode === 'rgb') {
         const rk = b.type === 'circle' ? 'cr' : 'r';
         const gk = b.type === 'circle' ? 'cg' : 'g';
@@ -3097,6 +3200,7 @@
         color: '🎨 COLOR 色設定',
         button: '🔘 BUTTON ボタン',
         textbox: '🔤 TEXTBOX テキスト欄',
+        number_input: '🔢 NUMINPUT 数値入力',
         radio: '🔘 RADIO ラジオボタン',
         checkbox: '☑ CHECKBOX チェック',
         slider: '🎚 SLIDER スライダー',
@@ -3131,6 +3235,8 @@
         case 'color': return colorDesc(b);
         case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
         case 'textbox': return `var:${b.variable} [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
+        case 'number_input':
+          return `数値:${b.variable} [${b.min}～${b.max} step:${b.step}]`;
         case 'radio': return `grp:${b.groupName} (${b.options}) → ${b.variable} W:${b.width}`;
         case 'checkbox': return `"${b.label}" → ${b.variable} (${b.checkedVal}/${b.uncheckedVal}) W:${b.width}`;
         case 'slider': return `var:${b.variable} [${b.min}..${b.max} step:${b.step}] W:${b.width}`;
@@ -3166,6 +3272,8 @@
         color: 'blk-drawing',
         button: 'blk-ui',
         textbox: 'blk-ui',
+        slider: 'blk-ui',
+        number_input: 'blk-ui',
         radio: 'blk-ui',
         checkbox: 'blk-ui',
         slider: 'blk-ui',
@@ -3185,17 +3293,79 @@
     }
 
     function eventTargetOptionsForType(evType) {
-      if (evType === 'any') return [''];
-      if (evType === 'mouse') return ['left', 'right', 'middle', 'wheel_up', 'wheel_down'];
-      if (evType === 'key') {
-        return ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-          '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'SHIFT', 'CTRL', 'ALT', 'SPACE', 'ESC', 'ENTER', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'TAB', 'BACKSPACE'];
+        if (evType === 'any') {
+          return [''];
+        }
+
+        if (evType === 'mouse') {
+          return ['left', 'right', 'middle', 'wheel_up', 'wheel_down'];
+        }
+
+        if (evType === 'key') {
+          return [
+            'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+            'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+            '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+            'SHIFT', 'CTRL', 'ALT', 'SPACE', 'ESC', 'ENTER',
+            'UP', 'DOWN', 'LEFT', 'RIGHT', 'TAB', 'BACKSPACE'
+          ];
+        }
+
+        if (evType === 'gamepad') {
+          return [...Array(16)].map((_, i) => 'button' + i)
+            .concat([...Array(6)].map((_, i) => 'axis' + i));
+        }
+
+        // UI部品に設定されている実際のイベント名を取得する
+        if (
+          ['button', 'textbox', 'numberinput', 'radio', 'checkbox', 'slider'].includes(evType)
+        ) {
+          return getEventNamesForType(evType);
+        }
+
+        return [''];
       }
-      if (evType === 'gamepad') {
-        return [...Array(16)].map((_, i) => 'button' + i).concat([...Array(6)].map((_, i) => 'axis' + i));
+
+  // UIブロックに設定されているイベント名を取得する
+  function getEventNamesForType(eventType) {
+    const typeMap = {
+      button: 'button',
+      textbox: 'textbox',
+      numberinput: 'number_input',
+      radio: 'radio',
+      checkbox: 'checkbox',
+      slider: 'slider'
+    };
+
+    const blockType = typeMap[eventType];
+    if (!blockType) return [];
+
+    const names = new Set();
+
+    function scanBlocks(list) {
+      if (!Array.isArray(list)) return;
+
+      for (const b of list) {
+        if (b.type === blockType && b.eventName) {
+          names.add(String(b.eventName));
+        }
+
+        scanBlocks(b.body);
+        scanBlocks(b.elseBody);
+
+        if (Array.isArray(b.cases)) {
+          for (const c of b.cases) {
+            scanBlocks(c.body);
+          }
+        }
       }
-      return ['btnAction', 'txtEvent', 'radioEvent', 'chkEvent', 'sliderEvent'];
     }
+
+    scanBlocks(program);
+    scanBlocks(subroutines);
+
+    return [...names];
+  }
 
     function renderBlocksHtml(list) {
       if (!Array.isArray(list)) return '';
@@ -3231,6 +3401,7 @@
                 <option value="any" ${b.eventType === 'any' ? 'selected' : ''}>${esc(trOptionText('すべてのイベント'))}</option>
                 <option value="button" ${b.eventType === 'button' ? 'selected' : ''}>${esc(trOptionText('ボタン押下'))}</option>
                 <option value="textbox" ${b.eventType === 'textbox' ? 'selected' : ''}>${esc(trOptionText('テキスト入力'))}</option>
+                <option value="numberinput" ${b.eventType === 'numberinput' ? 'selected' : ''}>${esc(trOptionText('数値入力'))}</option>
                 <option value="radio" ${b.eventType === 'radio' ? 'selected' : ''}>${esc(trOptionText('ラジオ選択'))}</option>
                 <option value="checkbox" ${b.eventType === 'checkbox' ? 'selected' : ''}>${esc(trOptionText('チェック切替'))}</option>
                 <option value="slider" ${b.eventType === 'slider' ? 'selected' : ''}>${esc(trOptionText('スライダー操作'))}</option>
@@ -3321,6 +3492,16 @@
               fld('eventName', 'イベント名', b.eventName) +
               uiPlacementFields(b);
             break;
+          case 'number_input':
+            fields = fld('variable', '変数', b.variable, '', 'replace') +
+              fld('min', '最小', b.min, 'narrow', 'expr') +
+              fld('max', '最大', b.max, 'narrow', 'expr') +
+              fld('step', '刻み', b.step, 'narrow', 'expr') +
+              fld('initialVal', '初期値', b.initialVal, 'narrow', 'expr') +
+              fld('placeholder', '案内', b.placeholder) +
+              fld('eventName', 'イベント名', b.eventName) +
+              uiPlacementFields(b);
+            break;  
           case 'radio':
             fields = fld('groupName', 'グループ名', b.groupName) +
               fld('options', '選択肢ラベル(,区切)', b.options, 'wide') +
@@ -3488,6 +3669,7 @@
 
     function formatColorExpr(b, fallback = '#222222') {
       if (b.colorMode === 'expr') return b.colorExpr || fallback;
+      if (b.colorMode === 'palette') return `PAL(${b.paletteIndex ?? '0'})`;
       if (b.colorMode === 'rgb') {
         const rk = b.type === 'circle' ? 'cr' : 'r';
         const gk = b.type === 'circle' ? 'cg' : 'g';
@@ -3608,6 +3790,11 @@
             break;
           case 'textbox':
             out.push(`${pad}UI TEXTBOX "${b.eventName || 'txt1'}", ${b.variable || 'IN$'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            break;
+          case 'number_input':
+            out.push(
+              `${pad}UI NUMINPUT "${b.eventName || 'numEvent'}", ${b.variable || 'numVal'}, ${b.min ?? 0}, ${b.max ?? 100}, ${b.step ?? 1}, ${b.initialVal ?? 0}, "${b.placeholder || ''}", ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 100}`
+            );
             break;
           case 'radio':
             out.push(`${pad}UI RADIO "${b.eventName || 'rad1'}", "${b.groupName || 'grp1'}", "${b.options || ''}", "${b.optionValues || '1,2,3'}", ${b.variable || 'SEL'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
@@ -4227,12 +4414,41 @@
 
           ctrl.addEventListener('change', () => {
             const prev = editStartSnapshot || snapshotState();
+
             applyVal();
+
+            // イベント種別を変更した場合、イベント名を確認・更新する
+            if (
+              k === 'eventType' &&
+              (blk.type === 'event_if' || blk.type === 'rule_event')
+            ) {
+              const opts = eventTargetOptionsForType(
+                blk.eventType || (blk.type === 'event_if' ? 'mouse' : 'any')
+              );
+
+              // 現在のイベント名が新しい種別の候補に存在しない場合は、
+              // 最初の候補に変更する
+              if (!opts.includes(String(blk.targetName ?? ''))) {
+                blk.targetName = opts.length > 0 ? opts[0] : '';
+              }
+            }
+
             const next = snapshotState();
-            if (prev !== next) recordUndo(prev);
+
+            if (prev !== next) {
+              recordUndo(prev);
+            }
+
             editStartSnapshot = null;
 
-            if (k === 'eventType' || k === 'colorMode' || k === 'placement' || k === 'row' || k === 'align' || k === 'width') {
+            if (
+              k === 'eventType' ||
+              k === 'colorMode' ||
+              k === 'placement' ||
+              k === 'row' ||
+              k === 'align' ||
+              k === 'width'
+            ) {
               syncStripRowHeights();
               renderAll();
             }
@@ -4468,6 +4684,44 @@
           }
           dispatchUiEvent('textbox', evName || vName, sessionId);
         });
+        controlEl = inp;
+      } else if (block.type === 'number_input') {
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.className = 'rt-text';
+
+        const minN = Number(evalExpr(block.min ?? 0, vars));
+        const maxN = Number(evalExpr(block.max ?? 100, vars));
+        const stepN = Number(evalExpr(block.step ?? 1, vars));
+        const initN = Number(evalExpr(block.initialVal ?? 0, vars));
+
+        inp.min = String(Number.isFinite(minN) ? minN : 0);
+        inp.max = String(Number.isFinite(maxN) ? maxN : 100);
+        inp.step = String(Number.isFinite(stepN) && stepN > 0 ? stepN : 1);
+        inp.placeholder = block.placeholder || '';
+
+        const vName = String(block.variable || '').trim();
+        const startVal = Number.isFinite(initN) ? initN : 0;
+
+        inp.value = String(
+          vName && vars[vName] !== undefined ? vars[vName] : startVal
+        );
+
+        if (vName) vars[vName] = Number(inp.value);
+
+        inp.addEventListener('input', () => {
+          if (vName && inp.value !== '') {
+            vars[vName] = Number(inp.value);
+          }
+        });
+
+        inp.addEventListener('change', () => {
+          if (vName && inp.value !== '') {
+            vars[vName] = Number(inp.value);
+          }
+          dispatchUiEvent('numberinput', evName || vName, sessionId);
+        });
+
         controlEl = inp;
       } else if (block.type === 'radio') {
         const grpBox = document.createElement('div');
@@ -4802,6 +5056,7 @@
 
           case 'button':
           case 'textbox':
+          case 'number_input':
           case 'radio':
           case 'checkbox':
           case 'slider':
@@ -4837,11 +5092,11 @@
             let iter = 0;
             for (let cur = startVal; stepVal > 0 ? cur <= endVal : cur >= endVal; cur += stepVal) {
               if (sessionId !== runSessionId) throw new Error('__ABORTED__');
-              if (++iter > 5000) throw new Error('FORループが上限(5000)を超えました');
+              if (++iter > 10000) throw new Error('FORループが上限(5000)を超えました');
               vars[vName] = cur;
               const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
               if (retSig === 'return') return 'return';
-              if (iter % 32 === 0) await sleepMs(0, sessionId);
+              if (iter % getAutoYieldInterval(32) === 0) await sleepMs(0, sessionId);
             }
             break;
           }
@@ -4855,7 +5110,7 @@
               if (++iter > 3000) throw new Error('WHILEループが上限(3000)を超えました');
               const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
               if (retSig === 'return') return 'return';
-              if (iter % 120 === 0) await sleepMs(0, sessionId);
+              if (iter % getAutoYieldInterval(120) === 0) await sleepMs(0, sessionId);
             }
             break;
           }
@@ -4863,12 +5118,12 @@
           case 'loop_count': {
             const rawCount = Number(evalExpr(b.count, vars));
             const times = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
-            if (times > 5000) throw new Error('LOOP回数が上限(5000)を超えました');
+            if (times > 10000) throw new Error('LOOP回数が上限(5000)を超えました');
             for (let i = 0; i < times; i++) {
               if (sessionId !== runSessionId) throw new Error('__ABORTED__');
               const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
               if (retSig === 'return') return 'return';
-              if (i > 0 && i % 120 === 0) await sleepMs(0, sessionId);
+              if (i > 0 && i % getAutoYieldInterval(120) === 0) await sleepMs(0, sessionId);
             }
             break;
           }
