@@ -1,33 +1,35 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BlockBasic V1.0</title>
+  <title>BlockBasic V12</title>
   <style>
     /* =========================================================
        Design Tokens & Independent Panel Scrolling Layout
        ========================================================= */
     :root {
-      --bg-app: #18212d;
-      --bg-header: #101722;
-      --bg-panel: #202d3e;
-      --bg-panel-head: #1a2534;
-      --bg-input: #0e1520;
-      --border-subtle: #35475e;
-      --border-strong: #4b6382;
-      --text-primary: #edf3fa;
-      --text-muted: #a8b8cd;
+      --bg-app: #141c26;
+      --bg-header: #0d131c;
+      --bg-panel: #1d2938;
+      --bg-panel-head: #16202c;
+      --bg-input: #0b111a;
+      --border-subtle: #32445b;
+      --border-strong: #4a6485;
+      --text-primary: #f1f6fc;
+      --text-muted: #b2c2d6;
       --accent-green: #18a66a;
       --accent-blue: #3b82f6;
-      --row-height: 44px;
+      --row-height: 46px;
     }
 
     * {
       box-sizing: border-box;
     }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       width: 100%;
@@ -36,7 +38,7 @@
       background: var(--bg-app);
       color: var(--text-primary);
       font-family: system-ui, -apple-system, "Segoe UI", "Yu Gothic", "Meiryo", sans-serif;
-      font-size: 14px;
+      font-size: 14.5px;
     }
 
     body {
@@ -78,64 +80,65 @@
       align-items: center;
     }
 
+    .settings-menu {
+      position: relative;
+      margin-left: auto;
+    }
 
-.settings-menu {
-  position: relative;
-  margin-left: auto;
-}
+    .settings-menu summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: #25364a;
+      color: var(--text-primary);
+      font-size: 17px;
+      font-weight: bold;
+    }
 
-.settings-menu summary {
-  cursor: pointer;
-  list-style: none;
-  padding: 8px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  background: #26374b;
-  color: var(--text-primary);
-  font-size: 18px;
-  font-weight: bold;
-}
+    .settings-dropdown {
+      position: absolute;
+      top: calc(100% + 5px);
+      right: 0;
+      z-index: 10000;
+      min-width: 185px;
+      padding: 8px;
+      display: grid;
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+    }
 
-.settings-dropdown {
-  position: absolute;
-  top: calc(100% + 5px);
-  right: 0;
-  z-index: 10000;
-  min-width: 180px;
-  padding: 8px;
-  display: grid;
-  gap: 6px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  box-shadow: 0 5px 18px #0008;
-}
+    .settings-dropdown button {
+      width: 100%;
+      text-align: left;
+    }
 
-.settings-dropdown button {
-  width: 100%;
-  text-align: left;
-}
-
-.settings-dropdown hr {
-  width: 100%;
-  border-color: var(--border-subtle);
-}
+    .settings-dropdown hr {
+      width: 100%;
+      margin: 2px 0;
+      border: 0;
+      border-top: 1px solid var(--border-subtle);
+    }
 
     button {
       cursor: pointer;
-      background: #26374b;
+      background: #25364a;
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       border-radius: 8px;
       padding: 8px 12px;
       font-size: 13.5px;
       font-weight: 700;
-      line-height: 1.2;
+      line-height: 1.25;
       transition: filter 0.12s, transform 0.06s, background-color 0.12s;
     }
 
     button:hover:not(:disabled) {
-      filter: brightness(1.16);
+      filter: brightness(1.15);
     }
 
     button:active:not(:disabled) {
@@ -161,15 +164,31 @@
       font-weight: 800;
     }
 
-    /* Main 3-Column Grid with Independent Scrolling */
+    #btnToggleExecution {
+      background: #334155;
+      border-color: #64748b;
+    }
+
+    /* Main Grid with Independent Scrolling */
     main {
       flex: 1 1 auto;
       min-height: 0;
       display: grid;
-      grid-template-columns: 280px minmax(380px, 1fr) minmax(340px, 40%);
       gap: 12px;
       padding: 12px;
       overflow: hidden;
+    }
+
+    main.execution-hidden {
+      grid-template-columns: 285px minmax(380px, 1fr);
+    }
+
+    main.execution-hidden .right-panel {
+      display: none;
+    }
+
+    main.execution-visible {
+      grid-template-columns: 285px minmax(380px, 1fr) minmax(340px, 40%);
     }
 
     .panel {
@@ -204,9 +223,7 @@
       overscroll-behavior: contain;
     }
 
-    /* =========================================================
-       Left Panel: Accordion Command Palette & Math Functions
-       ========================================================= */
+    /* Left Panel: Palette */
     .palette-list {
       padding: 9px;
       display: flex;
@@ -215,7 +232,7 @@
     }
 
     .acc-item {
-      background: #172230;
+      background: #15202e;
       border: 1px solid #354962;
       border-radius: 10px;
       overflow: hidden;
@@ -225,7 +242,7 @@
       width: 100%;
       border: none;
       border-radius: 0;
-      background: #233449;
+      background: #223348;
       padding: 10px 12px;
       display: flex;
       align-items: center;
@@ -237,7 +254,7 @@
     }
 
     .acc-trigger.open {
-      background: #2d4461;
+      background: #2c4360;
       color: #6ee7b7;
       border-bottom: 1px solid #3d5675;
     }
@@ -256,7 +273,7 @@
       align-items: center;
       gap: 10px;
       padding: 8px 10px;
-      background: #25364a;
+      background: #243549;
       border: 1px solid #3f5773;
       border-radius: 8px;
     }
@@ -289,7 +306,7 @@
     .math-fn-btn {
       padding: 7px 8px;
       border-radius: 8px;
-      background: #1b2a3c;
+      background: #1a293b;
       border: 1px solid #3b5370;
       text-align: left;
       display: flex;
@@ -298,12 +315,12 @@
     }
 
     .math-fn-btn:hover {
-      background: #283e58;
+      background: #273d57;
       border-color: #6ee7b7;
     }
 
     .math-fn-btn .fn-sig {
-      font-size: 16px;
+      font-size: 14.5px;
       font-weight: 800;
       color: #7dd3fc;
       line-height: 1.25;
@@ -317,20 +334,25 @@
       color: var(--text-muted);
     }
 
-    /* =========================================================
-       Center Panel: Workspace Tabs & Blocks
-       ========================================================= */
+    /* Center Panel: Workspace */
+    .workspace-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
     .ws-tabs {
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .ws-tab {
       padding: 6px 11px;
       font-size: 13px;
       border-radius: 8px;
-      background: #233347;
+      background: #223246;
       border: 1px solid #3c526d;
     }
 
@@ -342,10 +364,12 @@
     }
 
     .ws-body {
-      padding: 12px;
-      background: radial-gradient(#2d3d50 1px, transparent 1px);
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 12px 24px;
+      background: radial-gradient(#2c3c4f 1px, transparent 1px);
       background-size: 18px 18px;
-      min-height: 100%;
       position: relative;
     }
 
@@ -371,7 +395,7 @@
 
     /* Initial Setup Block */
     .setup-card {
-      background: linear-gradient(145deg, #27394f, #1d2b3c);
+      background: linear-gradient(145deg, #26384e, #1c2a3b);
       border: 1px solid #4d688a;
       border-radius: 10px;
       padding: 11px 13px;
@@ -392,7 +416,7 @@
     .setup-vars {
       margin-top: 9px;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
       gap: 6px 10px;
     }
 
@@ -401,20 +425,20 @@
       align-items: center;
       gap: 5px;
       min-width: 0;
-      background: rgba(0, 0, 0, 0.16);
+      background: rgba(0, 0, 0, 0.2);
       padding: 4px 6px;
       border-radius: 7px;
     }
 
     .setup-var-row input[data-vkey="name"] {
-      flex: 0 1 100px;
-      min-width: 80px;
+      flex: 0 1 88px;
+      min-width: 60px;
       width: auto !important;
     }
 
     .setup-var-row input[data-vkey="value"] {
-      flex: 1 1 60px;
-      min-width: 50px;
+      flex: 1 1 100px;
+      min-width: 70px;
       width: auto !important;
     }
 
@@ -443,7 +467,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    /* Block Node with Left Drag Tab */
+    /* Block Node */
     .block-node {
       display: flex;
       align-items: stretch;
@@ -453,11 +477,43 @@
       transition: outline 0.1s, opacity 0.12s;
     }
 
-    .block-node.is-selected { outline: 3px solid #ffffff; outline-offset: 3px; }
-    .nested-dropzone.is-slot-selected { outline: 3px solid #ffffff; outline-offset: 2px; background: rgba(255,255,255,.20); }
-    .block-context-menu { position:fixed; z-index:100000; min-width:150px; padding:5px; background:#111c2b; border:1px solid #8da4c0; border-radius:9px; box-shadow:0 10px 28px rgba(0,0,0,.55); display:none; }
-    .block-context-menu button { display:block; width:100%; text-align:left; border:0; background:transparent; padding:8px 12px; border-radius:6px; }
-    .block-context-menu button:hover { background:#304762; }
+    .block-node.is-selected {
+      outline: 3px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .nested-dropzone.is-slot-selected {
+      outline: 3px solid #ffffff;
+      outline-offset: 2px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .block-context-menu {
+      position: fixed;
+      z-index: 100000;
+      min-width: 150px;
+      padding: 5px;
+      background: #111c2b;
+      border: 1px solid #8da4c0;
+      border-radius: 9px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    .block-context-menu button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+
+    .block-context-menu button:hover:not(:disabled) {
+      background: #304762;
+    }
+
     .block-node.dragging-source {
       opacity: 0.36;
     }
@@ -543,30 +599,30 @@
 
     .block-fields input,
     .block-fields select {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       color: #0f172a;
       border: 1px solid rgba(0, 0, 0, 0.28);
       border-radius: 6px;
       padding: 5px 7px;
       font-size: 13px;
       font-weight: 650;
-      min-width: 62px;
-      max-width: 165px;
+      min-width: 64px;
+      max-width: 175px;
     }
 
     .block-fields input.wide {
-      min-width: 120px;
-      max-width: 220px;
+      min-width: 125px;
+      max-width: 230px;
     }
 
     .block-fields input.narrow {
-      width: 68px;
-      min-width: 52px;
+      width: 70px;
+      min-width: 54px;
     }
 
     .block-fields input[type="color"] {
-      width: 44px;
-      min-width: 44px;
+      width: 46px;
+      min-width: 46px;
       height: 28px;
       padding: 1px 2px;
     }
@@ -600,7 +656,7 @@
     .nested-dropzone:empty::after {
       content: "ここにブロックをドロップ";
       font-size: 12px;
-      opacity: 0.75;
+      opacity: 0.78;
     }
 
     .nested-dropzone.drop-active {
@@ -627,7 +683,7 @@
     }
 
     .case-card-head input {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       color: #0f172a;
       border: 1px solid rgba(0, 0, 0, 0.28);
       border-radius: 6px;
@@ -659,7 +715,6 @@
       border-color: rgba(255, 255, 255, 0.35);
     }
 
-    /* Compact Summary Mode */
     .block-node.collapsed .block-fields,
     .block-node.collapsed .nested-label,
     .block-node.collapsed .nested-dropzone,
@@ -673,18 +728,56 @@
     }
 
     /* Block Category Colors */
-    .blk-rule-start { background: #2563eb; color: #ffffff; }
-    .blk-rule-event { background: #db2777; color: #ffffff; }
-    .blk-sub        { background: #7c3aed; color: #ffffff; }
-    .blk-statement  { background: #38bdf8; color: #081c2b; }
-    .blk-drawing    { background: #6d28d9; color: #ffffff; }
-    .blk-ui         { background: #ea580c; color: #ffffff; }
-    .blk-condition  { background: #f59e0b; color: #1c1202; }
-    .blk-loop       { background: #16a34a; color: #ffffff; }
-    .blk-variable   { background: #0d9488; color: #ffffff; }
-    .blk-flow       { background: #475569; color: #ffffff; }
+    .blk-rule-start {
+      background: #2563eb;
+      color: #ffffff;
+    }
 
-    /* Drop Insertion Indicator Line & Target Badge */
+    .blk-rule-event {
+      background: #db2777;
+      color: #ffffff;
+    }
+
+    .blk-sub {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+
+    .blk-statement {
+      background: #38bdf8;
+      color: #081c2b;
+    }
+
+    .blk-drawing {
+      background: #6d28d9;
+      color: #ffffff;
+    }
+
+    .blk-ui {
+      background: #ea580c;
+      color: #ffffff;
+    }
+
+    .blk-condition {
+      background: #f59e0b;
+      color: #1c1202;
+    }
+
+    .blk-loop {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .blk-variable {
+      background: #0d9488;
+      color: #ffffff;
+    }
+
+    .blk-flow {
+      background: #475569;
+      color: #ffffff;
+    }
+
     .insert-line {
       height: 4px;
       background: #38bdf8;
@@ -709,27 +802,7 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
 
-    .trash-drop {
-      flex: 0 0 auto;
-      margin: 8px 10px;
-      padding: 10px;
-      border-radius: 8px;
-      background: #b91c1c;
-      border: 1px solid #f87171;
-      color: #ffffff;
-      text-align: center;
-      font-weight: 800;
-      font-size: 13.5px;
-    }
-
-    .trash-drop.hover {
-      outline: 3px solid #ffffff;
-      filter: brightness(1.15);
-    }
-
-    /* =========================================================
-       Right Panel: Top/Bottom UI Strips, Canvas, Fixed Log Box
-       ========================================================= */
+    /* Right Panel */
     .right-panel-body {
       padding: 10px;
       display: flex;
@@ -737,7 +810,6 @@
       gap: 8px;
     }
 
-    /* Top & Bottom UI Strips: Fixed row height, auto 1-row when row 2 unused */
     .ui-strip {
       position: relative;
       width: 100%;
@@ -767,7 +839,7 @@
       border-radius: 6px;
     }
 
-    .ui-strip-item.has-custom-width > * {
+    .ui-strip-item.has-custom-width>* {
       width: 100% !important;
       min-width: 0 !important;
       box-sizing: border-box;
@@ -857,24 +929,22 @@
       margin: 0;
     }
 
-    /* Fixed Height Log Box with Internal Scroll Only */
     .log-panel-box {
       flex: 0 0 auto;
-      height: 148px;
+      height: 152px;
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
-      background: #0e1520;
+      background: #0b111a;
       border: 1px solid #35475e;
       border-radius: 8px;
       padding: 9px 11px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: 12.5px;
+      line-height: 1.48;
       color: #cbd5e1;
       white-space: pre-wrap;
     }
-
 
     .var-picker-btn {
       padding: 4px 6px !important;
@@ -935,7 +1005,6 @@
       color: #94a3b8;
     }
 
-    /* Drag Ghost */
     .drag-ghost {
       position: fixed;
       z-index: 99999;
@@ -952,7 +1021,6 @@
       transform: translate(14px, 14px);
     }
 
-    /* Modal for INPUT block */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -998,65 +1066,32 @@
     }
 
     @media (max-width: 1024px) {
-      main {
+      main.execution-visible {
         grid-template-columns: 240px 1fr;
         grid-template-rows: 1fr 1fr;
       }
-      .right-panel {
+
+      main.execution-visible .right-panel {
         grid-column: 1 / -1;
       }
     }
 
     @media (max-width: 680px) {
-      main {
+
+      main,
+      main.execution-hidden,
+      main.execution-visible {
         grid-template-columns: 1fr;
-        grid-template-rows: 220px 1fr 280px;
+        grid-template-rows: 220px 1fr auto;
       }
+
       .right-panel {
         grid-column: auto;
       }
     }
-    /* 中央パネルを縦並びにして下端の見切れを防止 */
-.workspace-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.workspace-panel .panel-head {
-  flex-shrink: 0;
-}
-
-.workspace-panel .ws-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding-bottom: 24px;
-}
-
-.workspace-panel .trash-drop {
-  flex-shrink: 0;
-  margin-top: 8px;
-}
-/* 実行パネル ON/OFF */
-main.execution-hidden {
-  grid-template-columns: 280px minmax(380px, 1fr);
-}
-
-main.execution-hidden .right-panel {
-  display: none;
-}
-
-main.execution-visible {
-  grid-template-columns: 280px minmax(380px, 1fr) minmax(340px, 40%);
-}
-
-#btnToggleExecution {
-  background: #334155;
-  border-color: #64748b;
-}
   </style>
 </head>
+
 <body>
   <header>
     <div class="brand">
@@ -1071,7 +1106,7 @@ main.execution-visible {
       <button id="btnReset">全消去</button>
       <button id="btnUndo" disabled>↶ 元に戻す</button>
       <button id="btnRedo" disabled>↷ やり直し</button>
-    
+
       <details class="settings-menu">
         <summary id="settingsButton">⚙️</summary>
         <div class="settings-dropdown">
@@ -1079,20 +1114,18 @@ main.execution-visible {
           <button id="btnLoad">読み込み</button>
           <button id="btnBasSave">BASで保存</button>
           <button id="btnBasLoad">BAS読み込み</button>
-          
           <hr>
           <button id="btnLanguage">🌐 日本語 / English</button>
         </div>
       </details>
-    
+
       <input type="file" id="basFileInput" accept=".bas" hidden>
       <input type="file" id="fileInput" accept=".json" hidden>
     </div>
-
   </header>
 
   <main class="execution-hidden">
-    <!-- Left Panel: Collapsible Command Palette -->
+    <!-- Left Panel -->
     <section class="panel">
       <div class="panel-head">
         <span>命令パレット</span>
@@ -1103,25 +1136,29 @@ main.execution-visible {
       </div>
     </section>
 
-    <!-- Center Panel: Workspace -->
+    <!-- Center Panel -->
     <section class="panel workspace-panel">
       <div class="panel-head">
         <div class="ws-tabs">
           <button class="ws-tab active" id="tabMain">📋 メインプログラム</button>
-          <button class="ws-tab" id="tabSub">🧩 サブルーチン定義</button><button class="ws-tab" id="btnBasicView">💻 BASICコード</button>
+          <button class="ws-tab" id="tabSub">🧩 サブルーチン定義</button>
+          <button class="ws-tab" id="btnBasicView">💻 BASICコード</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button class="small-action-btn" id="btnToggleAllSummary">▸ すべて簡易表示</button>
           <span id="blockCounter" style="font-size:12px;color:var(--text-muted);">0ブロック</span>
         </div>
       </div>
-      
-      <div class="panel-scroll ws-body" id="wsBody"></div>
-      <div id="basicCodeView" style="display:none;flex:1 1 auto;min-height:0;overflow:hidden;padding:12px;background:#0e1520;box-sizing:border-box;"><textarea id="basicCodeText" spellcheck="false" style="width:100%;height:100%;min-height:0;box-sizing:border-box;resize:none;white-space:pre;font:13px/1.6 ui-monospace,monospace;color:#dbeafe;background:#0e1520;border:0;outline:none;margin:0;"></textarea></div>
 
+      <div class="panel-scroll ws-body" id="wsBody"></div>
+      <div id="basicCodeView"
+        style="display:none;flex:1 1 auto;min-height:0;overflow:hidden;padding:12px;background:#0b111a;">
+        <textarea id="basicCodeText" spellcheck="false"
+          style="width:100%;height:100%;min-height:0;box-sizing:border-box;resize:none;white-space:pre;font:13.5px/1.6 ui-monospace,monospace;color:#dbeafe;background:#0b111a;border:0;outline:none;margin:0;"></textarea>
+      </div>
     </section>
 
-    <!-- Right Panel: Top UI Strip, Canvas, Bottom UI Strip, Fixed Log Box -->
+    <!-- Right Panel -->
     <section class="panel right-panel">
       <div class="panel-head">
         <span>実行結果</span>
@@ -1158,6 +1195,7 @@ main.execution-visible {
     <button type="button" data-menu-act="cut">切り取り</button>
     <button type="button" data-menu-act="paste">貼り付け</button>
   </div>
+
   <script>
     // =========================================================
     // 1. Palette Categories & Block Definitions
@@ -1426,7 +1464,7 @@ main.execution-visible {
     try {
       const savedLang = localStorage.getItem('blocky_basic_lang');
       if (savedLang === 'en' || savedLang === 'ja') currentLang = savedLang;
-    } catch (e) {}
+    } catch (e) { }
 
     const I18N_STATIC = {
       ja: {
@@ -1473,8 +1511,6 @@ main.execution-visible {
         emptyMain: '左のパレットから「ルール：起動時」や各ブロックを追加・ドロップしてください',
         emptySub: '左の「サブルーチン」から「SUB サブルーチン定義」を追加してください',
         dropHere: 'ここにブロックをドロップ',
-        btnUp: '↑',
-        btnDown: '↓',
         btnDel: '削除',
         btnAddCase: '＋ CASE追加',
         btnDelCase: '✕ 削除',
@@ -1531,8 +1567,6 @@ main.execution-visible {
         emptyMain: 'Add or drop "Rule: On Start" and other blocks from the left palette',
         emptySub: 'Add "SUB Definition" from "Subroutines" on the left',
         dropHere: 'Drop blocks here',
-        btnUp: '↑',
-        btnDown: '↓',
         btnDel: 'Delete',
         btnAddCase: '+ Add CASE',
         btnDelCase: '✕ Delete',
@@ -1719,8 +1753,6 @@ main.execution-visible {
       '左詰め自動': 'Auto Left',
       '右詰め自動': 'Auto Right',
       '座標': 'X Coord',
-      '左詰め': 'Align Left',
-      '右詰め': 'Align Right',
       'DOWN（押した時）': 'DOWN (Pressed)',
       'UP（離した時）': 'UP (Released)',
       'すべてのイベント': 'All Events',
@@ -1734,6 +1766,8 @@ main.execution-visible {
       'コントローラー (button0-; axis0-)': 'Gamepad (button0-; axis0-)',
       '(すべて)': '(All)'
     };
+
+    let basicViewMode = false;
 
     function t(key) {
       return (I18N_STATIC[currentLang] && I18N_STATIC[currentLang][key]) || I18N_STATIC.ja[key] || key;
@@ -1811,19 +1845,18 @@ main.execution-visible {
       langStyleEl.textContent = `.nested-dropzone:empty::after { content: "${t('dropHere')}"; }`;
     }
 
-
     // =========================================================
     // 2. Application State & Undo/Redo Stack
     // =========================================================
     let idCounter = 1;
     let openCatId = 'general';
-    let wsMode = 'main'; // 'main' | 'sub'
+    let wsMode = 'main';
     let setupCollapsed = false;
     let setupVars = [
       { id: 9001, name: 'n', value: '1' },
       { id: 9002, name: 'val', value: '45' },
       { id: 9003, name: 'msg', value: 'BASIC' },
-      { id: 9004, name: 'colorChoice', value: '赤' },
+      { id: 9004, name: 'colorChoice', value: '1' },
       { id: 9005, name: 'fillMode', value: '1' }
     ];
     let program = [];
@@ -1838,14 +1871,10 @@ main.execution-visible {
     let selectedSlot = null;
     let blockClipboard = null;
     let contextBlockId = null;
-    const blockContextMenuEl = document.getElementById('blockContextMenu');
     let runSessionId = 0;
-    let activeSessionId = 0;
 
-    // DOM Elements
     const paletteListEl = document.getElementById('paletteList');
     const wsBodyEl = document.getElementById('wsBody');
-
     const dragGhostEl = document.getElementById('dragGhost');
     const topUiStripEl = document.getElementById('topUiStrip');
     const bottomUiStripEl = document.getElementById('bottomUiStrip');
@@ -1862,6 +1891,7 @@ main.execution-visible {
     const btnToggleAllSummary = document.getElementById('btnToggleAllSummary');
     const tabMain = document.getElementById('tabMain');
     const tabSub = document.getElementById('tabSub');
+    const blockContextMenuEl = document.getElementById('blockContextMenu');
 
     function snapshotState() {
       return JSON.stringify({
@@ -2046,7 +2076,7 @@ main.execution-visible {
     }
 
     // =========================================================
-    // 4. Safe Math & Expression Evaluator (20 Functions + PI)
+    // 4. Safe Math & Expression Evaluator
     // =========================================================
     const MATH_LIBRARY = {
       abs: x => Math.abs(x),
@@ -2070,7 +2100,11 @@ main.execution-visible {
       HEX_R: h => (Math.floor(Number(h)) >> 16) & 255,
       HEX_G: h => (Math.floor(Number(h)) >> 8) & 255,
       HEX_B: h => Math.floor(Number(h)) & 255,
-      RGBHEX: (r,g,b) => ((Math.max(0,Math.min(255,Math.round(r))) << 16) | (Math.max(0,Math.min(255,Math.round(g))) << 8) | Math.max(0,Math.min(255,Math.round(b)))),
+      RGBHEX: (r, g, b) => (
+        (Math.max(0, Math.min(255, Math.round(r))) << 16) |
+        (Math.max(0, Math.min(255, Math.round(g))) << 8) |
+        Math.max(0, Math.min(255, Math.round(b)))
+      ),
       irand: (lo, hi) => {
         const minInt = Math.ceil(Number(lo) || 0);
         const maxInt = Math.floor(Number(hi) || 0);
@@ -2240,6 +2274,7 @@ main.execution-visible {
         case '<': return a < b;
         case '<=': return a <= b;
         case '=': return a == b;
+        case '<>':
         case '!=': return a != b;
         case '>': return a > b;
         case '>=': return a >= b;
@@ -2247,8 +2282,29 @@ main.execution-visible {
       }
     }
 
+    function evalColorValue(raw, vars) {
+      if (raw === undefined || raw === null) return null;
+      const s = String(raw).trim();
+      if (!s) return null;
+      const isCssColorName = /^[a-z]+$/i.test(s) && !Object.prototype.hasOwnProperty.call(vars, s) && !MATH_LIBRARY[s];
+      if (/^#[0-9a-f]{3,8}$/i.test(s) || /^rgba?\s*\(/i.test(s) || isCssColorName) {
+        return s;
+      }
+      const val = evalExpr(s, vars);
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        const n = Math.max(0, Math.min(0xffffff, Math.floor(val)));
+        return '#' + n.toString(16).padStart(6, '0');
+      }
+      if (typeof val === 'string' && val.trim() !== '') {
+        return val.trim();
+      }
+      return null;
+    }
+
     function resolveBlockColor(block, vars) {
-      if (block.colorMode === 'expr') return block.colorExpr || block.color || vars.__color || '#0f172a';
+      if (block.colorMode === 'expr') {
+        return evalColorValue(block.colorExpr, vars) || evalColorValue(block.color, vars) || vars.__color || '#0f172a';
+      }
       if (block.colorMode === 'rgb') {
         const rk = block.type === 'circle' ? 'cr' : 'r';
         const gk = block.type === 'circle' ? 'cg' : 'g';
@@ -2258,7 +2314,7 @@ main.execution-visible {
         const b = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[bk], vars)) || 0)));
         return `rgb(${r}, ${g}, ${b})`;
       }
-      return block.color || vars.__color || '#0f172a';
+      return evalColorValue(block.color, vars) || vars.__color || '#0f172a';
     }
 
     function getSlotList(root, slotRef) {
@@ -2271,28 +2327,12 @@ main.execution-visible {
       }
       return Array.isArray(parent[slotRef.slot]) ? parent[slotRef.slot] : null;
     }
+
     function canPlaceInSlot(type, slotRef, root) {
       return !!getSlotList(root, slotRef) && !ROOT_TYPES.has(type);
     }
-    function insertBlockAtSelectedSlot(block) {
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
 
+    function insertBlockAtSelectedSlot(block) {
       const root = wsMode === 'main' ? program : subroutines;
       const list = getSlotList(root, selectedSlot);
       if (!list || !canPlaceInSlot(block.type, selectedSlot, root)) return false;
@@ -2301,6 +2341,7 @@ main.execution-visible {
       list.push(block);
       return true;
     }
+
     function showBlockContextMenu(x, y, blockId) {
       contextBlockId = blockId;
       blockContextMenuEl.style.display = 'block';
@@ -2308,31 +2349,43 @@ main.execution-visible {
       blockContextMenuEl.style.top = Math.min(y, window.innerHeight - 145) + 'px';
       blockContextMenuEl.querySelector('[data-menu-act="paste"]').disabled = !blockClipboard;
     }
-    function hideBlockContextMenu() { blockContextMenuEl.style.display = 'none'; }
+
+    function hideBlockContextMenu() {
+      blockContextMenuEl.style.display = 'none';
+    }
+
     function cloneBlockForInsert(source) {
       const copy = JSON.parse(JSON.stringify(source));
       const reset = b => {
         b.id = idCounter++;
-        (b.cases || []).forEach(c => { c.id = idCounter++; (c.body || []).forEach(reset); });
+        (b.cases || []).forEach(c => {
+          c.id = idCounter++;
+          (c.body || []).forEach(reset);
+        });
         (b.body || []).forEach(reset);
         (b.elseBody || []).forEach(reset);
       };
       reset(copy);
       return copy;
     }
+
     function insertClipboardBlock() {
       if (!blockClipboard) return;
       const root = wsMode === 'main' ? program : subroutines;
       const item = cloneBlockForInsert(blockClipboard);
       let inserted = false;
       mutateWithUndo(() => {
-        if (selectedSlot && canPlaceInSlot(item.type, selectedSlot, root)) inserted = insertBlockAtSelectedSlot(item);
+        if (selectedSlot && canPlaceInSlot(item.type, selectedSlot, root)) {
+          inserted = insertBlockAtSelectedSlot(item);
+        }
         if (!inserted) {
           const refId = contextBlockId ?? selectedBlockId;
           const owner = refId != null ? findOwnerList(root, refId) : null;
-          if (owner) owner.splice(owner.findIndex(b => b.id === refId) + 1, 0, item);
-          else if (ROOT_TYPES.has(item.type)) root.push(item);
-          else {
+          if (owner) {
+            owner.splice(owner.findIndex(b => b.id === refId) + 1, 0, item);
+          } else if (ROOT_TYPES.has(item.type)) {
+            root.push(item);
+          } else {
             const parent = [...root].reverse().find(b => ROOT_TYPES.has(b.type));
             if (parent && Array.isArray(parent.body)) parent.body.push(item);
           }
@@ -2342,6 +2395,7 @@ main.execution-visible {
       selectedSlot = null;
       renderAll();
     }
+
     blockContextMenuEl.addEventListener('click', e => {
       const act = e.target.closest('[data-menu-act]')?.dataset.menuAct;
       if (!act) return;
@@ -2358,15 +2412,24 @@ main.execution-visible {
       if (act === 'paste') insertClipboardBlock();
       hideBlockContextMenu();
     });
-    document.addEventListener('click', e => { if (!blockContextMenuEl.contains(e.target)) hideBlockContextMenu(); });
+
+    document.addEventListener('click', e => {
+      if (!blockContextMenuEl.contains(e.target)) hideBlockContextMenu();
+    });
+
     document.addEventListener('keydown', e => {
+      const ae = document.activeElement;
+      const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+      if (isTyping) return;
+
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c' && selectedBlockId != null) {
         const root = wsMode === 'main' ? program : subroutines;
         const b = findBlock(root, selectedBlockId);
         if (b) blockClipboard = JSON.parse(JSON.stringify(b));
       }
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'v' && blockClipboard) {
-        e.preventDefault(); insertClipboardBlock();
+        e.preventDefault();
+        insertClipboardBlock();
       }
     });
 
@@ -2460,7 +2523,7 @@ main.execution-visible {
                 </div>
               `;
               btn.addEventListener('click', () => addBlockFromPaletteClick(item.type));
-              btn.addEventListener('dragstart', e => beginPaletteDrag(e, item.type, item.name));
+              btn.addEventListener('dragstart', e => beginPaletteDrag(e, item.type, pName));
               btn.addEventListener('dragend', finishDrag);
               body.appendChild(btn);
             }
@@ -2480,12 +2543,18 @@ main.execution-visible {
 
       let inserted = false;
       mutateWithUndo(() => {
-        if (selectedSlot && canPlaceInSlot(type, selectedSlot, targetRoot)) inserted = insertBlockAtSelectedSlot(blk);
+        if (selectedSlot && canPlaceInSlot(type, selectedSlot, targetRoot)) {
+          inserted = insertBlockAtSelectedSlot(blk);
+        }
         if (!inserted) {
-          if (ROOT_TYPES.has(type)) targetRoot.push(blk);
-          else {
+          if (ROOT_TYPES.has(type)) {
+            targetRoot.push(blk);
+          } else {
             let parent = [...targetRoot].reverse().find(b => ROOT_TYPES.has(b.type));
-            if (!parent) { parent = makeBlock(wsMode === 'main' ? 'rule_start' : 'sub'); targetRoot.push(parent); }
+            if (!parent) {
+              parent = makeBlock(wsMode === 'main' ? 'rule_start' : 'sub');
+              targetRoot.push(parent);
+            }
             parent.collapsed = false;
             parent.body.push(blk);
           }
@@ -2500,21 +2569,8 @@ main.execution-visible {
     // =========================================================
     // 6. Drag & Drop with Real-Time Insertion Navigation
     // =========================================================
-    let dragCtx = {
-      active: false,
-      from: null,
-      type: null,
-      id: null,
-      label: ''
-    };
-
-    let dropPlan = {
-      ok: false,
-      list: null,
-      index: 0,
-      expandTarget: null,
-      msg: ''
-    };
+    let dragCtx = { active: false, from: null, type: null, id: null, label: '' };
+    let dropPlan = { ok: false, list: null, index: 0, expandTarget: null, msg: '' };
 
     function beginPaletteDrag(e, type, label) {
       dragCtx = { active: true, from: 'palette', type, id: null, label };
@@ -2548,7 +2604,6 @@ main.execution-visible {
       dragCtx = { active: false, from: null, type: null, id: null, label: '' };
       dropPlan = { ok: false, list: null, index: 0, expandTarget: null, msg: '' };
       dragGhostEl.style.display = 'none';
-
       wsBodyEl.querySelectorAll('.dragging-source').forEach(el => el.classList.remove('dragging-source'));
       clearNavIndicators();
     }
@@ -2786,8 +2841,6 @@ main.execution-visible {
       renderAll();
     });
 
-
-
     // =========================================================
     // 7. Workspace Rendering, Summary Mode & Controls
     // =========================================================
@@ -2805,10 +2858,12 @@ main.execution-visible {
       return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : '#0f172a';
     }
 
-
     const varDropdownMenuEl = document.getElementById('varDropdownMenu');
     let activeVarTargetInput = null;
     let activeVarInsertMode = 'expr';
+    let wasTargetFocusedAtOpen = false;
+    let savedSelStart = null;
+    let savedSelEnd = null;
 
     function getAvailableVariables() {
       const vars = new Set();
@@ -2820,7 +2875,11 @@ main.execution-visible {
         if (!Array.isArray(list)) return;
         for (const b of list) {
           if (b.type === 'rule_event' && b.eventVariable) vars.add(String(b.eventVariable).trim());
-          if ((b.type === 'let' || b.type === 'input' || b.type === 'textbox' || b.type === 'radio' || b.type === 'checkbox' || b.type === 'slider' || b.type === 'for') && b.variable) {
+          if (
+            (b.type === 'let' || b.type === 'input' || b.type === 'textbox' ||
+              b.type === 'radio' || b.type === 'checkbox' || b.type === 'slider' || b.type === 'for') &&
+            b.variable
+          ) {
             vars.add(String(b.variable).trim());
           }
           if (b.type === 'point_get') {
@@ -2840,7 +2899,12 @@ main.execution-visible {
       return Array.from(vars).filter(Boolean);
     }
 
-    let wasTargetFocusedAtOpen = false;
+    function recordSelectionPos(el) {
+      if (el && typeof el.selectionStart === 'number') {
+        savedSelStart = el.selectionStart;
+        savedSelEnd = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.selectionStart;
+      }
+    }
 
     function openVarDropdown(btnEl, inputEl, mode = 'expr') {
       wasTargetFocusedAtOpen = (document.activeElement === inputEl);
@@ -2879,19 +2943,7 @@ main.execution-visible {
       activeVarTargetInput = null;
     }
 
-    varDropdownMenuEl.addEventListener('mousedown', e => {
-      e.preventDefault();
-    });
-
-    let savedSelStart = null;
-    let savedSelEnd = null;
-
-    function recordSelectionPos(el) {
-      if (el && typeof el.selectionStart === 'number') {
-        savedSelStart = el.selectionStart;
-        savedSelEnd = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.selectionStart;
-      }
-    }
+    varDropdownMenuEl.addEventListener('mousedown', e => e.preventDefault());
 
     document.addEventListener('selectionchange', () => {
       const ae = document.activeElement;
@@ -3063,8 +3115,8 @@ main.execution-visible {
     function blockSummary(b) {
       switch (b.type) {
         case 'rule_start': return `[${countBlocks(b.body)}件]`;
-        case 'rule_event': return `種別:${b.eventType} 対象:${b.targetName} 保存:${b.eventVariable||'なし'} [${countBlocks(b.body)}件]`;
-        case 'event_if': return `${b.eventType}:${b.targetName} ${b.eventPhase||'DOWN'} [${countBlocks(b.body)}件]`;
+        case 'rule_event': return `種別:${b.eventType} 対象:${b.targetName} 保存:${b.eventVariable || 'なし'} [${countBlocks(b.body)}件]`;
+        case 'event_if': return `${b.eventType}:${b.targetName} ${b.eventPhase || 'DOWN'} [${countBlocks(b.body)}件]`;
         case 'sub': return `${b.name} [${countBlocks(b.body)}件]`;
         case 'wait': return `${b.ms} ms`;
         case 'label': return `${b.name}`;
@@ -3132,6 +3184,19 @@ main.execution-visible {
       }[type] || 'blk-statement';
     }
 
+    function eventTargetOptionsForType(evType) {
+      if (evType === 'any') return [''];
+      if (evType === 'mouse') return ['left', 'right', 'middle', 'wheel_up', 'wheel_down'];
+      if (evType === 'key') {
+        return ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+          '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'SHIFT', 'CTRL', 'ALT', 'SPACE', 'ESC', 'ENTER', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'TAB', 'BACKSPACE'];
+      }
+      if (evType === 'gamepad') {
+        return [...Array(16)].map((_, i) => 'button' + i).concat([...Array(6)].map((_, i) => 'axis' + i));
+      }
+      return ['btnAction', 'txtEvent', 'radioEvent', 'chkEvent', 'sliderEvent'];
+    }
+
     function renderBlocksHtml(list) {
       if (!Array.isArray(list)) return '';
       return list.map(b => {
@@ -3143,12 +3208,24 @@ main.execution-visible {
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
           case 'event_if': {
-            const opts = b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent'];
-            fields = `<label>${esc(trFieldLabel('イベント種別'))}<select data-key="eventType">${['mouse','key','gamepad','button','textbox','radio','checkbox','slider','any'].map(v=>`<option value="${v}" ${b.eventType===v?'selected':''}>${v}</option>`).join('')}</select></label><label>${esc(trFieldLabel('入力タイミング'))}<select data-key="eventPhase"><option value="DOWN" ${(b.eventPhase||'DOWN')==='DOWN'?'selected':''}>${esc(trOptionText('DOWN（押した時）'))}</option><option value="UP" ${b.eventPhase==='UP'?'selected':''}>${esc(trOptionText('UP（離した時）'))}</option></select></label><label class="wide">${esc(trFieldLabel('イベント名'))}<select data-key="targetName">${opts.map(v=>`<option value="${esc(v)}" ${b.targetName===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+            const opts = eventTargetOptionsForType(b.eventType || 'mouse');
+            fields = `
+              <label>${esc(trFieldLabel('イベント種別'))}<select data-key="eventType">
+                ${['mouse', 'key', 'gamepad', 'button', 'textbox', 'radio', 'checkbox', 'slider', 'any'].map(v => `<option value="${v}" ${b.eventType === v ? 'selected' : ''}>${v}</option>`).join('')}
+              </select></label>
+              <label>${esc(trFieldLabel('入力タイミング'))}<select data-key="eventPhase">
+                <option value="DOWN" ${(b.eventPhase || 'DOWN') === 'DOWN' ? 'selected' : ''}>${esc(trOptionText('DOWN（押した時）'))}</option>
+                <option value="UP" ${b.eventPhase === 'UP' ? 'selected' : ''}>${esc(trOptionText('UP（離した時）'))}</option>
+              </select></label>
+              <label class="wide">${esc(trFieldLabel('イベント名'))}<select data-key="targetName">
+                ${opts.map(v => `<option value="${esc(v)}" ${b.targetName === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+              </select></label>
+            `;
             nested = `<div class="nested-label">${esc(t('matchedLabel'))}</div><div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
           }
-          case 'rule_event':
+          case 'rule_event': {
+            const opts = eventTargetOptionsForType(b.eventType || 'any');
             fields = `
               <label>${esc(trFieldLabel('イベント種別'))}<select data-key="eventType">
                 <option value="any" ${b.eventType === 'any' ? 'selected' : ''}>${esc(trOptionText('すべてのイベント'))}</option>
@@ -3161,11 +3238,14 @@ main.execution-visible {
                 <option value="key" ${b.eventType === 'key' ? 'selected' : ''}>${esc(trOptionText('キー入力 (A/SHIFT/CTRL/ALT/SPACE/ESC)'))}</option>
                 <option value="gamepad" ${b.eventType === 'gamepad' ? 'selected' : ''}>${esc(trOptionText('コントローラー (button0-; axis0-)'))}</option>
               </select></label>
-              <label>${esc(trFieldLabel('イベント名を変数に保存'))}<input type="text" data-key="eventVariable" value="${esc(b.eventVariable||'')}" placeholder="EV"><button type="button" class="var-picker-btn" data-var-mode="replace" title="${esc(t('varPickSelect'))}">𝑥▾</button></label>
-              <label class="wide">${esc(trFieldLabel('イベント対象'))}<select data-key="targetName">${(b.eventType==='any'?['']:b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):b.eventType==='button'||b.eventType==='textbox'||b.eventType==='radio'||b.eventType==='checkbox'||b.eventType==='slider'?['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent']:['']).map(v=>`<option value="${esc(v)}" ${String(b.targetName||'')===v?'selected':''}>${esc(v||trOptionText('(すべて)'))}</option>`).join('')}</select></label>
+              <label>${esc(trFieldLabel('イベント名を変数に保存'))}<input type="text" data-key="eventVariable" value="${esc(b.eventVariable || '')}" placeholder="EV"><button type="button" class="var-picker-btn" data-var-mode="replace" title="${esc(t('varPickSelect'))}">𝑥▾</button></label>
+              <label class="wide">${esc(trFieldLabel('イベント対象'))}<select data-key="targetName">
+                ${opts.map(v => `<option value="${esc(v)}" ${String(b.targetName || '') === v ? 'selected' : ''}>${esc(v || trOptionText('(すべて)'))}</option>`).join('')}
+              </select></label>
             `;
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
+          }
           case 'sub':
             fields = fld('name', 'サブルーチン名', b.name, 'wide');
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END SUB</div>`;
@@ -3178,100 +3258,104 @@ main.execution-visible {
             break;
           case 'print':
             fields = fld('text', '文字', b.text, 'wide') +
-                     fld('x', 'X', b.x, 'narrow', 'expr') +
-                     fld('y', 'Y', b.y, 'narrow', 'expr') +
-                     fld('size', 'サイズ', b.size, 'narrow', 'expr') +
-                     colorControls(b);
+              fld('x', 'X', b.x, 'narrow', 'expr') +
+              fld('y', 'Y', b.y, 'narrow', 'expr') +
+              fld('size', 'サイズ', b.size, 'narrow', 'expr') +
+              colorControls(b);
             break;
           case 'input':
             fields = fld('prompt', '案内', b.prompt, 'wide') +
-                     fld('variable', '変数', b.variable, '', 'replace');
+              fld('variable', '変数', b.variable, '', 'replace');
             break;
           case 'clear':
             break;
           case 'point_get':
-            fields = fld('x', 'X', b.x, 'narrow', 'expr') + fld('y', 'Y', b.y, 'narrow', 'expr') + fld('rVar', 'R格納変数', b.rVar, '', 'replace') + fld('gVar', 'G格納変数', b.gVar, '', 'replace') + fld('bVar', 'B格納変数', b.bVar, '', 'replace');
+            fields = fld('x', 'X', b.x, 'narrow', 'expr') +
+              fld('y', 'Y', b.y, 'narrow', 'expr') +
+              fld('rVar', 'R格納変数', b.rVar, '', 'replace') +
+              fld('gVar', 'G格納変数', b.gVar, '', 'replace') +
+              fld('bVar', 'B格納変数', b.bVar, '', 'replace');
             break;
           case 'point':
             fields = fld('x', 'X', b.x, 'narrow', 'expr') +
-                     fld('y', 'Y', b.y, 'narrow', 'expr') +
-                     fld('size', '半径', b.size, 'narrow', 'expr') +
-                     colorControls(b);
+              fld('y', 'Y', b.y, 'narrow', 'expr') +
+              fld('size', '半径', b.size, 'narrow', 'expr') +
+              colorControls(b);
             break;
           case 'rect':
             fields = fld('x', 'X', b.x, 'narrow', 'expr') +
-                     fld('y', 'Y', b.y, 'narrow', 'expr') +
-                     fld('w', '幅W', b.w, 'narrow', 'expr') +
-                     fld('h', '高H', b.h, 'narrow', 'expr') +
-                     fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
+              fld('y', 'Y', b.y, 'narrow', 'expr') +
+              fld('w', '幅W', b.w, 'narrow', 'expr') +
+              fld('h', '高H', b.h, 'narrow', 'expr') +
+              fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
                 b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'), 'narrow', 'expr') +
-                     colorControls(b);
+              colorControls(b);
             break;
           case 'circle':
             fields = fld('x', '中心X', b.x, 'narrow', 'expr') +
-                     fld('y', '中心Y', b.y, 'narrow', 'expr') +
-                     fld('r', '半径R', b.r, 'narrow', 'expr') +
-                     fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
+              fld('y', '中心Y', b.y, 'narrow', 'expr') +
+              fld('r', '半径R', b.r, 'narrow', 'expr') +
+              fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
                 b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'), 'narrow', 'expr') +
-                     colorControls(b);
+              colorControls(b);
             break;
           case 'line':
             fields = fld('x1', 'X1', b.x1, 'narrow', 'expr') +
-                     fld('y1', 'Y1', b.y1, 'narrow', 'expr') +
-                     fld('x2', 'X2', b.x2, 'narrow', 'expr') +
-                     fld('y2', 'Y2', b.y2, 'narrow', 'expr') +
-                     fld('width', '太さ', b.width, 'narrow', 'expr') +
-                     colorControls(b);
+              fld('y1', 'Y1', b.y1, 'narrow', 'expr') +
+              fld('x2', 'X2', b.x2, 'narrow', 'expr') +
+              fld('y2', 'Y2', b.y2, 'narrow', 'expr') +
+              fld('width', '太さ', b.width, 'narrow', 'expr') +
+              colorControls(b);
             break;
           case 'color':
             fields = colorControls(b);
             break;
           case 'button':
             fields = fld('label', '表示文字', b.label) +
-                     fld('eventName', 'イベント名', b.eventName) +
-                     uiPlacementFields(b);
+              fld('eventName', 'イベント名', b.eventName) +
+              uiPlacementFields(b);
             break;
           case 'textbox':
             fields = fld('variable', '変数', b.variable, '', 'replace') +
-                     fld('placeholder', '案内', b.placeholder) +
-                     fld('eventName', 'イベント名', b.eventName) +
-                     uiPlacementFields(b);
+              fld('placeholder', '案内', b.placeholder) +
+              fld('eventName', 'イベント名', b.eventName) +
+              uiPlacementFields(b);
             break;
           case 'radio':
             fields = fld('groupName', 'グループ名', b.groupName) +
-                     fld('options', '選択肢ラベル(,区切)', b.options, 'wide') +
-                     fld('optionValues', '内部数値(,区切)', b.optionValues || '1,2,3', 'wide') +
-                     fld('variable', '変数', b.variable, '', 'replace') +
-                     fld('eventName', 'イベント名', b.eventName) +
-                     uiPlacementFields(b);
+              fld('options', '選択肢ラベル(,区切)', b.options, 'wide') +
+              fld('optionValues', '内部数値(,区切)', b.optionValues || '1,2,3', 'wide') +
+              fld('variable', '変数', b.variable, '', 'replace') +
+              fld('eventName', 'イベント名', b.eventName) +
+              uiPlacementFields(b);
             break;
           case 'checkbox':
             fields = fld('label', 'ラベル', b.label) +
-                     fld('variable', '変数', b.variable, '', 'replace') +
-                     fld('checkedVal', 'ON値', b.checkedVal, 'narrow', 'expr') +
-                     fld('uncheckedVal', 'OFF値', b.uncheckedVal, 'narrow', 'expr') +
-                     `<label>${esc(trFieldLabel('初期'))}<select data-key="defaultChecked">
+              fld('variable', '変数', b.variable, '', 'replace') +
+              fld('checkedVal', 'ON値', b.checkedVal, 'narrow', 'expr') +
+              fld('uncheckedVal', 'OFF値', b.uncheckedVal, 'narrow', 'expr') +
+              `<label>${esc(trFieldLabel('初期'))}<select data-key="defaultChecked">
                         <option value="true" ${b.defaultChecked ? 'selected' : ''}>ON</option>
                         <option value="false" ${!b.defaultChecked ? 'selected' : ''}>OFF</option>
                       </select></label>` +
-                     fld('eventName', 'イベント名', b.eventName) +
-                     uiPlacementFields(b);
+              fld('eventName', 'イベント名', b.eventName) +
+              uiPlacementFields(b);
             break;
           case 'slider':
             fields = fld('variable', '変数', b.variable, '', 'replace') +
-                     fld('min', '最小', b.min, 'narrow', 'expr') +
-                     fld('max', '最大', b.max, 'narrow', 'expr') +
-                     fld('step', '刻み', b.step, 'narrow', 'expr') +
-                     fld('initialVal', '初期値', b.initialVal, 'narrow', 'expr') +
-                     fld('eventName', 'イベント名', b.eventName) +
-                     uiPlacementFields(b);
+              fld('min', '最小', b.min, 'narrow', 'expr') +
+              fld('max', '最大', b.max, 'narrow', 'expr') +
+              fld('step', '刻み', b.step, 'narrow', 'expr') +
+              fld('initialVal', '初期値', b.initialVal, 'narrow', 'expr') +
+              fld('eventName', 'イベント名', b.eventName) +
+              uiPlacementFields(b);
             break;
           case 'if':
             fields = fld('leftExpr', '左辺', b.leftExpr, '', 'expr') +
-                     `<label>比較<select data-key="op">
+              `<label>${esc(trFieldLabel('比較'))}<select data-key="op">
                         ${['<', '<=', '=', '!=', '>', '>='].map(op => `<option value="${op}" ${b.op === op ? 'selected' : ''}>${op}</option>`).join('')}
                       </select></label>` +
-                     fld('rightExpr', '右辺', b.rightExpr, '', 'expr');
+              fld('rightExpr', '右辺', b.rightExpr, '', 'expr');
             nested = `
               <div class="nested-label">THEN</div>
               <div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>
@@ -3282,9 +3366,9 @@ main.execution-visible {
             break;
           case 'for':
             fields = fld('variable', '変数', b.variable, 'narrow', 'replace') +
-                     fld('start', '開始', b.start, 'narrow', 'expr') +
-                     fld('end', '終了', b.end, 'narrow', 'expr') +
-                     fld('step', '増分', b.step, 'narrow', 'expr');
+              fld('start', '開始', b.start, 'narrow', 'expr') +
+              fld('end', '終了', b.end, 'narrow', 'expr') +
+              fld('step', '増分', b.step, 'narrow', 'expr');
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">NEXT ${esc(b.variable)}</div>`;
             break;
           case 'while':
@@ -3297,12 +3381,12 @@ main.execution-visible {
             break;
           case 'select': {
             fields = fld('expr', '対象式', b.expr, '', 'expr') +
-                     `<button type="button" class="small-action-btn" data-act="add-case">${esc(t('btnAddCase'))}</button>`;
+              `<button type="button" class="small-action-btn" data-act="add-case">${esc(t('btnAddCase'))}</button>`;
             const casesHtml = (b.cases || []).map((c, idx) => `
               <div class="case-card">
                 <div class="case-card-head">
                   <label>${esc(t('caseLabel'))} ${idx + 1} ${esc(t('caseValLabel'))}
-                    <input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="変数リストから挿入">𝑥▾</button>
+                    <input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="${esc(t('varPickInsert'))}">𝑥▾</button>
                   </label>
                   <button type="button" class="small-action-btn" data-act="del-case" data-case-id="${c.id}">${esc(t('btnDelCase'))}</button>
                 </div>
@@ -3319,7 +3403,7 @@ main.execution-visible {
           }
           case 'let':
             fields = fld('variable', '変数', b.variable, '', 'replace') +
-                     fld('value', '値/式', b.value, 'wide', 'expr');
+              fld('value', '値/式', b.value, 'wide', 'expr');
             break;
           case 'gosub':
             fields = fld('target', 'SUB名', b.target, 'wide');
@@ -3405,138 +3489,372 @@ main.execution-visible {
     function formatColorExpr(b, fallback = '#222222') {
       if (b.colorMode === 'expr') return b.colorExpr || fallback;
       if (b.colorMode === 'rgb') {
-        const rk = b.type === 'circle' ? 'cr' : 'r', gk = b.type === 'circle' ? 'cg' : 'g', bk = b.type === 'circle' ? 'cb' : 'b';
+        const rk = b.type === 'circle' ? 'cr' : 'r';
+        const gk = b.type === 'circle' ? 'cg' : 'g';
+        const bk = b.type === 'circle' ? 'cb' : 'b';
         return `RGB(${b[rk] ?? 0}, ${b[gk] ?? 0}, ${b[bk] ?? 0})`;
       }
       return b.color || fallback;
     }
+
     function blocksToBasicLines(list, indent = 0, out = []) {
       const pad = '  '.repeat(indent);
       for (const b of (list || [])) {
         switch (b.type) {
           case 'init_vars': out.push(`${pad}REM === 初期設定（変数定義） ===`); break;
-          case 'rule_start': out.push(`${pad}REM --- [起動時ルール: ${b.name || 'START'}] ---`); blocksToBasicLines(b.body || [],indent+1,out); out.push(`${pad}REM --- END START ---`); break;
-          case 'event_if': out.push(`${pad}EVENTIF ${b.eventType||'mouse'} ${JSON.stringify(b.targetName||'')} ${b.eventPhase||'DOWN'} THEN`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}ENDEVENTIF`); break;
-          case 'rule_event': out.push(`${pad}REM --- [イベントルール: ${b.eventType || 'CLICK'} "${b.targetName || ''}"] ---`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}REM --- END EVENT ---`); break;
-          case 'print': out.push(`${pad}PRINT "${String(b.text??'').replace(/"/g,'""')}", ${b.x??0}, ${b.y??0}, ${b.size??24}, ${formatColorExpr(b)}`); break;
-          case 'input': out.push(`${pad}INPUT "${String(b.prompt??'').replace(/"/g,'""')}", ${b.variable||'A$'}`); break;
-          case 'clear': out.push(`${pad}CLS`); break;
-          case 'point': out.push(`${pad}PSET (${b.x??0}, ${b.y??0}), ${b.size??4}, ${formatColorExpr(b)}`); break;
-          case 'point_get': out.push(`${pad}POINT (${b.x??0}, ${b.y??0}) -> ${b.rVar||'R'}, ${b.gVar||'G'}, ${b.bVar||'B'}`); break;
-          case 'rect': out.push(`${pad}LINE (${b.x ?? 0}, ${b.y ?? 0})-(${b.rawX2 !== undefined ? b.rawX2 : `${b.x ?? 0}+${b.w ?? 0}`}, ${b.rawY2 !== undefined ? b.rawY2 : `${b.y ?? 0}+${b.h ?? 0}`}), ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`); break;
-          case 'circle': out.push(`${pad}CIRCLE (${b.x ?? 0}, ${b.y ?? 0}), ${b.r ?? 20}, ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`); break;
-          case 'line': out.push(`${pad}LINE (${b.x1??0}, ${b.y1??0})-(${b.x2??0}, ${b.y2??0}), ${formatColorExpr(b)}, ${b.width??1}`); break;
-          case 'color': out.push(`${pad}COLOR ${formatColorExpr(b)}`); break;
-          case 'let': out.push(`${pad}LET ${b.variable||'X'} = ${b.value??0}`); break;
-          case 'wait': out.push(`${pad}WAIT ${b.ms??500}`); break;
-          case 'label': out.push(`${pad}${b.name||'LABEL1'}:`); break;
-          case 'goto': out.push(`${pad}GOTO ${b.target||'LABEL1'}`); break;
-          case 'sub': out.push(`${pad}SUB ${b.name||'SUB1'}`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}END SUB`); break;
-          case 'gosub': out.push(`${pad}GOSUB ${b.target||'SUB1'}`); break;
-          case 'return': out.push(`${pad}RETURN`); break;
-          case 'if': out.push(`${pad}IF ${b.leftExpr||'I'} ${b.op||'='} ${b.rightExpr??0} THEN`); blocksToBasicLines(b.body||[],indent+1,out); if(b.elseBody?.length){out.push(`${pad}ELSE`);blocksToBasicLines(b.elseBody,indent+1,out);}out.push(`${pad}END IF`);break;
-          case 'for': out.push(`${pad}FOR ${b.variable||'I'} = ${b.start??0} TO ${b.end??5} STEP ${b.step??1}`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}NEXT ${b.variable||'I'}`);break;
-          case 'while': out.push(`${pad}WHILE ${b.cond??1}`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}WEND`);break;
-          case 'loop_count': out.push(`${pad}LOOP (${b.count??5})`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}END LOOP`);break;
-          case 'select': out.push(`${pad}SELECT CASE ${b.expr||'X'}`);for(const c of b.cases||[]){out.push(`${pad}  CASE ${c.value??0}`);blocksToBasicLines(c.body||[],indent+2,out);}if(b.elseBody?.length){out.push(`${pad}  CASE ELSE`);blocksToBasicLines(b.elseBody,indent+2,out);}out.push(`${pad}END SELECT`);break;
-          case 'button': out.push(`${pad}UI BUTTON "${b.eventName||'btn1'}", "${b.label||'ボタン'}", ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
-          case 'textbox': out.push(`${pad}UI TEXTBOX "${b.eventName||'txt1'}", ${b.variable||'IN$'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
-          case 'radio': out.push(`${pad}UI RADIO "${b.eventName||'rad1'}", "${b.groupName||'grp1'}", "${b.options||''}", "${b.optionValues||'1,2,3'}", ${b.variable||'SEL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
-          case 'checkbox': out.push(`${pad}UI CHECKBOX "${b.eventName||'chk1'}", "${b.label||'チェック'}", ${b.variable||'CHK'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
-          case 'slider': out.push(`${pad}UI SLIDER "${b.eventName||'sld1'}", ${b.min??0}, ${b.max??100}, ${b.step??1}, ${b.variable||'VAL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??140}`);break;
-          default: out.push(`${pad}REM ${String(b.type||'').toUpperCase()}`);
+          case 'rule_start':
+            out.push(`${pad}REM --- [起動時ルール: ${b.name || 'START'}] ---`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            out.push(`${pad}REM --- END START ---`);
+            break;
+          case 'event_if':
+            out.push(`${pad}EVENTIF ${b.eventType || 'mouse'} ${JSON.stringify(b.targetName || '')} ${b.eventPhase || 'DOWN'} THEN`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            out.push(`${pad}ENDEVENTIF`);
+            break;
+          case 'rule_event':
+            out.push(`${pad}REM --- [イベントルール: ${b.eventType || 'CLICK'} "${b.targetName || ''}"] ---`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            out.push(`${pad}REM --- END EVENT ---`);
+            break;
+          case 'print':
+            out.push(`${pad}PRINT "${String(b.text ?? '').replace(/"/g, '""')}", ${b.x ?? 0}, ${b.y ?? 0}, ${b.size ?? 24}, ${formatColorExpr(b)}`);
+            break;
+          case 'input':
+            out.push(`${pad}INPUT "${String(b.prompt ?? '').replace(/"/g, '""')}", ${b.variable || 'A$'}`);
+            break;
+          case 'clear':
+            out.push(`${pad}CLS`);
+            break;
+          case 'point':
+            out.push(`${pad}PSET (${b.x ?? 0}, ${b.y ?? 0}), ${b.size ?? 4}, ${formatColorExpr(b)}`);
+            break;
+          case 'point_get':
+            out.push(`${pad}POINT (${b.x ?? 0}, ${b.y ?? 0}) -> ${b.rVar || 'R'}, ${b.gVar || 'G'}, ${b.bVar || 'B'}`);
+            break;
+          case 'rect':
+            out.push(`${pad}LINE (${b.x ?? 0}, ${b.y ?? 0})-(${b.rawX2 !== undefined ? b.rawX2 : `${b.x ?? 0}+${b.w ?? 0}`}, ${b.rawY2 !== undefined ? b.rawY2 : `${b.y ?? 0}+${b.h ?? 0}`}), ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`);
+            break;
+          case 'circle':
+            out.push(`${pad}CIRCLE (${b.x ?? 0}, ${b.y ?? 0}), ${b.r ?? 20}, ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`);
+            break;
+          case 'line':
+            out.push(`${pad}LINE (${b.x1 ?? 0}, ${b.y1 ?? 0})-(${b.x2 ?? 0}, ${b.y2 ?? 0}), ${formatColorExpr(b)}, ${b.width ?? 1}`);
+            break;
+          case 'color':
+            out.push(`${pad}COLOR ${formatColorExpr(b)}`);
+            break;
+          case 'let':
+            out.push(`${pad}LET ${b.variable || 'X'} = ${b.value ?? 0}`);
+            break;
+          case 'wait':
+            out.push(`${pad}WAIT ${b.ms ?? 500}`);
+            break;
+          case 'label':
+            out.push(`${pad}${b.name || 'LABEL1'}:`);
+            break;
+          case 'goto':
+            out.push(`${pad}GOTO ${b.target || 'LABEL1'}`);
+            break;
+          case 'sub':
+            out.push(`${pad}SUB ${b.name || 'SUB1'}`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            out.push(`${pad}END SUB`);
+            break;
+          case 'gosub':
+            out.push(`${pad}GOSUB ${b.target || 'SUB1'}`);
+            break;
+          case 'return':
+            out.push(`${pad}RETURN`);
+            break;
+          case 'if':
+            out.push(`${pad}IF ${b.leftExpr || 'I'} ${b.op || '='} ${b.rightExpr ?? 0} THEN`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            if (b.elseBody?.length) {
+              out.push(`${pad}ELSE`);
+              blocksToBasicLines(b.elseBody, indent + 1, out);
+            }
+            out.push(`${pad}END IF`);
+            break;
+          case 'for':
+            out.push(`${pad}FOR ${b.variable || 'I'} = ${b.start ?? 0} TO ${b.end ?? 5} STEP ${b.step ?? 1}`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            out.push(`${pad}NEXT ${b.variable || 'I'}`);
+            break;
+          case 'while':
+            out.push(`${pad}WHILE ${b.cond ?? 1}`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            out.push(`${pad}WEND`);
+            break;
+          case 'loop_count':
+            out.push(`${pad}LOOP (${b.count ?? 5})`);
+            blocksToBasicLines(b.body || [], indent + 1, out);
+            out.push(`${pad}END LOOP`);
+            break;
+          case 'select':
+            out.push(`${pad}SELECT CASE ${b.expr || 'X'}`);
+            for (const c of b.cases || []) {
+              out.push(`${pad}  CASE ${c.value ?? 0}`);
+              blocksToBasicLines(c.body || [], indent + 2, out);
+            }
+            if (b.elseBody?.length) {
+              out.push(`${pad}  CASE ELSE`);
+              blocksToBasicLines(b.elseBody, indent + 2, out);
+            }
+            out.push(`${pad}END SELECT`);
+            break;
+          case 'button':
+            out.push(`${pad}UI BUTTON "${b.eventName || 'btn1'}", "${b.label || 'ボタン'}", ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            break;
+          case 'textbox':
+            out.push(`${pad}UI TEXTBOX "${b.eventName || 'txt1'}", ${b.variable || 'IN$'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            break;
+          case 'radio':
+            out.push(`${pad}UI RADIO "${b.eventName || 'rad1'}", "${b.groupName || 'grp1'}", "${b.options || ''}", "${b.optionValues || '1,2,3'}", ${b.variable || 'SEL'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            break;
+          case 'checkbox':
+            out.push(`${pad}UI CHECKBOX "${b.eventName || 'chk1'}", "${b.label || 'チェック'}", ${b.variable || 'CHK'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            break;
+          case 'slider':
+            out.push(`${pad}UI SLIDER "${b.eventName || 'sld1'}", ${b.min ?? 0}, ${b.max ?? 100}, ${b.step ?? 1}, ${b.variable || 'VAL'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 140}`);
+            break;
+          default:
+            out.push(`${pad}REM ${String(b.type || '').toUpperCase()}`);
         }
-      } return out;
-    }
-    function buildBasicCode() {
-      const out=['REM === BLOCKY BASIC (STRUCTURED) ===','INITIALIZE'];
-      for(const v of setupVars||[]) if(v.name) out.push(`  LET ${v.name} = ${v.value??0}`);
-      out.push('ENDINITIALIZE','');
-      for(const b of (program||[])) {
-        if(b.type==='rule_start'){out.push(`ONSTART ${b.name||'START'}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDONSTART','');}
-        else if(b.type==='rule_event'){out.push(`RULE ${b.eventType||'CLICK'} ${JSON.stringify(b.targetName||'')}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDRULE','');}
-        else if(b.type==='init_vars'){ }
-        else blocksToBasicLines([b],0,out);
       }
-      for(const b of (subroutines||[])) { if(b.type==='sub'){out.push(`SUB ${b.name||'SUB1'}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDSUB','');} else blocksToBasicLines([b],0,out); }
+      return out;
+    }
+
+    function buildBasicCode() {
+      const out = ['REM === BLOCKY BASIC (STRUCTURED) ===', 'INITIALIZE'];
+      for (const v of setupVars || []) if (v.name) out.push(`  LET ${v.name} = ${v.value ?? 0}`);
+      out.push('ENDINITIALIZE', '');
+      for (const b of (program || [])) {
+        if (b.type === 'rule_start') {
+          out.push(`ONSTART ${b.name || 'START'}`);
+          blocksToBasicLines(b.body || [], 1, out);
+          out.push('ENDONSTART', '');
+        } else if (b.type === 'rule_event') {
+          out.push(`RULE ${b.eventType || 'CLICK'} ${JSON.stringify(b.targetName || '')}`);
+          blocksToBasicLines(b.body || [], 1, out);
+          out.push('ENDRULE', '');
+        } else if (b.type !== 'init_vars') {
+          blocksToBasicLines([b], 0, out);
+        }
+      }
+      for (const b of (subroutines || [])) {
+        if (b.type === 'sub') {
+          out.push(`SUB ${b.name || 'SUB1'}`);
+          blocksToBasicLines(b.body || [], 1, out);
+          out.push('ENDSUB', '');
+        } else {
+          blocksToBasicLines([b], 0, out);
+        }
+      }
       return out.join('\n');
     }
-    let basicViewMode = false;
+
     function toggleBasicView() {
       basicViewMode = !basicViewMode;
       wsBodyEl.style.display = basicViewMode ? 'none' : '';
-      const codeView=document.getElementById('basicCodeView'); codeView.style.display=basicViewMode?'flex':'none';
-      const headTools=document.getElementById('btnToggleAllSummary').parentElement; headTools.style.display=basicViewMode?'none':'flex';
-      document.getElementById('btnBasicView').textContent=basicViewMode?t('btnBasicViewBlock'):t('btnBasicViewCode');
-      if(basicViewMode) document.getElementById('basicCodeText').value=buildBasicCode();
+      const codeView = document.getElementById('basicCodeView');
+      codeView.style.display = basicViewMode ? 'flex' : 'none';
+      const headTools = document.getElementById('btnToggleAllSummary').parentElement;
+      headTools.style.display = basicViewMode ? 'none' : 'flex';
+      document.getElementById('btnBasicView').textContent = basicViewMode ? t('btnBasicViewBlock') : t('btnBasicViewCode');
+      if (basicViewMode) {
+        document.getElementById('basicCodeText').value = buildBasicCode();
+      }
     }
-    document.getElementById('btnBasicView').addEventListener('click',toggleBasicView);
-    document.getElementById('basicCodeText').addEventListener('input',()=>{try{const parsed=parseBasicToBlocks(document.getElementById('basicCodeText').value);if(parsed?.__structured){program=parsed.program;subroutines=parsed.subroutines;}else{program=parsed||[];subroutines=[];}reindexTreeIds(program);reindexTreeIds(subroutines);wsMode='main';renderAll();}catch(err){writeLog('コード解析エラー: '+err.message);}});
+
+    document.getElementById('btnBasicView').addEventListener('click', toggleBasicView);
+
+    let basicParseTimer = null;
+    document.getElementById('basicCodeText').addEventListener('input', () => {
+      clearTimeout(basicParseTimer);
+      basicParseTimer = setTimeout(() => {
+        try {
+          const prevSnap = snapshotState();
+          const parsed = parseBasicToBlocks(document.getElementById('basicCodeText').value);
+          if (parsed?.__structured) {
+            program = parsed.program;
+            subroutines = parsed.subroutines;
+          } else {
+            program = parsed || [];
+            subroutines = [];
+          }
+          reindexTreeIds(program);
+          reindexTreeIds(subroutines);
+          wsMode = 'main';
+          const nextSnap = snapshotState();
+          if (prevSnap !== nextSnap) recordUndo(prevSnap);
+          renderAll();
+        } catch (err) {
+          writeLog('コード解析エラー: ' + err.message);
+        }
+      }, 180);
+    });
 
     function parseBasicArgs(text) {
-      const args=[]; let cur='', quoted=false, depth=0;
-      for(let i=0;i<text.length;i++){const ch=text[i];
-        if(ch==='\\'&&quoted&&i+1<text.length){cur+=text[++i];continue;}
-        if(ch==='\"'){quoted=!quoted;cur+=ch;continue;}
-        if(!quoted&&ch==='('){depth++;cur+=ch;continue;}
-        if(!quoted&&ch===')'){depth=Math.max(0,depth-1);cur+=ch;continue;}
-        if(ch===','&&!quoted&&depth===0){args.push(parseBasicArg(cur.trim()));cur='';continue;}cur+=ch;
+      const args = [];
+      let cur = '', quoted = false, depth = 0;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '\\' && quoted && i + 1 < text.length) {
+          cur += text[++i];
+          continue;
+        }
+        if (ch === '"') {
+          quoted = !quoted;
+          cur += ch;
+          continue;
+        }
+        if (!quoted && ch === '(') {
+          depth++;
+          cur += ch;
+          continue;
+        }
+        if (!quoted && ch === ')') {
+          depth = Math.max(0, depth - 1);
+          cur += ch;
+          continue;
+        }
+        if (ch === ',' && !quoted && depth === 0) {
+          args.push(parseBasicArg(cur.trim()));
+          cur = '';
+          continue;
+        }
+        cur += ch;
       }
-      if(cur.trim()||text.endsWith(','))args.push(parseBasicArg(cur.trim())); return args;
+      if (cur.trim() || text.endsWith(',')) args.push(parseBasicArg(cur.trim()));
+      return args;
     }
-    function parseBasicArg(v){if(/^\".*\"$/s.test(v)){try{return JSON.parse(v);}catch(e){return v.slice(1,-1).replace(/\"\"/g,'\"');}}return v;}
+
+    function parseBasicArg(v) {
+      if (/^".*"$/s.test(v)) {
+        try { return JSON.parse(v); } catch (e) { return v.slice(1, -1).replace(/""/g, '"'); }
+      }
+      return v;
+    }
 
     function parseBasicLegacy(source) {
-      const metaLine=source.split(/\r?\n/).map(x=>x.trim()).find(x=>/^REM BLOCKY_STATE_JSON:/i.test(x));
-      if(metaLine){try{const state=JSON.parse(decodeURIComponent(escape(atob(metaLine.slice(metaLine.indexOf(':')+1)))));if(state&&Array.isArray(state.program)&&Array.isArray(state.subroutines)){return {__blockyState:true,state};}}catch(e){}}
-      const lines=source.split(/\r?\n/).map(x=>x.trim()).filter(x=>x && !/^REM\b/i.test(x));
-      const root=[], stack=[{list:root, block:null, elseMode:false}];
-      const add=b=>{b.id=idCounter++;let cur=stack[stack.length-1];cur.list.push(b);};
-      for(let line of lines){
-        if(/^END SELECT$/i.test(line)){ while(stack.length>1 && stack[stack.length-1].block?.type!=='select') stack.pop(); if(stack.length>1)stack.pop(); continue;}
-        if(/^END SUB$/i.test(line)||/^ENDEVENTIF$/i.test(line)||/^END IF$/i.test(line)||/^NEXT\b/i.test(line)||/^WEND$/i.test(line)||/^END LOOP$/i.test(line)||/^END EVENT$/i.test(line)||/^END START$/i.test(line)){if(stack.length>1)stack.pop();continue;}
-        if(/^ELSE$/i.test(line)){let c=stack[stack.length-1]; if(c.block){c.block.elseBody=[];c.list=c.block.elseBody;}continue;}
-        if(/^CASE ELSE$/i.test(line)){let si=-1;for(let j=stack.length-1;j>=0;j--)if(stack[j].block?.type==='select'){si=j;break;}if(si>=0){stack.length=si+1;const sel=stack[si].block;sel.elseBody=[];stack.push({list:sel.elseBody,block:{type:'case_else',parent:sel}});}continue;}
-        let b=null, m;
-        if((m=line.match(/^SUB\s+(\S+)/i)))b={type:'sub',name:m[1],body:[]};
-        else if((m=line.match(/^EVENTIF\s+(\S+)\s+("(?:[^"]|"")*"|\S*)(?:\s+(UP|DOWN))?\s+THEN$/i))){let target=m[2];try{target=JSON.parse(target);}catch(e){target=target.replace(/^['"]|['"]$/g,'');}b={type:'event_if',eventType:m[1],targetName:target,eventPhase:(m[3]||'DOWN').toUpperCase(),body:[]};}
-        else if((m=line.match(/^IF\s+(.+?)\s*(<=|>=|<>|=|<|>)\s*(.+?)\s+THEN$/i)))b={type:'if',leftExpr:m[1],op:m[2],rightExpr:m[3],body:[],elseBody:[]};
-        else if((m=line.match(/^FOR\s+(\w+)\s*=\s*(.*?)\s+TO\s+(.*?)\s+STEP\s+(.*)$/i)))b={type:'for',variable:m[1],start:m[2],end:m[3],step:m[4],body:[]};
-        else if((m=line.match(/^WHILE\s+(.+)$/i)))b={type:'while',cond:m[1],body:[]};
-        else if((m=line.match(/^LOOP\s*\((.*?)\)$/i)))b={type:'loop_count',count:m[1],body:[]};
-        else if((m=line.match(/^SELECT CASE\s+(.+)$/i)))b={type:'select',expr:m[1],cases:[],elseBody:[]};
-        else if((m=line.match(/^CASE\s+(.+)$/i))){let si=-1;for(let j=stack.length-1;j>=0;j--)if(stack[j].block?.type==='select'){si=j;break;}if(si>=0){stack.length=si+1;let sel=stack[si].block;let ca={id:idCounter++,type:'case',value:m[1],body:[]};sel.cases.push(ca);stack.push({list:ca.body,block:ca});}continue;}
-        else if((m=line.match(/^LET\s+(\w+)\s*=\s*(.+)$/i)))b={type:'let',variable:m[1],value:m[2]};
-        else if((m=line.match(/^INPUT\s+"(.*?)",\s*(\w+)$/i)))b={type:'input',prompt:m[1],variable:m[2]};
-        else if(/^CLS$/i.test(line))b={type:'clear'};
-        else if((m=line.match(/^WAIT\s+(.*)$/i)))b={type:'wait',ms:m[1]};
-        else if((m=line.match(/^GOTO\s+(\S+)$/i)))b={type:'goto',target:m[1]};
-        else if((m=line.match(/^GOSUB\s+(\S+)$/i)))b={type:'gosub',target:m[1]};
-        else if(/^RETURN$/i.test(line))b={type:'return'};
-        else if((m=line.match(/^([\w]+):$/)))b={type:'label',name:m[1]};
-        else if((m=line.match(/^COLOR\s+(.+)$/i)))b={type:'color',color:m[1]};
-        else if((m=line.match(/^PRINT\s+"(.*?)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(.+)$/i)))b={type:'print',text:m[1],x:m[2],y:m[3],size:m[4],color:m[5]};
+      const metaLine = source.split(/\r?\n/).map(x => x.trim()).find(x => /^REM BLOCKY_STATE_JSON:/i.test(x));
+      if (metaLine) {
+        try {
+          const state = JSON.parse(decodeURIComponent(escape(atob(metaLine.slice(metaLine.indexOf(':') + 1)))));
+          if (state && Array.isArray(state.program) && Array.isArray(state.subroutines)) {
+            return { __blockyState: true, state };
+          }
+        } catch (e) { }
+      }
+      const lines = source.split(/\r?\n/).map(x => x.trim()).filter(x => x && !/^REM\b/i.test(x));
+      const root = [], stack = [{ list: root, block: null }];
+      const add = b => {
+        b.id = idCounter++;
+        stack[stack.length - 1].list.push(b);
+      };
+      for (const line of lines) {
+        if (/^END SELECT$/i.test(line)) {
+          while (stack.length > 1 && stack[stack.length - 1].block?.type !== 'select') stack.pop();
+          if (stack.length > 1) stack.pop();
+          continue;
+        }
+        if (/^END SUB$/i.test(line) || /^ENDEVENTIF$/i.test(line) || /^END IF$/i.test(line) ||
+          /^NEXT\b/i.test(line) || /^WEND$/i.test(line) || /^END LOOP$/i.test(line) ||
+          /^END EVENT$/i.test(line) || /^END START$/i.test(line)) {
+          if (stack.length > 1) stack.pop();
+          continue;
+        }
+        if (/^ELSE$/i.test(line)) {
+          const c = stack[stack.length - 1];
+          if (c.block) {
+            c.block.elseBody = [];
+            c.list = c.block.elseBody;
+          }
+          continue;
+        }
+        if (/^CASE ELSE$/i.test(line)) {
+          let si = -1;
+          for (let j = stack.length - 1; j >= 0; j--) {
+            if (stack[j].block?.type === 'select') { si = j; break; }
+          }
+          if (si >= 0) {
+            stack.length = si + 1;
+            const sel = stack[si].block;
+            sel.elseBody = [];
+            stack.push({ list: sel.elseBody, block: { type: 'case_else', parent: sel } });
+          }
+          continue;
+        }
+        let b = null, m;
+        if ((m = line.match(/^SUB\s+(\S+)/i))) b = { type: 'sub', name: m[1], body: [] };
+        else if ((m = line.match(/^EVENTIF\s+(\S+)\s+("(?:[^"]|"")*"|\S*)(?:\s+(UP|DOWN))?\s+THEN$/i))) {
+          let target = m[2];
+          try { target = JSON.parse(target); } catch (e) { target = target.replace(/^['"]|['"]$/g, ''); }
+          b = { type: 'event_if', eventType: m[1], targetName: target, eventPhase: (m[3] || 'DOWN').toUpperCase(), body: [] };
+        }
+        else if ((m = line.match(/^IF\s+(.+?)\s*(<=|>=|<>|!=|=|<|>)\s*(.+?)\s+THEN$/i))) b = { type: 'if', leftExpr: m[1], op: m[2], rightExpr: m[3], body: [], elseBody: [] };
+        else if ((m = line.match(/^FOR\s+(\w+)\s*=\s*(.*?)\s+TO\s+(.*?)\s+STEP\s+(.*)$/i))) b = { type: 'for', variable: m[1], start: m[2], end: m[3], step: m[4], body: [] };
+        else if ((m = line.match(/^WHILE\s+(.+)$/i))) b = { type: 'while', cond: m[1], body: [] };
+        else if ((m = line.match(/^LOOP\s*\((.*?)\)$/i))) b = { type: 'loop_count', count: m[1], body: [] };
+        else if ((m = line.match(/^SELECT CASE\s+(.+)$/i))) b = { type: 'select', expr: m[1], cases: [], elseBody: [] };
+        else if ((m = line.match(/^CASE\s+(.+)$/i))) {
+          let si = -1;
+          for (let j = stack.length - 1; j >= 0; j--) {
+            if (stack[j].block?.type === 'select') { si = j; break; }
+          }
+          if (si >= 0) {
+            stack.length = si + 1;
+            const sel = stack[si].block;
+            const ca = { id: idCounter++, type: 'case', value: m[1], body: [] };
+            sel.cases.push(ca);
+            stack.push({ list: ca.body, block: ca });
+          }
+          continue;
+        }
+        else if ((m = line.match(/^LET\s+(\w+)\s*=\s*(.+)$/i))) b = { type: 'let', variable: m[1], value: m[2] };
+        else if ((m = line.match(/^INPUT\s+"(.*?)",\s*(\w+)$/i))) b = { type: 'input', prompt: m[1], variable: m[2] };
+        else if (/^CLS$/i.test(line)) b = { type: 'clear' };
+        else if ((m = line.match(/^WAIT\s+(.*)$/i))) b = { type: 'wait', ms: m[1] };
+        else if ((m = line.match(/^GOTO\s+(\S+)$/i))) b = { type: 'goto', target: m[1] };
+        else if ((m = line.match(/^GOSUB\s+(\S+)$/i))) b = { type: 'gosub', target: m[1] };
+        else if (/^RETURN$/i.test(line)) b = { type: 'return' };
+        else if ((m = line.match(/^([\w]+):$/))) b = { type: 'label', name: m[1] };
+        else if ((m = line.match(/^COLOR\s+(.+)$/i))) b = { type: 'color', color: m[1] };
+        else if ((m = line.match(/^PRINT\s+"(.*?)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(.+)$/i))) b = { type: 'print', text: m[1], x: m[2], y: m[3], size: m[4], color: m[5] };
         else if ((m = line.match(/^LINE\s*\((.*?)\)-\((.*?)\),\s*(.+)$/i))) {
           const xy1 = parseBasicArgs(m[1]), xy2 = parseBasicArgs(m[2]), tail = parseBasicArgs(m[3]);
           if (xy1.length >= 2 && xy2.length >= 2 && tail.length >= 1) {
             const x1 = xy1[0], y1 = xy1[1], x2 = xy2[0], y2 = xy2[1];
             const style = String(tail[1] ?? '0').trim();
-            const fill = /^(BF|F)$/i.test(style) ? '1' :
-              /^B$/i.test(style) ? '0' : style;
+            const fill = /^(BF|F)$/i.test(style) ? '1' : /^B$/i.test(style) ? '0' : style;
             b = { type: 'rect', x: x1, y: y1, w: `(${x2})-(${x1})`, h: `(${y2})-(${y1})`, rawX2: x2, rawY2: y2, color: tail[0], fill };
           }
         }
-        else if((m=line.match(/^PSET\s*\((.*?),\s*(.*?)\),\s*(.*?),\s*(.+)$/i)))b={type:'point',x:m[1],y:m[2],size:m[3],color:m[4]};
+        else if ((m = line.match(/^PSET\s*\((.*?),\s*(.*?)\),\s*(.*?),\s*(.+)$/i))) {
+          const colRaw = String(m[4] ?? '#0f172a').trim();
+          b = { type: 'point', x: m[1], y: m[2], size: m[3], color: colRaw };
+          const rgbMatch = colRaw.match(/^RGB\s*\((.*)\)$/i);
+          if (rgbMatch) {
+            const rgbArgs = parseBasicArgs(rgbMatch[1]);
+            if (rgbArgs.length === 3) {
+              b.colorMode = 'rgb';
+              b.r = rgbArgs[0];
+              b.g = rgbArgs[1];
+              b.b = rgbArgs[2];
+            } else {
+              b.colorMode = 'expr';
+              b.colorExpr = colRaw;
+            }
+          }
+        }
         else if ((m = line.match(/^CIRCLE\s*\((.*?),\s*(.*?)\),\s*(.+)$/i))) {
           const tail = parseBasicArgs(m[3]);
           const radius = tail[0] ?? 20;
           const colorExpr = String(tail[1] ?? '#222222').trim();
           const fillRaw = String(tail[2] ?? '0').trim();
-          const fill = /^(F|BF)$/i.test(fillRaw) ? '1' :
-            /^B$/i.test(fillRaw) ? '0' : fillRaw;
-
+          const fill = /^(F|BF)$/i.test(fillRaw) ? '1' : /^B$/i.test(fillRaw) ? '0' : fillRaw;
           b = { type: 'circle', x: m[1], y: m[2], r: radius, color: '#222222', fill };
-
           if (/^RGB\s*\(/i.test(colorExpr)) {
             const rgbMatch = colorExpr.match(/^RGB\s*\((.*)\)$/i);
             const rgbArgs = rgbMatch ? parseBasicArgs(rgbMatch[1]) : [];
@@ -3554,47 +3872,144 @@ main.execution-visible {
             b.colorMode = 'picker';
           }
         }
-        else if((m=line.match(/^UI\s+(BUTTON|TEXTBOX|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))){
-          const kind=m[1].toUpperCase(), args=parseBasicArgs(m[2]);
-          const val=i=>args[i]??'';
-          if(kind==='BUTTON'&&args.length>=6)b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'80'};
-          else if(kind==='TEXTBOX'&&args.length>=6)b={type:'textbox',eventName:val(0),variable:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'80'};
-          else if(kind==='RADIO'&&args.length>=8){const hasVals=args.length>=9;b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:hasVals?val(3):String(val(2)).split(',').map((_,i)=>i+1).join(','),variable:hasVals?val(4):val(3),placement:hasVals?val(5):(val(4)||'top'),row:hasVals?(val(6)||1):(val(5)||1),x:hasVals?(val(7)||0):(val(6)||0),width:hasVals?(val(8)||'80'):(val(7)||'80')};}
-          else if(kind==='CHECKBOX'&&args.length>=7)b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),placement:val(3)||'top',row:val(4)||1,x:val(5)||0,width:val(6)||'80'};
-          else if(kind==='SLIDER'&&args.length>=9)b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,x:val(7)||0,width:val(8)||'140'};
+        else if ((m = line.match(/^UI\s+(BUTTON|TEXTBOX|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))) {
+          const kind = m[1].toUpperCase(), args = parseBasicArgs(m[2]);
+          const val = i => args[i] ?? '';
+          if (kind === 'BUTTON' && args.length >= 6) b = { type: 'button', eventName: val(0), label: val(1), placement: val(2) || 'top', row: val(3) || 1, x: val(4) || 0, width: val(5) || '80' };
+          else if (kind === 'TEXTBOX' && args.length >= 6) b = { type: 'textbox', eventName: val(0), variable: val(1), placement: val(2) || 'top', row: val(3) || 1, x: val(4) || 0, width: val(5) || '80' };
+          else if (kind === 'RADIO' && args.length >= 8) {
+            const hasVals = args.length >= 9;
+            b = {
+              type: 'radio',
+              eventName: val(0),
+              groupName: val(1),
+              options: val(2),
+              optionValues: hasVals ? val(3) : String(val(2)).split(',').map((_, i) => i + 1).join(','),
+              variable: hasVals ? val(4) : val(3),
+              placement: hasVals ? val(5) : (val(4) || 'top'),
+              row: hasVals ? (val(6) || 1) : (val(5) || 1),
+              x: hasVals ? (val(7) || 0) : (val(6) || 0),
+              width: hasVals ? (val(8) || '80') : (val(7) || '80')
+            };
+          }
+          else if (kind === 'CHECKBOX' && args.length >= 7) b = { type: 'checkbox', eventName: val(0), label: val(1), variable: val(2), placement: val(3) || 'top', row: val(4) || 1, x: val(5) || 0, width: val(6) || '80' };
+          else if (kind === 'SLIDER' && args.length >= 9) b = { type: 'slider', eventName: val(0), min: val(1), max: val(2), step: val(3), variable: val(4), placement: val(5) || 'top', row: val(6) || 1, x: val(7) || 0, width: val(8) || '140' };
         }
-        if(b){add(b);if(b.body||b.elseBody||b.cases)stack.push({list:b.body||b.cases?.[0]?.body||[],block:b});}
+        if (b) {
+          add(b);
+          if (b.body || b.elseBody || b.cases) stack.push({ list: b.body || b.cases?.[0]?.body || [], block: b });
+        }
       }
       return root;
     }
+
     function parseBasicToBlocks(source) {
-      const raw=source.split(/\r?\n/); let inInit=false, initVars=[], converted=[];
-      for(let line of raw){const t=line.trim();
-        if(/^INITIALIZE$/i.test(t)){inInit=true;converted.push('REM === 初期設定 ===');continue;}
-        if(/^ENDINITIALIZE$/i.test(t)){inInit=false;continue;}
-        if(inInit){const m=t.match(/^LET\s+([\w$]+)\s*=\s*(.+)$/i);if(m)initVars.push({name:m[1],value:m[2]});continue;}
+      const raw = source.split(/\r?\n/);
+      let inInit = false;
+      const initVars = [];
+      const converted = [];
+      for (const line of raw) {
+        const trimLine = line.trim();
+        if (/^INITIALIZE$/i.test(trimLine)) { inInit = true; converted.push('REM === 初期設定 ==='); continue; }
+        if (/^ENDINITIALIZE$/i.test(trimLine)) { inInit = false; continue; }
+        if (inInit) {
+          const m = trimLine.match(/^LET\s+([\w$]+)\s*=\s*(.+)$/i);
+          if (m) initVars.push({ id: idCounter++, name: m[1], value: m[2] });
+          continue;
+        }
         let m;
-        if((m=t.match(/^ONSTART\s*(.*)$/i))){converted.push(`SUB __ONSTART__${m[1]||'START'}`);continue;}
-        if(/^ENDONSTART$/i.test(t)){converted.push('END SUB');continue;}
-        if((m=t.match(/^RULE\s+(\S+)\s+(.*)$/i))){let target='';try{target=JSON.parse(m[2]);}catch(e){target=m[2].replace(/^['"]|['"]$/g,'');}converted.push(`SUB __RULE__${m[1]}__${target}`);continue;}
-        if(/^ENDRULE$/i.test(t)){converted.push('END SUB');continue;}
-        if(/^ENDSUB$/i.test(t)){converted.push('END SUB');continue;}
+        if ((m = trimLine.match(/^ONSTART\s*(.*)$/i))) { converted.push(`SUB __ONSTART__${m[1] || 'START'}`); continue; }
+        if (/^ENDONSTART$/i.test(trimLine)) { converted.push('END SUB'); continue; }
+        if ((m = trimLine.match(/^RULE\s+(\S+)\s+(.*)$/i))) {
+          let target = '';
+          try { target = JSON.parse(m[2]); } catch (e) { target = m[2].replace(/^['"]|['"]$/g, ''); }
+          converted.push(`SUB __RULE__${m[1]}__${target}`);
+          continue;
+        }
+        if (/^ENDRULE$/i.test(trimLine) || /^ENDSUB$/i.test(trimLine)) { converted.push('END SUB'); continue; }
         converted.push(line);
       }
-      const parsed=parseBasicLegacy(converted.join('\n'));
-      const main=[], subs=[];
-      for(const b of parsed||[]){if(b.type==='sub'&&b.name.startsWith('__ONSTART__'))main.push({type:'rule_start',name:b.name.slice(10),body:b.body||[]});else if(b.type==='sub'&&b.name.startsWith('__RULE__')){const v=b.name.slice(8),ix=v.indexOf('__');main.push({type:'rule_event',eventType:ix>=0?v.slice(0,ix):'CLICK',targetName:ix>=0?v.slice(ix+2):'',body:b.body||[]});}else if(b.type==='sub')subs.push(b);else main.push(b);}
-      setupVars=initVars; setupCollapsed=false;
-      return {__structured:true,program:main,subroutines:subs};
+      const parsed = parseBasicLegacy(converted.join('\n'));
+      const main = [], subs = [];
+      for (const b of parsed || []) {
+        if (b.type === 'sub' && b.name.startsWith('__ONSTART__')) {
+          main.push({ id: idCounter++, type: 'rule_start', name: b.name.slice('__ONSTART__'.length), body: b.body || [] });
+        } else if (b.type === 'sub' && b.name.startsWith('__RULE__')) {
+          const v = b.name.slice('__RULE__'.length), ix = v.indexOf('__');
+          main.push({
+            id: idCounter++,
+            type: 'rule_event',
+            eventType: ix >= 0 ? v.slice(0, ix) : 'CLICK',
+            targetName: ix >= 0 ? v.slice(ix + 2) : '',
+            body: b.body || []
+          });
+        } else if (b.type === 'sub') {
+          subs.push(b);
+        } else {
+          main.push(b);
+        }
+      }
+      if (initVars.length > 0) {
+        setupVars = initVars;
+        setupCollapsed = false;
+      }
+      return { __structured: true, program: main, subroutines: subs };
     }
-    function saveBas(){const code=buildBasicCode();const blob=new Blob([code],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='program.bas';a.click();URL.revokeObjectURL(url);}
-    document.getElementById('btnBasSave').addEventListener('click',saveBas);
-    document.getElementById('btnBasLoad').addEventListener('click',()=>document.getElementById('basFileInput').click());
-    document.getElementById('basFileInput').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const parsed=parseBasicToBlocks(String(r.result||''));if(parsed?.__structured){program=parsed.program;subroutines=parsed.subroutines;wsMode='main';}else if(parsed?.__blockyState){const st=parsed.state;setupCollapsed=!!st.setupCollapsed;setupVars=Array.isArray(st.setupVars)?st.setupVars:[];program=st.program;subroutines=st.subroutines;}else{program=parsed;subroutines=[];setupVars=[];}reindexTreeIds(program);reindexTreeIds(subroutines);wsMode=parsed?.__blockyState?(parsed.state.wsMode==='sub'?'sub':'main'):'main';renderAll();writeLog('BASファイルをブロックに変換しました');}catch(err){writeLog('BAS読み込みエラー: '+err.message);}e.target.value='';};r.readAsText(f);});
+
+    function saveBas() {
+      const code = buildBasicCode();
+      const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'program.bas';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnBasSave').addEventListener('click', saveBas);
+    document.getElementById('btnBasLoad').addEventListener('click', () => document.getElementById('basFileInput').click());
+    document.getElementById('basFileInput').addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          mutateWithUndo(() => {
+            const parsed = parseBasicToBlocks(String(r.result || ''));
+            if (parsed?.__structured) {
+              program = parsed.program;
+              subroutines = parsed.subroutines;
+              wsMode = 'main';
+            } else if (parsed?.__blockyState) {
+              const st = parsed.state;
+              setupCollapsed = !!st.setupCollapsed;
+              setupVars = Array.isArray(st.setupVars) ? st.setupVars : [];
+              program = st.program;
+              subroutines = st.subroutines;
+              wsMode = st.wsMode === 'sub' ? 'sub' : 'main';
+            } else {
+              program = parsed;
+              subroutines = [];
+              setupVars = [];
+              wsMode = 'main';
+            }
+            reindexTreeIds(program);
+            reindexTreeIds(subroutines);
+          });
+          renderAll();
+          writeLog('BASファイルをブロックに変換しました');
+        } catch (err) {
+          writeLog('BAS読み込みエラー: ' + err.message);
+        }
+        e.target.value = '';
+      };
+      r.readAsText(f);
+    });
 
     function renderAll() {
-      tabMain.classList.toggle('active', wsMode === 'main');
-      tabSub.classList.toggle('active', wsMode === 'sub');
+      tabMain.classList.toggle('active', !basicViewMode && wsMode === 'main');
+      tabSub.classList.toggle('active', !basicViewMode && wsMode === 'sub');
 
       const root = wsMode === 'main' ? program : subroutines;
       blockCounterEl.textContent = `${countBlocks(root)}${t('blocksSuffix')}`;
@@ -3609,7 +4024,10 @@ main.execution-visible {
 
       wsBodyEl.innerHTML = setupPart + renderBlocksHtml(root) + emptyPart;
       bindAllWorkspaceHandlers();
-      if (basicViewMode && document.activeElement !== document.getElementById("basicCodeText")) document.getElementById("basicCodeText").value = buildBasicCode();
+      const codeTextarea = document.getElementById('basicCodeText');
+      if (basicViewMode && document.activeElement !== codeTextarea) {
+        codeTextarea.value = buildBasicCode();
+      }
     }
 
     function bindAllWorkspaceHandlers() {
@@ -3665,9 +4083,7 @@ main.execution-visible {
       });
 
       wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          e.preventDefault();
-        });
+        vBtn.addEventListener('mousedown', e => e.preventDefault());
         vBtn.addEventListener('click', e => {
           e.preventDefault();
           e.stopPropagation();
@@ -3685,8 +4101,13 @@ main.execution-visible {
       const root = wsMode === 'main' ? program : subroutines;
       wsBodyEl.querySelectorAll('.nested-dropzone').forEach(zone => {
         zone.addEventListener('contextmenu', e => {
-          e.preventDefault(); e.stopPropagation();
-          selectedSlot = { parentId: Number(zone.dataset.parentId), slot: zone.dataset.slot || 'body', ...(zone.dataset.caseId ? {caseId:Number(zone.dataset.caseId)} : {}) };
+          e.preventDefault();
+          e.stopPropagation();
+          selectedSlot = {
+            parentId: Number(zone.dataset.parentId),
+            slot: zone.dataset.slot || 'body',
+            ...(zone.dataset.caseId ? { caseId: Number(zone.dataset.caseId) } : {})
+          };
           selectedBlockId = null;
           contextBlockId = null;
           showBlockContextMenu(e.clientX, e.clientY, null);
@@ -3696,17 +4117,23 @@ main.execution-visible {
         zone.addEventListener('click', e => {
           if (e.target.closest('.block-node')) return;
           e.stopPropagation();
-          selectedSlot = { parentId: Number(zone.dataset.parentId), slot: zone.dataset.slot || 'body', ...(zone.dataset.caseId ? {caseId:Number(zone.dataset.caseId)} : {}) };
+          selectedSlot = {
+            parentId: Number(zone.dataset.parentId),
+            slot: zone.dataset.slot || 'body',
+            ...(zone.dataset.caseId ? { caseId: Number(zone.dataset.caseId) } : {})
+          };
           selectedBlockId = null;
           wsBodyEl.querySelectorAll('.nested-dropzone.is-slot-selected').forEach(el => el.classList.remove('is-slot-selected'));
           zone.classList.add('is-slot-selected');
           wsBodyEl.querySelectorAll('.block-node.is-selected').forEach(el => el.classList.remove('is-selected'));
         });
       });
+
       wsBodyEl.querySelectorAll('.block-node').forEach(nodeEl => {
         const bid = Number(nodeEl.dataset.id);
         const blk = findBlock(root, bid);
         if (!blk) return;
+
         nodeEl.addEventListener('click', e => {
           if (e.target.closest('.block-node') !== nodeEl) return;
           if (e.target.closest('input,select,button')) return;
@@ -3714,9 +4141,12 @@ main.execution-visible {
           selectedSlot = null;
           renderAll();
         });
+
         nodeEl.addEventListener('contextmenu', e => {
-          e.preventDefault(); e.stopPropagation();
-          selectedBlockId = bid; selectedSlot = null;
+          e.preventDefault();
+          e.stopPropagation();
+          selectedBlockId = bid;
+          selectedSlot = null;
           showBlockContextMenu(e.clientX, e.clientY, bid);
           wsBodyEl.querySelectorAll('.block-node.is-selected').forEach(el => el.classList.remove('is-selected'));
           nodeEl.classList.add('is-selected');
@@ -3753,9 +4183,7 @@ main.execution-visible {
             if (idx === -1) return;
 
             if (act === 'del') {
-              mutateWithUndo(() => {
-                deleteBlockById(bid);
-              });
+              mutateWithUndo(() => deleteBlockById(bid));
               syncStripRowHeights();
               renderAll();
             } else if (act === 'up' && idx > 0) {
@@ -3863,11 +4291,17 @@ main.execution-visible {
     }
 
     // =========================================================
-    // 8. UI Strip Layout (Row 1/2, X, Width, Left/Right Align) & Runtime
+    // 8. UI Strip Layout & Runtime Execution
     // =========================================================
     let rtVars = {};
     let rtLogs = [];
     let stripPlacements = { top: [], bottom: [] };
+    const activeSleepCancels = new Set();
+
+    function cancelAllSleeps() {
+      for (const fn of activeSleepCancels) fn();
+      activeSleepCancels.clear();
+    }
 
     function writeLog(msg) {
       rtLogs.push(msg);
@@ -4041,8 +4475,8 @@ main.execution-visible {
         const grpName = String(block.groupName || 'grp').trim();
         const vName = String(block.variable || '').trim();
         const opts = String(block.options || '').split(',').map(s => s.trim()).filter(Boolean);
-        const valueTokens = String(block.optionValues || opts.map((_,i)=>i+1).join(',')).split(',').map(s=>s.trim());
-        const optionPairs = opts.map((label, idx) => ({label, value: valueTokens[idx] ?? String(idx+1)}));
+        const valueTokens = String(block.optionValues || opts.map((_, i) => i + 1).join(',')).split(',').map(s => s.trim());
+        const optionPairs = opts.map((label, idx) => ({ label, value: valueTokens[idx] ?? String(idx + 1) }));
         const currentVal = vName ? String(vars[vName] ?? '') : '';
 
         optionPairs.forEach((pair, idx) => {
@@ -4156,20 +4590,21 @@ main.execution-visible {
     }
 
     function sleepMs(ms, sessionId) {
+      if (sessionId !== runSessionId) return Promise.reject(new Error('__ABORTED__'));
       const duration = Math.max(0, Number(ms) || 0);
       return new Promise((resolve, reject) => {
-        const t = setTimeout(() => {
+        let timerId = null;
+        const cancel = () => {
+          if (timerId !== null) clearTimeout(timerId);
+          activeSleepCancels.delete(cancel);
+          reject(new Error('__ABORTED__'));
+        };
+        activeSleepCancels.add(cancel);
+        timerId = setTimeout(() => {
+          activeSleepCancels.delete(cancel);
           if (sessionId !== runSessionId) reject(new Error('__ABORTED__'));
           else resolve();
         }, duration);
-        const poll = setInterval(() => {
-          if (sessionId !== runSessionId) {
-            clearTimeout(t);
-            clearInterval(poll);
-            reject(new Error('__ABORTED__'));
-          }
-        }, 35);
-        setTimeout(() => clearInterval(poll), duration + 60);
       });
     }
 
@@ -4291,10 +4726,16 @@ main.execution-visible {
             break;
 
           case 'point_get': {
-            const x = Math.round(Number(evalExpr(b.x, vars)) || 0), y = Math.round(Number(evalExpr(b.y, vars)) || 0);
-            const pix = ctx.getImageData(Math.max(0,Math.min(canvas.width-1,x)),Math.max(0,Math.min(canvas.height-1,y)),1,1).data;
-            vars[b.rVar||'R']=pix[0]; vars[b.gVar||'G']=pix[1]; vars[b.bVar||'B']=pix[2];
-            writeLog(`POINT (${x},${y}) RGB(${pix[0]},${pix[1]},${pix[2]})`); break;
+            const x = Math.round(Number(evalExpr(b.x, vars)) || 0);
+            const y = Math.round(Number(evalExpr(b.y, vars)) || 0);
+            const sx = Math.max(0, Math.min(mainCanvasEl.width - 1, x));
+            const sy = Math.max(0, Math.min(mainCanvasEl.height - 1, y));
+            const pix = ctx.getImageData(sx, sy, 1, 1).data;
+            if (b.rVar) vars[String(b.rVar).trim()] = pix[0];
+            if (b.gVar) vars[String(b.gVar).trim()] = pix[1];
+            if (b.bVar) vars[String(b.bVar).trim()] = pix[2];
+            writeLog(`POINT (${sx},${sy}) RGB(${pix[0]},${pix[1]},${pix[2]})`);
+            break;
           }
 
           case 'point': {
@@ -4368,8 +4809,14 @@ main.execution-visible {
             break;
 
           case 'event_if': {
-            const ok = String(vars.__EVENT_TYPE||'') === String(b.eventType||'') && String(vars.__EVENT_NAME||'') === String(b.targetName||'') && String(vars.__EVENT_PHASE||'DOWN') === String(b.eventPhase||'DOWN');
-            if(ok){ const retSig=await executeSequence(b.body||[],vars,callCtx,sessionId); if(retSig==='return') return 'return'; }
+            const ok =
+              String(vars.__EVENT_TYPE || '') === String(b.eventType || '') &&
+              String(vars.__EVENT_NAME || '') === String(b.targetName || '') &&
+              String(vars.__EVENT_PHASE || 'DOWN') === String(b.eventPhase || 'DOWN');
+            if (ok) {
+              const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
+              if (retSig === 'return') return 'return';
+            }
             break;
           }
 
@@ -4394,6 +4841,7 @@ main.execution-visible {
               vars[vName] = cur;
               const retSig = await executeSequence(b.body || [], vars, callCtx, sessionId);
               if (retSig === 'return') return 'return';
+              if (iter % 32 === 0) await sleepMs(0, sessionId);
             }
             break;
           }
@@ -4446,6 +4894,7 @@ main.execution-visible {
     }
 
     async function dispatchUiEvent(evKind, evTarget, sessionId, evPhase = 'DOWN') {
+      if (!sessionId || sessionId !== runSessionId) return;
       const matchedRules = program.filter(b => {
         if (b.type !== 'rule_event') return false;
         const kindOk = !b.eventType || b.eventType === 'any' || b.eventType === evKind;
@@ -4454,10 +4903,13 @@ main.execution-visible {
       });
 
       if (matchedRules.length === 0) return;
-      rtVars.__EVENT_TYPE = evKind; rtVars.__EVENT_NAME = evTarget; rtVars.__EVENT_PHASE = evPhase;
-      matchedRules.forEach(r=>{ if(r.eventVariable) rtVars[String(r.eventVariable).trim()] = evTarget; });
+      rtVars.__EVENT_TYPE = evKind;
+      rtVars.__EVENT_NAME = evTarget;
+      rtVars.__EVENT_PHASE = evPhase;
+      matchedRules.forEach(r => {
+        if (r.eventVariable) rtVars[String(r.eventVariable).trim()] = evTarget;
+      });
 
-      activeSessionId = sessionId;
       btnStop.disabled = false;
       execStatusEl.textContent = `イベント実行中 (${evTarget})`;
       try {
@@ -4465,38 +4917,68 @@ main.execution-visible {
           clearScreenOnly();
           await executeSequence(r.body || [], rtVars, { depth: 0 }, sessionId);
         }
-        execStatusEl.textContent = 'イベント待機中';
+        if (sessionId === runSessionId) {
+          execStatusEl.textContent = t('statusEventWait');
+        }
       } catch (err) {
         if (err.message === '__ABORTED__') {
           writeLog('■ 実行を停止しました');
-          execStatusEl.textContent = '停止';
+          execStatusEl.textContent = t('statusStopped');
         } else {
           writeLog('エラー: ' + err.message);
-          execStatusEl.textContent = 'エラー';
+          execStatusEl.textContent = t('statusError');
         }
       } finally {
         btnStop.disabled = true;
       }
     }
 
-    const canvasInput = document.getElementById('mainCanvas');
-    const normalizeEventKey = e => ({' ':'SPACE','Escape':'ESC','Control':'CTRL','ControlLeft':'CTRL','ControlRight':'CTRL','Shift':'SHIFT','Alt':'ALT','ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT'}[e.key] || e.key.toUpperCase());
+    const normalizeEventKey = e => ({
+      ' ': 'SPACE',
+      'Escape': 'ESC',
+      'Control': 'CTRL',
+      'ControlLeft': 'CTRL',
+      'ControlRight': 'CTRL',
+      'Shift': 'SHIFT',
+      'Alt': 'ALT',
+      'ArrowUp': 'UP',
+      'ArrowDown': 'DOWN',
+      'ArrowLeft': 'LEFT',
+      'ArrowRight': 'RIGHT'
+    }[e.key] || e.key.toUpperCase());
+
     document.addEventListener('keydown', e => {
-      if (e.repeat) return;
+      if (e.repeat || !runSessionId) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
       const keyName = normalizeEventKey(e);
-      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName||'').toUpperCase() === keyName)) dispatchUiEvent('key', keyName, runSessionId, 'DOWN');
+      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName || '').toUpperCase() === keyName)) {
+        dispatchUiEvent('key', keyName, runSessionId, 'DOWN');
+      }
     });
+
     document.addEventListener('keyup', e => {
+      if (!runSessionId) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
       const keyName = normalizeEventKey(e);
-      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName||'').toUpperCase() === keyName)) dispatchUiEvent('key', keyName, runSessionId, 'UP');
+      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName || '').toUpperCase() === keyName)) {
+        dispatchUiEvent('key', keyName, runSessionId, 'UP');
+      }
     });
-    if (canvasInput) {
-      const mouseButtonName = e => e.button === 0 ? 'left' : e.button === 1 ? 'middle' : e.button === 2 ? 'right' : `button${e.button}`;
-      canvasInput.addEventListener('mousedown', e => dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'DOWN'));
-      document.addEventListener('mouseup', e => dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'UP'));
-      canvasInput.addEventListener('contextmenu', e => e.preventDefault());
-      canvasInput.addEventListener('wheel', e => { dispatchUiEvent('mouse', e.deltaY < 0 ? 'wheel_up' : 'wheel_down', runSessionId); }, {passive:true});
-    }
+
+    const mouseButtonName = e => e.button === 0 ? 'left' : e.button === 1 ? 'middle' : e.button === 2 ? 'right' : `button${e.button}`;
+    mainCanvasEl.addEventListener('mousedown', e => {
+      if (runSessionId) dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'DOWN');
+    });
+    document.addEventListener('mouseup', e => {
+      if (runSessionId) dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'UP');
+    });
+    mainCanvasEl.addEventListener('contextmenu', e => e.preventDefault());
+    mainCanvasEl.addEventListener('wheel', e => {
+      if (runSessionId) dispatchUiEvent('mouse', e.deltaY < 0 ? 'wheel_up' : 'wheel_down', runSessionId);
+    }, { passive: true });
+
     let gamepadPrevious = {};
     let gamepadPollHandle = null;
     let gamepadEventsArmed = false;
@@ -4519,7 +5001,7 @@ main.execution-visible {
         pad.buttons.forEach((btn, i) => {
           const key = `${pad.index}:button${i}`;
           const pressed = !!btn && (!!btn.pressed || Number(btn.value) > 0.5);
-          if (gamepadEventsArmed && pressed !== !!gamepadPrevious[key]) {
+          if (gamepadEventsArmed && runSessionId && pressed !== !!gamepadPrevious[key]) {
             dispatchUiEvent('gamepad', `button${i}`, runSessionId, pressed ? 'DOWN' : 'UP');
           }
           gamepadPrevious[key] = pressed;
@@ -4527,7 +5009,7 @@ main.execution-visible {
         pad.axes.forEach((axis, i) => {
           const key = `${pad.index}:axis${i}`;
           const pressed = Math.abs(Number(axis) || 0) > 0.25;
-          if (gamepadEventsArmed && pressed !== !!gamepadPrevious[key]) {
+          if (gamepadEventsArmed && runSessionId && pressed !== !!gamepadPrevious[key]) {
             dispatchUiEvent('gamepad', `axis${i}`, runSessionId, pressed ? 'DOWN' : 'UP');
           }
           gamepadPrevious[key] = pressed;
@@ -4548,6 +5030,7 @@ main.execution-visible {
       pollGamepads();
       startGamepadPolling();
     });
+
     window.addEventListener('gamepaddisconnected', e => {
       gamepadConnectedLogged.delete(e.gamepad.index);
       Object.keys(gamepadPrevious).forEach(key => {
@@ -4555,18 +5038,18 @@ main.execution-visible {
       });
       writeLog('GAMEPAD切断: ' + (e.gamepad.id || 'コントローラー'));
     });
+
     window.addEventListener('focus', pollGamepads);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) pollGamepads();
     });
-
     startGamepadPolling();
 
     async function runProgram() {
+      cancelAllSleeps();
       const sid = ++runSessionId;
-      activeSessionId = sid;
       btnStop.disabled = false;
-      execStatusEl.textContent = '実行中...';
+      execStatusEl.textContent = t('statusRunning');
       rtLogs = [];
       rtVars = { __color: '#0f172a' };
 
@@ -4584,7 +5067,7 @@ main.execution-visible {
       if (startRules.length === 0) {
         writeLog('「▶ ルール：起動時」ブロックがありません。');
         btnStop.disabled = true;
-        execStatusEl.textContent = '待機中';
+        execStatusEl.textContent = t('statusIdle');
         return;
       }
 
@@ -4592,16 +5075,18 @@ main.execution-visible {
         for (const r of startRules) {
           await executeSequence(r.body || [], rtVars, { depth: 0 }, sid);
         }
-        const hasEvents = program.some(b => b.type === 'rule_event');
-        execStatusEl.textContent = hasEvents ? 'イベント待機中' : '完了';
-        writeLog(hasEvents ? '起動時ルール完了（UI操作待機中）' : '実行完了');
+        if (sid === runSessionId) {
+          const hasEvents = program.some(b => b.type === 'rule_event');
+          execStatusEl.textContent = hasEvents ? t('statusEventWait') : t('statusDone');
+          writeLog(hasEvents ? '起動時ルール完了（UI操作待機中）' : '実行完了');
+        }
       } catch (err) {
         if (err.message === '__ABORTED__') {
           writeLog('■ 実行を停止しました');
-          execStatusEl.textContent = '停止';
+          execStatusEl.textContent = t('statusStopped');
         } else {
           writeLog('エラー: ' + err.message);
-          execStatusEl.textContent = 'エラー';
+          execStatusEl.textContent = t('statusError');
         }
       } finally {
         btnStop.disabled = true;
@@ -4614,9 +5099,7 @@ main.execution-visible {
       function setExecutionPanelVisible(visible) {
         mainLayout.classList.toggle('execution-visible', visible);
         mainLayout.classList.toggle('execution-hidden', !visible);
-
-        btnToggleExecution.textContent =
-          visible ? '実行画面 ON' : '実行画面 OFF';
+        btnToggleExecution.textContent = visible ? '実行画面 ON' : '実行画面 OFF';
 
         requestAnimationFrame(() => {
           relayoutStrip(topUiStripEl, stripPlacements.top);
@@ -4628,279 +5111,307 @@ main.execution-visible {
         const visible = mainLayout.classList.contains('execution-hidden');
         setExecutionPanelVisible(visible);
       });
+      // =========================================================
+        // 9. Toolbar, Shortcuts, Resize & Sample Program
+        // =========================================================
+        btnRun.addEventListener('click', () => {
+          setExecutionPanelVisible(true);
+          runProgram();
+        });
 
-    // =========================================================
-    // 9. Toolbar, Shortcuts, Resize & Sample Program
-    // =========================================================
-    btnRun.addEventListener('click', () => {
-        setExecutionPanelVisible(true);
-        runProgram();
-      });
-    btnStop.addEventListener('click', () => {
-      gamepadEventsArmed = false;
-      runSessionId++;
-      btnStop.disabled = true;
-      execStatusEl.textContent = '停止';
-    });
+        btnStop.addEventListener('click', () => {
+          gamepadEventsArmed = false;
+          runSessionId++;
+          cancelAllSleeps();
+          btnStop.disabled = true;
+          execStatusEl.textContent = t('statusStopped');
+        });
 
-    document.getElementById('btnClearScreen').addEventListener('click', () => {
-      clearScreenOnly();
-      clearUiStripsAndOverlay();
-      writeLog('画面をクリアしました');
-    });
+        document.getElementById('btnClearScreen').addEventListener('click', () => {
+          clearScreenOnly();
+          clearUiStripsAndOverlay();
+          writeLog('画面をクリアしました');
+        });
 
-    btnUndo.addEventListener('click', doUndo);
-    btnRedo.addEventListener('click', doRedo);
+        btnUndo.addEventListener('click', doUndo);
+        btnRedo.addEventListener('click', doRedo);
 
-    document.addEventListener('keydown', e => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        doUndo();
-      } else if ((k === 'z' && e.shiftKey) || k === 'y') {
-        e.preventDefault();
-        doRedo();
-      }
-    });
+        document.addEventListener('keydown', e => {
+          if (!(e.ctrlKey || e.metaKey)) return;
+          const k = e.key.toLowerCase();
+          if (k === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            doUndo();
+          } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+            e.preventDefault();
+            doRedo();
+          }
+        });
 
-    tabMain.addEventListener('click', () => {
-      wsMode = 'main';
-      renderAll();
-    });
-
-    tabSub.addEventListener('click', () => {
-      wsMode = 'sub';
-      renderAll();
-    });
-
-    btnToggleAllSummary.addEventListener('click', () => {
-      const nextFlag = !allCollapsed();
-      if (wsMode === 'main') {
-        setupCollapsed = nextFlag;
-        setAllCollapsed(program, nextFlag);
-      } else {
-        setAllCollapsed(subroutines, nextFlag);
-      }
-      renderAll();
-    });
-
-    document.getElementById('btnSave').addEventListener('click', () => {
-      const data = {
-        version: 12,
-        setupCollapsed,
-        setupVars,
-        program,
-        subroutines
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'blocky-basic-v12.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      writeLog('保存しました');
-    });
-
-    const fileInput = document.getElementById('fileInput');
-    document.getElementById('btnLoad').addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', e => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          mutateWithUndo(() => {
-            setupCollapsed = Boolean(parsed.setupCollapsed);
-            setupVars = Array.isArray(parsed.setupVars) ? parsed.setupVars : [];
-            program = Array.isArray(parsed.program) ? parsed.program : [];
-            subroutines = Array.isArray(parsed.subroutines) ? parsed.subroutines : [];
-            reindexTreeIds(program);
-            reindexTreeIds(subroutines);
-          });
+        tabMain.addEventListener('click', () => {
+          if (basicViewMode) toggleBasicView();
+          wsMode = 'main';
           renderAll();
-          writeLog('読み込みました');
-        } catch (err) {
-          writeLog('読み込みエラー: ' + err.message);
+        });
+
+        tabSub.addEventListener('click', () => {
+          if (basicViewMode) toggleBasicView();
+          wsMode = 'sub';
+          renderAll();
+        });
+
+        btnToggleAllSummary.addEventListener('click', () => {
+          const nextFlag = !allCollapsed();
+          if (wsMode === 'main') {
+            setupCollapsed = nextFlag;
+            setAllCollapsed(program, nextFlag);
+          } else {
+            setAllCollapsed(subroutines, nextFlag);
+          }
+          renderAll();
+        });
+
+        document.getElementById('btnSave').addEventListener('click', () => {
+          const data = {
+            version: 12,
+            setupCollapsed,
+            setupVars,
+            program,
+            subroutines
+          };
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'blocky-basic-v12.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          writeLog('保存しました');
+        });
+
+        const fileInput = document.getElementById('fileInput');
+        document.getElementById('btnLoad').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              mutateWithUndo(() => {
+                setupCollapsed = Boolean(parsed.setupCollapsed);
+                setupVars = Array.isArray(parsed.setupVars) ? parsed.setupVars : [];
+                program = Array.isArray(parsed.program) ? parsed.program : [];
+                subroutines = Array.isArray(parsed.subroutines) ? parsed.subroutines : [];
+                reindexTreeIds(program);
+                reindexTreeIds(subroutines);
+              });
+              renderAll();
+              writeLog('読み込みました');
+            } catch (err) {
+              writeLog('読み込みエラー: ' + err.message);
+            }
+          };
+          reader.readAsText(f);
+          fileInput.value = '';
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+          runSessionId++;
+          cancelAllSleeps();
+          mutateWithUndo(() => {
+            setupVars = [];
+            program = [];
+            subroutines = [];
+          });
+          clearScreenOnly();
+          clearUiStripsAndOverlay();
+          renderAll();
+          writeLog('全消去しました（Ctrl+Zで復元可能）');
+        });
+
+        window.addEventListener('resize', () => {
+          relayoutStrip(topUiStripEl, stripPlacements.top);
+          relayoutStrip(bottomUiStripEl, stripPlacements.bottom);
+        });
+
+        function initDefaultDemo() {
+          const rStart = makeBlock('rule_start');
+          const bBtn = makeBlock('button');
+          bBtn.label = '再描画';
+          bBtn.eventName = 'redrawEv';
+          bBtn.placement = 'top';
+          bBtn.row = '1';
+          bBtn.align = 'left';
+          bBtn.width = '90';
+
+          const bRad = makeBlock('radio');
+          bRad.groupName = 'modeGrp';
+          bRad.options = '円,四角,波';
+          bRad.optionValues = '1,2,3';
+          bRad.variable = 'shapeMode';
+          bRad.eventName = 'redrawEv';
+          bRad.placement = 'top';
+          bRad.row = '1';
+          bRad.align = 'right';
+          bRad.width = '150';
+
+          const bChk = makeBlock('checkbox');
+          bChk.label = '塗りつぶし';
+          bChk.variable = 'fillMode';
+          bChk.checkedVal = '1';
+          bChk.uncheckedVal = '0';
+          bChk.defaultChecked = true;
+          bChk.eventName = 'redrawEv';
+          bChk.placement = 'bottom';
+          bChk.row = '1';
+          bChk.align = 'left';
+          bChk.width = '110';
+
+          const bSld = makeBlock('slider');
+          bSld.variable = 'val';
+          bSld.min = '10';
+          bSld.max = '120';
+          bSld.step = '5';
+          bSld.initialVal = '55';
+          bSld.eventName = 'redrawEv';
+          bSld.placement = 'bottom';
+          bSld.row = '1';
+          bSld.align = 'right';
+          bSld.width = '160';
+
+          const bCall = makeBlock('gosub');
+          bCall.target = 'renderScene';
+          rStart.body.push(bBtn, bRad, bChk, bSld, bCall);
+
+          const rEv = makeBlock('rule_event');
+          rEv.eventType = 'any';
+          rEv.targetName = 'redrawEv';
+          const evCall = makeBlock('gosub');
+          evCall.target = 'renderScene';
+          rEv.body.push(evCall);
+
+          program = [rStart, rEv];
+
+          const subScene = makeBlock('sub');
+          subScene.name = 'renderScene';
+          const cls = makeBlock('clear');
+          const prt = makeBlock('print');
+          prt.text = '図形={shapeMode} / 半径={val} / 塗={fillMode}';
+          prt.x = '30';
+          prt.y = '52';
+          prt.size = '24';
+
+          const sel = makeBlock('select');
+          sel.expr = 'shapeMode';
+          sel.cases = [
+            { id: idCounter++, value: '1', body: [] },
+            { id: idCounter++, value: '2', body: [] },
+            { id: idCounter++, value: '3', body: [] }
+          ];
+
+          const c1 = makeBlock('circle');
+          c1.x = '400';
+          c1.y = '320';
+          c1.r = 'val + 20';
+          c1.colorMode = 'rgb';
+          c1.cr = 'clamp(val * 2, 0, 255)';
+          c1.cg = '120';
+          c1.cb = '220';
+          sel.cases[0].body.push(c1);
+
+          const r1 = makeBlock('rect');
+          r1.x = '400 - (val + 30)';
+          r1.y = '320 - (val + 20)';
+          r1.w = '(val + 30) * 2';
+          r1.h = '(val + 20) * 2';
+          r1.color = '#3b82f6';
+          sel.cases[1].body.push(r1);
+
+          const lp = makeBlock('loop_count');
+          lp.count = '12';
+          const incN = makeBlock('let');
+          incN.variable = 'n';
+          incN.value = 'n + 1';
+          const pt = makeBlock('point');
+          pt.x = '120 + n * 48';
+          pt.y = '320 + sin(n * 0.8) * val';
+          pt.size = '10';
+          pt.color = '#ec4899';
+          lp.body.push(incN, pt);
+          sel.cases[2].body.push(lp);
+
+          const resetN = makeBlock('let');
+          resetN.variable = 'n';
+          resetN.value = '0';
+
+          subScene.body.push(cls, prt, resetN, sel);
+          subroutines = [subScene];
         }
-      };
-      reader.readAsText(f);
-      fileInput.value = '';
-    });
 
-    document.getElementById('btnReset').addEventListener('click', () => {
-      runSessionId++;
-      mutateWithUndo(() => {
-        setupVars = [];
-        program = [];
-        subroutines = [];
-      });
-      clearScreenOnly();
-      clearUiStripsAndOverlay();
-      renderAll();
-      writeLog('全消去しました（Ctrl+Zで復元可能）');
-    });
+        const settingsMenu = document.querySelector('.settings-menu');
+        const settingsDropdown = document.querySelector('.settings-dropdown');
 
-    window.addEventListener('resize', () => {
-      relayoutStrip(topUiStripEl, stripPlacements.top);
-      relayoutStrip(bottomUiStripEl, stripPlacements.bottom);
-    });
+        settingsDropdown.addEventListener('click', e => {
+          if (e.target.closest('button')) {
+            settingsMenu.open = false;
+          }
+        });
 
-    function initDefaultDemo() {
-      const rStart = makeBlock('rule_start');
-      const bBtn = makeBlock('button');
-      bBtn.label = '再描画';
-      bBtn.eventName = 'redrawEv';
-      bBtn.placement = 'top';
-      bBtn.row = '1';
-      bBtn.align = 'left';
-      bBtn.width = '90';
+        document.addEventListener('click', e => {
+          if (!settingsMenu.contains(e.target)) {
+            settingsMenu.open = false;
+          }
+        });
 
-      const bRad = makeBlock('radio');
-      bRad.groupName = 'modeGrp';
-      bRad.options = '円,四角,波';
-      bRad.optionValues = '1,2,3';
-      bRad.variable = 'shapeMode';
-      bRad.eventName = 'redrawEv';
-      bRad.placement = 'top';
-      bRad.row = '1';
-      bRad.align = 'right';
-      bRad.width = '150';
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            settingsMenu.open = false;
+          }
+        });
 
-      const bChk = makeBlock('checkbox');
-      bChk.label = '塗りつぶし';
-      bChk.variable = 'fillMode';
-      bChk.checkedVal = '1';
-      bChk.uncheckedVal = '0';
-      bChk.defaultChecked = true;
-      bChk.eventName = 'redrawEv';
-      bChk.placement = 'bottom';
-      bChk.row = '1';
-      bChk.align = 'left';
-      bChk.width = '110';
+        document.getElementById('btnLanguage').addEventListener('click', () => {
+          currentLang = currentLang === 'ja' ? 'en' : 'ja';
+          try {
+            localStorage.setItem('blocky_basic_lang', currentLang);
+          } catch (e) { }
+          applyStaticTranslations();
+          renderPalette();
+          renderAll();
+        });
 
-      const bSld = makeBlock('slider');
-      bSld.variable = 'val';
-      bSld.min = '10';
-      bSld.max = '120';
-      bSld.step = '5';
-      bSld.initialVal = '55';
-      bSld.eventName = 'redrawEv';
-      bSld.placement = 'bottom';
-      bSld.row = '1';
-      bSld.align = 'right';
-      bSld.width = '160';
-
-      const bCall = makeBlock('gosub');
-      bCall.target = 'renderScene';
-      rStart.body.push(bBtn, bRad, bChk, bSld, bCall);
-
-      const rEv = makeBlock('rule_event');
-      rEv.eventType = 'any';
-      rEv.targetName = 'redrawEv';
-      const evCall = makeBlock('gosub');
-      evCall.target = 'renderScene';
-      rEv.body.push(evCall);
-
-      program = [rStart, rEv];
-
-      const subScene = makeBlock('sub');
-      subScene.name = 'renderScene';
-      const cls = makeBlock('clear');
-      const prt = makeBlock('print');
-      prt.text = '図形={shapeMode} / 半径={val} / 塗={fillMode}';
-      prt.x = '30';
-      prt.y = '52';
-      prt.size = '24';
-
-      const sel = makeBlock('select');
-      sel.expr = 'shapeMode';
-      sel.cases = [
-        { id: idCounter++, value: '1', body: [] },
-        { id: idCounter++, value: '2', body: [] },
-        { id: idCounter++, value: '3', body: [] }
-      ];
-
-      const c1 = makeBlock('circle');
-      c1.x = '400';
-      c1.y = '320';
-      c1.r = 'val + 20';
-      c1.colorMode = 'rgb';
-      c1.cr = 'clamp(val * 2, 0, 255)';
-      c1.cg = '120';
-      c1.cb = '220';
-      sel.cases[0].body.push(c1);
-
-      const r1 = makeBlock('rect');
-      r1.x = '400 - (val + 30)';
-      r1.y = '320 - (val + 20)';
-      r1.w = '(val + 30) * 2';
-      r1.h = '(val + 20) * 2';
-      r1.color = '#3b82f6';
-      sel.cases[1].body.push(r1);
-
-      const lp = makeBlock('loop_count');
-      lp.count = '12';
-      const incN = makeBlock('let');
-      incN.variable = 'n';
-      incN.value = 'n + 1';
-      const pt = makeBlock('point');
-      pt.x = '120 + n * 48';
-      pt.y = '320 + sin(n * 0.8) * val';
-      pt.size = '10';
-      pt.color = '#ec4899';
-      lp.body.push(incN, pt);
-      sel.cases[2].body.push(lp);
-
-      const resetN = makeBlock('let');
-      resetN.variable = 'n';
-      resetN.value = '0';
-
-      subScene.body.push(cls, prt, resetN, sel);
-      subroutines = [subScene];
-    }
-
-      const settingsMenu = document.querySelector('.settings-menu');
-      const settingsDropdown = document.querySelector('.settings-dropdown');
-
-      settingsDropdown.addEventListener('click', (e) => {
-        if (e.target.closest('button')) {
-          settingsMenu.open = false;
+        function applyHalfWidthInputAttrs(rootEl = document) {
+          const targets = rootEl.querySelectorAll('input[type="text"], textarea');
+          targets.forEach(el => {
+            if (!el.hasAttribute('inputmode')) el.setAttribute('inputmode', 'url');
+            if (!el.hasAttribute('autocapitalize')) el.setAttribute('autocapitalize', 'none');
+            if (!el.hasAttribute('spellcheck')) el.setAttribute('spellcheck', 'false');
+          });
         }
-      });
 
-      document.addEventListener('click', (e) => {
-        if (!settingsMenu.contains(e.target)) {
-          settingsMenu.open = false;
+        function installHalfWidthInputAttrs() {
+          applyHalfWidthInputAttrs(document);
+          const obs = new MutationObserver(mutations => {
+            for (const m of mutations) {
+              for (const node of m.addedNodes) {
+                if (node.nodeType === 1) {
+                  applyHalfWidthInputAttrs(node);
+                }
+              }
+            }
+          });
+          obs.observe(document.body, { childList: true, subtree: true });
         }
-      });
 
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          settingsMenu.open = false;
-        }
-      });
-
-    document.getElementById('btnLanguage').addEventListener('click', () => {
-      currentLang = currentLang === 'ja' ? 'en' : 'ja';
-      try {
-        localStorage.setItem('blocky_basic_lang', currentLang);
-      } catch (e) {}
-      applyStaticTranslations();
-      renderPalette();
-      renderAll();
-    });
-
-    
-    applyStaticTranslations();
-    initDefaultDemo();
-    clearScreenOnly();
-    clearUiStripsAndOverlay();
-    renderPalette();
-    renderAll();
-    refreshHistoryButtons();
-  </script>
-</body>
-</html>
+        installHalfWidthInputAttrs();
+        applyStaticTranslations();
+        initDefaultDemo();
+        clearScreenOnly();
+        clearUiStripsAndOverlay();
+        renderPalette();
+        renderAll();
+        refreshHistoryButtons();
+      </script>
+  </body>
+  
+  </html>
