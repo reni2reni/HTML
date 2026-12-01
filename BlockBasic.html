@@ -78,6 +78,49 @@
       align-items: center;
     }
 
+
+.settings-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.settings-menu summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: #26374b;
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.settings-dropdown {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 10000;
+  min-width: 180px;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 5px 18px #0008;
+}
+
+.settings-dropdown button {
+  width: 100%;
+  text-align: left;
+}
+
+.settings-dropdown hr {
+  width: 100%;
+  border-color: var(--border-subtle);
+}
+
     button {
       cursor: pointer;
       background: #26374b;
@@ -391,6 +434,11 @@
       transition: outline 0.1s, opacity 0.12s;
     }
 
+    .block-node.is-selected { outline: 3px solid #ffffff; outline-offset: 3px; }
+    .nested-dropzone.is-slot-selected { outline: 3px solid #ffffff; outline-offset: 2px; background: rgba(255,255,255,.20); }
+    .block-context-menu { position:fixed; z-index:100000; min-width:150px; padding:5px; background:#111c2b; border:1px solid #8da4c0; border-radius:9px; box-shadow:0 10px 28px rgba(0,0,0,.55); display:none; }
+    .block-context-menu button { display:block; width:100%; text-align:left; border:0; background:transparent; padding:8px 12px; border-radius:6px; }
+    .block-context-menu button:hover { background:#304762; }
     .block-node.dragging-source {
       opacity: 0.36;
     }
@@ -796,6 +844,66 @@
       white-space: pre-wrap;
     }
 
+
+    .var-picker-btn {
+      padding: 4px 6px !important;
+      font-size: 11.5px !important;
+      font-weight: 800 !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #0d9488 !important;
+      border: 1px solid #5eead4 !important;
+      color: #ffffff !important;
+      border-radius: 5px !important;
+      line-height: 1.1;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .var-picker-btn:hover {
+      background: #0f766e !important;
+    }
+
+    .var-dropdown-menu {
+      position: fixed;
+      z-index: 100005;
+      min-width: 140px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px;
+      background: #111c2b;
+      border: 1px solid #5eead4;
+      border-radius: 8px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+      display: none;
+    }
+
+    .var-dropdown-menu button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .var-dropdown-menu button:hover {
+      background: #0d9488;
+      color: #ffffff;
+    }
+
+    .var-dropdown-menu .var-empty {
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
     /* Drag Ghost */
     .drag-ghost {
       position: fixed;
@@ -911,13 +1019,27 @@
       <button class="btn-run" id="btnRun">▶ 実行</button>
       <button class="btn-stop" id="btnStop" disabled>■ 停止</button>
       <button id="btnClearScreen">画面クリア</button>
+      <button id="btnReset">全消去</button>
       <button id="btnUndo" disabled>↶ 元に戻す</button>
       <button id="btnRedo" disabled>↷ やり直し</button>
-      <button id="btnSave">保存</button>
-      <button id="btnLoad">読み込み</button>
-      <button id="btnReset">全消去</button><button id="btnBasSave">BASで保存</button><button id="btnBasLoad">BAS読み込み</button><input type="file" id="basFileInput" accept=".bas" hidden>
+    
+      <details class="settings-menu">
+        <summary id="settingsButton">⚙️</summary>
+        <div class="settings-dropdown">
+          <button id="btnSave">保存</button>
+          <button id="btnLoad">読み込み</button>
+          <button id="btnBasSave">BASで保存</button>
+          <button id="btnBasLoad">BAS読み込み</button>
+          
+          <hr>
+          <button id="btnLanguage">🌐 日本語 / English</button>
+        </div>
+      </details>
+    
+      <input type="file" id="basFileInput" accept=".bas" hidden>
       <input type="file" id="fileInput" accept=".json" hidden>
     </div>
+
   </header>
 
   <main>
@@ -981,6 +1103,12 @@
     </div>
   </div>
 
+  <div id="varDropdownMenu" class="var-dropdown-menu" role="menu"></div>
+  <div id="blockContextMenu" class="block-context-menu" role="menu">
+    <button type="button" data-menu-act="copy">コピー</button>
+    <button type="button" data-menu-act="cut">切り取り</button>
+    <button type="button" data-menu-act="paste">貼り付け</button>
+  </div>
   <script>
     // =========================================================
     // 1. Palette Categories & Block Definitions
@@ -1092,8 +1220,8 @@
 
     const DEFAULTS = {
       rule_start: {},
-      rule_event: { eventType: 'any', targetName: 'btnAction', eventVariable: '' },
-      event_if: { eventType: 'mouse', targetName: 'left' },
+      rule_event: { eventType: 'any', targetName: '', eventVariable: '' },
+      event_if: { eventType: 'mouse', targetName: 'left', eventPhase: 'DOWN' },
       wait: { ms: '300' },
       label: { name: 'MARK_1' },
       print: {
@@ -1264,6 +1392,11 @@
     let editStartSnapshot = null;
 
     let focusedTextInput = null;
+    let selectedBlockId = null;
+    let selectedSlot = null;
+    let blockClipboard = null;
+    let contextBlockId = null;
+    const blockContextMenuEl = document.getElementById('blockContextMenu');
     let runSessionId = 0;
     let activeSessionId = 0;
 
@@ -1686,6 +1819,181 @@
       return block.color || vars.__color || '#0f172a';
     }
 
+    function getSlotList(root, slotRef) {
+      if (!slotRef) return null;
+      const parent = findBlock(root, Number(slotRef.parentId));
+      if (!parent || !CONTAINER_TYPES.has(parent.type)) return null;
+      if (slotRef.slot === 'case') {
+        const c = (parent.cases || []).find(x => x.id === Number(slotRef.caseId));
+        return c ? c.body : null;
+      }
+      return Array.isArray(parent[slotRef.slot]) ? parent[slotRef.slot] : null;
+    }
+    function canPlaceInSlot(type, slotRef, root) {
+      return !!getSlotList(root, slotRef) && !ROOT_TYPES.has(type);
+    }
+    function insertBlockAtSelectedSlot(block) {
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
+      const root = wsMode === 'main' ? program : subroutines;
+      const list = getSlotList(root, selectedSlot);
+      if (!list || !canPlaceInSlot(block.type, selectedSlot, root)) return false;
+      const parent = findBlock(root, Number(selectedSlot.parentId));
+      if (parent) parent.collapsed = false;
+      list.push(block);
+      return true;
+    }
+    function showBlockContextMenu(x, y, blockId) {
+      contextBlockId = blockId;
+      blockContextMenuEl.style.display = 'block';
+      blockContextMenuEl.style.left = Math.min(x, window.innerWidth - 170) + 'px';
+      blockContextMenuEl.style.top = Math.min(y, window.innerHeight - 145) + 'px';
+      blockContextMenuEl.querySelector('[data-menu-act="paste"]').disabled = !blockClipboard;
+    }
+    function hideBlockContextMenu() { blockContextMenuEl.style.display = 'none'; }
+    function cloneBlockForInsert(source) {
+      const copy = JSON.parse(JSON.stringify(source));
+      const reset = b => {
+        b.id = idCounter++;
+        (b.cases || []).forEach(c => { c.id = idCounter++; (c.body || []).forEach(reset); });
+        (b.body || []).forEach(reset);
+        (b.elseBody || []).forEach(reset);
+      };
+      reset(copy);
+      return copy;
+    }
+    function insertClipboardBlock() {
+      if (!blockClipboard) return;
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
+      const root = wsMode === 'main' ? program : subroutines;
+      const item = cloneBlockForInsert(blockClipboard);
+      let inserted = false;
+      mutateWithUndo(() => {
+        if (selectedSlot && canPlaceInSlot(item.type, selectedSlot, root)) inserted = insertBlockAtSelectedSlot(item);
+        if (!inserted) {
+          const refId = contextBlockId ?? selectedBlockId;
+          const owner = refId != null ? findOwnerList(root, refId) : null;
+          if (owner) owner.splice(owner.findIndex(b => b.id === refId) + 1, 0, item);
+          else if (ROOT_TYPES.has(item.type)) root.push(item);
+          else {
+            const parent = [...root].reverse().find(b => ROOT_TYPES.has(b.type));
+            if (parent && Array.isArray(parent.body)) parent.body.push(item);
+          }
+        }
+      });
+      selectedBlockId = item.id;
+      selectedSlot = null;
+      renderAll();
+    }
+    blockContextMenuEl.addEventListener('click', e => {
+      const act = e.target.closest('[data-menu-act]')?.dataset.menuAct;
+      if (!act) return;
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
+      const root = wsMode === 'main' ? program : subroutines;
+      const id = contextBlockId;
+      const blk = id != null ? findBlock(root, id) : null;
+      if (act === 'copy' && blk) blockClipboard = JSON.parse(JSON.stringify(blk));
+      if (act === 'cut' && blk) {
+        blockClipboard = JSON.parse(JSON.stringify(blk));
+        mutateWithUndo(() => deleteBlockById(id));
+        selectedBlockId = null;
+        renderAll();
+      }
+      if (act === 'paste') insertClipboardBlock();
+      hideBlockContextMenu();
+    });
+    document.addEventListener('click', e => { if (!blockContextMenuEl.contains(e.target)) hideBlockContextMenu(); });
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c' && selectedBlockId != null) {
+  
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
+      const root = wsMode === 'main' ? program : subroutines;
+        const b = findBlock(root, selectedBlockId);
+        if (b) blockClipboard = JSON.parse(JSON.stringify(b));
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'v' && blockClipboard) {
+        e.preventDefault(); insertClipboardBlock();
+      }
+    });
+
     // =========================================================
     // 5. Left Palette Rendering & Math Template Insertion
     // =========================================================
@@ -1791,20 +2099,21 @@
       const targetRoot = wsMode === 'main' ? program : subroutines;
       const blk = makeBlock(type);
 
+      let inserted = false;
       mutateWithUndo(() => {
-        if (ROOT_TYPES.has(type)) {
-          targetRoot.push(blk);
-        } else {
-          let parent = [...targetRoot].reverse().find(b => ROOT_TYPES.has(b.type));
-          if (!parent) {
-            parent = makeBlock(wsMode === 'main' ? 'rule_start' : 'sub');
-            targetRoot.push(parent);
+        if (selectedSlot && canPlaceInSlot(type, selectedSlot, targetRoot)) inserted = insertBlockAtSelectedSlot(blk);
+        if (!inserted) {
+          if (ROOT_TYPES.has(type)) targetRoot.push(blk);
+          else {
+            let parent = [...targetRoot].reverse().find(b => ROOT_TYPES.has(b.type));
+            if (!parent) { parent = makeBlock(wsMode === 'main' ? 'rule_start' : 'sub'); targetRoot.push(parent); }
+            parent.collapsed = false;
+            parent.body.push(blk);
           }
-          parent.collapsed = false;
-          parent.body.push(blk);
         }
       });
-
+      selectedBlockId = blk.id;
+      selectedSlot = null;
       syncStripRowHeights();
       renderAll();
     }
@@ -1837,6 +2146,27 @@
     }
 
     function beginWorkspaceDrag(e, id, label) {
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
       const root = wsMode === 'main' ? program : subroutines;
       const blk = findBlock(root, id);
       if (!blk) return;
@@ -1917,6 +2247,27 @@
       if (!dragCtx.active) return;
       e.preventDefault();
       clearNavIndicators();
+
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
 
       const root = wsMode === 'main' ? program : subroutines;
       const draggedObj = dragCtx.from === 'workspace' ? findBlock(root, dragCtx.id) : null;
@@ -2052,6 +2403,27 @@
       e.stopPropagation();
       if (!dragCtx.active) return;
 
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
       const root = wsMode === 'main' ? program : subroutines;
       let targetList = dropPlan.list;
       let insertAt = dropPlan.index;
@@ -2119,8 +2491,161 @@
       return /^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : '#0f172a';
     }
 
-    function fld(key, label, value, cls = '') {
-      return `<label>${esc(label)}<input type="text" class="${cls}" data-key="${key}" value="${esc(value)}"></label>`;
+
+    const varDropdownMenuEl = document.getElementById('varDropdownMenu');
+    let activeVarTargetInput = null;
+    let activeVarInsertMode = 'expr'; // 'expr' (カーソル位置挿入) | 'replace' (変数名置換)
+
+    function getAvailableVariables() {
+      const vars = new Set();
+      (setupVars || []).forEach(v => {
+        const name = String(v.name || '').trim();
+        if (name) vars.add(name);
+      });
+      const scan = list => {
+        if (!Array.isArray(list)) return;
+        for (const b of list) {
+          if (b.type === 'rule_event' && b.eventVariable) vars.add(String(b.eventVariable).trim());
+          if ((b.type === 'let' || b.type === 'input' || b.type === 'textbox' || b.type === 'radio' || b.type === 'checkbox' || b.type === 'slider' || b.type === 'for') && b.variable) {
+            vars.add(String(b.variable).trim());
+          }
+          if (b.type === 'point_get') {
+            if (b.rVar) vars.add(String(b.rVar).trim());
+            if (b.gVar) vars.add(String(b.gVar).trim());
+            if (b.bVar) vars.add(String(b.bVar).trim());
+          }
+          scan(b.body);
+          scan(b.elseBody);
+          if (Array.isArray(b.cases)) {
+            for (const c of b.cases) scan(c.body);
+          }
+        }
+      };
+      scan(program);
+      scan(subroutines);
+      return Array.from(vars).filter(Boolean);
+    }
+
+    let wasTargetFocusedAtOpen = false;
+
+    function openVarDropdown(btnEl, inputEl, mode = 'expr') {
+      wasTargetFocusedAtOpen = (document.activeElement === inputEl);
+      if (wasTargetFocusedAtOpen) {
+        recordSelectionPos(inputEl);
+      } else {
+        savedSelStart = null;
+        savedSelEnd = null;
+      }
+      const vars = getAvailableVariables();
+      activeVarTargetInput = inputEl;
+      activeVarInsertMode = mode;
+
+      if (vars.length === 0) {
+        varDropdownMenuEl.innerHTML = '<div class="var-empty">定義済みの変数がありません</div>';
+      } else {
+        varDropdownMenuEl.innerHTML = vars.map(v =>
+          `<button type="button" data-var-name="${esc(v)}"><span>𝑥 ${esc(v)}</span></button>`
+        ).join('');
+      }
+
+      const rect = btnEl.getBoundingClientRect();
+      varDropdownMenuEl.style.display = 'block';
+      const menuW = Math.max(140, varDropdownMenuEl.offsetWidth || 150);
+      const menuH = varDropdownMenuEl.offsetHeight || 160;
+      const left = Math.min(rect.left, window.innerWidth - menuW - 8);
+      const top = (rect.bottom + menuH > window.innerHeight)
+        ? Math.max(8, rect.top - menuH - 4)
+        : rect.bottom + 4;
+      varDropdownMenuEl.style.left = left + 'px';
+      varDropdownMenuEl.style.top = top + 'px';
+    }
+
+    function hideVarDropdown() {
+      varDropdownMenuEl.style.display = 'none';
+      activeVarTargetInput = null;
+    }
+
+    varDropdownMenuEl.addEventListener('mousedown', e => {
+      // クリック時にinputのフォーカスが外れてselectionStartが失われるのを防ぐ
+      e.preventDefault();
+    });
+
+    let savedSelStart = null;
+    let savedSelEnd = null;
+
+    function recordSelectionPos(el) {
+      if (el && typeof el.selectionStart === 'number') {
+        savedSelStart = el.selectionStart;
+        savedSelEnd = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.selectionStart;
+      }
+    }
+
+    document.addEventListener('selectionchange', () => {
+      const ae = document.activeElement;
+      if (ae && ae.tagName === 'INPUT' && ae.type === 'text' && wsBodyEl.contains(ae)) {
+        focusedTextInput = ae;
+        recordSelectionPos(ae);
+      }
+    });
+
+    varDropdownMenuEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-var-name]');
+      if (!btn || !activeVarTargetInput) return;
+      const varName = btn.dataset.varName;
+      const el = activeVarTargetInput;
+
+      if (editStartSnapshot === null) {
+        editStartSnapshot = snapshotState();
+      }
+
+      const isCursorActive = wasTargetFocusedAtOpen || (document.activeElement === el);
+
+      if (activeVarInsertMode === 'replace' || !isCursorActive) {
+        // 変数専用欄、または入力欄が未選択（カーソルが出ていない）状態なら変数名のみで置き換え
+        el.value = varName;
+        el.focus();
+        if (typeof el.setSelectionRange === 'function') {
+          el.setSelectionRange(varName.length, varName.length);
+        }
+        savedSelStart = varName.length;
+        savedSelEnd = varName.length;
+      } else {
+        // 入力欄にカーソルが出ている時は、現在のカーソル位置（または選択範囲）に挿入
+        const s = (document.activeElement === el && typeof el.selectionStart === 'number')
+          ? el.selectionStart
+          : (savedSelStart !== null ? savedSelStart : el.value.length);
+        const end = (document.activeElement === el && typeof el.selectionEnd === 'number')
+          ? el.selectionEnd
+          : (savedSelEnd !== null ? savedSelEnd : s);
+        const safeS = Math.max(0, Math.min(s, el.value.length));
+        const safeE = Math.max(safeS, Math.min(end, el.value.length));
+
+        el.value = el.value.slice(0, safeS) + varName + el.value.slice(safeE);
+        const pos = safeS + varName.length;
+        el.focus();
+        if (typeof el.setSelectionRange === 'function') {
+          el.setSelectionRange(pos, pos);
+        }
+        savedSelStart = pos;
+        savedSelEnd = pos;
+      }
+
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      hideVarDropdown();
+    });
+
+    document.addEventListener('click', e => {
+      if (!varDropdownMenuEl.contains(e.target) && !e.target.closest('.var-picker-btn')) {
+        hideVarDropdown();
+      }
+    });
+
+    function fld(key, label, value, cls = '', varMode = null) {
+      const btnHtml = varMode
+        ? `<button type="button" class="var-picker-btn" data-var-mode="${varMode}" title="変数リストから挿入">𝑥▾</button>`
+        : '';
+      return `<label>${esc(label)}<input type="text" class="${cls}" data-key="${key}" value="${esc(value)}">${btnHtml}</label>`;
     }
 
     function colorControls(b) {
@@ -2133,12 +2658,12 @@
         <option value="rgb" ${mode === 'rgb' ? 'selected' : ''}>RGB(変数可)</option>
         <option value="expr" ${mode === 'expr' ? 'selected' : ''}>式を保持</option>
       </select></label>`;
-      if (mode === 'expr') return modeSel + fld('colorExpr', '色の式', b.colorExpr ?? 'RGB(0, 0, 0)');
+      if (mode === 'expr') return modeSel + fld('colorExpr', '色の式', b.colorExpr ?? 'RGB(0, 0, 0)', '', 'expr');
       if (mode === 'rgb') {
         return modeSel +
-          fld(rk, 'R', b[rk] ?? '0', 'narrow') +
-          fld(gk, 'G', b[gk] ?? '0', 'narrow') +
-          fld(bk, 'B', b[bk] ?? '0', 'narrow');
+          fld(rk, 'R', b[rk] ?? '0', 'narrow', 'expr') +
+          fld(gk, 'G', b[gk] ?? '0', 'narrow', 'expr') +
+          fld(bk, 'B', b[bk] ?? '0', 'narrow', 'expr');
       }
       return modeSel + `<label>色<input type="color" data-key="color" value="${esc(hexOrDefault(b.color))}"></label>`;
     }
@@ -2169,9 +2694,9 @@
           <option value="left" ${b.align !== 'right' ? 'selected' : ''}>左詰め</option>
           <option value="right" ${b.align === 'right' ? 'selected' : ''}>右詰め</option>
         </select></label>
-        ${fld('x', 'X座標', b.x, 'narrow')}
-        ${fld('width', '幅(auto/式)', b.width, 'narrow')}
-        ${fld('canvasY', 'パネル内Y', b.canvasY, 'narrow')}
+        ${fld('x', 'X座標', b.x, 'narrow', 'expr')}
+        ${fld('width', '幅(auto/式)', b.width, 'narrow', 'expr')}
+        ${fld('canvasY', 'パネル内Y', b.canvasY, 'narrow', 'expr')}
       `;
     }
 
@@ -2213,7 +2738,7 @@
       switch (b.type) {
         case 'rule_start': return `[${countBlocks(b.body)}件]`;
         case 'rule_event': return `種別:${b.eventType} 対象:${b.targetName} 保存:${b.eventVariable||'なし'} [${countBlocks(b.body)}件]`;
-        case 'event_if': return `${b.eventType}:${b.targetName} [${countBlocks(b.body)}件]`;
+        case 'event_if': return `${b.eventType}:${b.targetName} ${b.eventPhase||'DOWN'} [${countBlocks(b.body)}件]`;
         case 'sub': return `${b.name} [${countBlocks(b.body)}件]`;
         case 'wait': return `${b.ms} ms`;
         case 'label': return `${b.name}`;
@@ -2222,8 +2747,8 @@
         case 'clear': return '';
         case 'point': return `(${b.x},${b.y}) r:${b.size} ${colorDesc(b)}`;
         case 'point_get': return `(${b.x},${b.y}) → R:${b.rVar} G:${b.gVar} B:${b.bVar}`;
-        case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} ${b.fill ? '塗' : '枠'} ${colorDesc(b)}`;
-        case 'circle': return `(${b.x},${b.y}) r:${b.r} ${b.fill ? '塗' : '枠'} ${colorDesc(b)}`;
+        case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
+        case 'circle': return `(${b.x},${b.y}) r:${b.r} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
         case 'color': return colorDesc(b);
         case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${b.align} X:${b.x} W:${b.width}]`;
@@ -2266,6 +2791,7 @@
         radio: 'blk-ui',
         checkbox: 'blk-ui',
         slider: 'blk-ui',
+        event_if: 'blk-condition',
         if: 'blk-condition',
         select: 'blk-condition',
         for: 'blk-loop',
@@ -2288,18 +2814,18 @@
 
         switch (b.type) {
           case 'rule_start':
-            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
           case 'event_if': {
             const opts = b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent'];
-            fields = `<label>イベント種別<select data-key="eventType">${['mouse','key','gamepad','button','textbox','radio','checkbox','slider','any'].map(v=>`<option value="${v}" ${b.eventType===v?'selected':''}>${v}</option>`).join('')}</select></label><label class="wide">イベント名<select data-key="targetName">${opts.map(v=>`<option value="${esc(v)}" ${b.targetName===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
-            nested = `<div class="nested-label">一致した場合</div><div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            fields = `<label>イベント種別<select data-key="eventType">${['mouse','key','gamepad','button','textbox','radio','checkbox','slider','any'].map(v=>`<option value="${v}" ${b.eventType===v?'selected':''}>${v}</option>`).join('')}</select></label><label>入力タイミング<select data-key="eventPhase"><option value="DOWN" ${(b.eventPhase||'DOWN')==='DOWN'?'selected':''}>DOWN（押した時）</option><option value="UP" ${b.eventPhase==='UP'?'selected':''}>UP（離した時）</option></select></label><label class="wide">イベント名<select data-key="targetName">${opts.map(v=>`<option value="${esc(v)}" ${b.targetName===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+            nested = `<div class="nested-label">一致した場合</div><div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
           }
           case 'rule_event':
             fields = `
               <label>イベント種別<select data-key="eventType">
-                <option value="any" ${b.eventType === 'any' ? 'selected' : ''}>すべて(イベント名一致)</option>
+                <option value="any" ${b.eventType === 'any' ? 'selected' : ''}>すべてのイベント</option>
                 <option value="button" ${b.eventType === 'button' ? 'selected' : ''}>ボタン押下</option>
                 <option value="textbox" ${b.eventType === 'textbox' ? 'selected' : ''}>テキスト入力</option>
                 <option value="radio" ${b.eventType === 'radio' ? 'selected' : ''}>ラジオ選択</option>
@@ -2309,70 +2835,66 @@
                 <option value="key" ${b.eventType === 'key' ? 'selected' : ''}>キー入力 (A/SHIFT/CTRL/ALT/SPACE/ESC)</option>
                 <option value="gamepad" ${b.eventType === 'gamepad' ? 'selected' : ''}>コントローラー (button0-; axis0-)</option>
               </select></label>
-              <label>イベント名を変数に保存<input data-key="eventVariable" value="${esc(b.eventVariable||'')}" placeholder="例: EV"></label>
-              <label class="wide">イベント対象<select data-key="targetName">${(b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):b.eventType==='button'||b.eventType==='textbox'||b.eventType==='radio'||b.eventType==='checkbox'||b.eventType==='slider'?['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent']:['']).map(v=>`<option value="${esc(v)}" ${String(b.targetName||'')===v?'selected':''}>${esc(v||'(指定なし)')}</option>`).join('')}</select></label>
+              <label>イベント名を変数に保存<input type="text" data-key="eventVariable" value="${esc(b.eventVariable||'')}" placeholder="例: EV"><button type="button" class="var-picker-btn" data-var-mode="replace" title="変数リストから選択">𝑥▾</button></label>
+              <label class="wide">イベント対象<select data-key="targetName">${(b.eventType==='any'?['']:b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):b.eventType==='button'||b.eventType==='textbox'||b.eventType==='radio'||b.eventType==='checkbox'||b.eventType==='slider'?['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent']:['']).map(v=>`<option value="${esc(v)}" ${String(b.targetName||'')===v?'selected':''}>${esc(v||'(すべて)')}</option>`).join('')}</select></label>
             `;
-            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
           case 'sub':
             fields = fld('name', 'サブルーチン名', b.name, 'wide');
-            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END SUB</div>`;
+            nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END SUB</div>`;
             break;
           case 'wait':
-            fields = fld('ms', '待機時間(ms)', b.ms);
+            fields = fld('ms', '待機時間(ms)', b.ms, '', 'expr');
             break;
           case 'label':
             fields = fld('name', 'ラベル名', b.name, 'wide');
             break;
           case 'print':
             fields = fld('text', '文字', b.text, 'wide') +
-                     fld('x', 'X', b.x, 'narrow') +
-                     fld('y', 'Y', b.y, 'narrow') +
-                     fld('size', 'サイズ', b.size, 'narrow') +
+                     fld('x', 'X', b.x, 'narrow', 'expr') +
+                     fld('y', 'Y', b.y, 'narrow', 'expr') +
+                     fld('size', 'サイズ', b.size, 'narrow', 'expr') +
                      colorControls(b);
             break;
           case 'input':
             fields = fld('prompt', '案内', b.prompt, 'wide') +
-                     fld('variable', '変数', b.variable);
+                     fld('variable', '変数', b.variable, '', 'replace');
             break;
           case 'clear':
             break;
           case 'point_get':
-            fields = fld('x', 'X', b.x, 'narrow') + fld('y', 'Y', b.y, 'narrow') + fld('rVar', 'R格納変数', b.rVar) + fld('gVar', 'G格納変数', b.gVar) + fld('bVar', 'B格納変数', b.bVar);
+            fields = fld('x', 'X', b.x, 'narrow', 'expr') + fld('y', 'Y', b.y, 'narrow', 'expr') + fld('rVar', 'R格納変数', b.rVar, '', 'replace') + fld('gVar', 'G格納変数', b.gVar, '', 'replace') + fld('bVar', 'B格納変数', b.bVar, '', 'replace');
             break;
           case 'point':
-            fields = fld('x', 'X', b.x, 'narrow') +
-                     fld('y', 'Y', b.y, 'narrow') +
-                     fld('size', '半径', b.size, 'narrow') +
+            fields = fld('x', 'X', b.x, 'narrow', 'expr') +
+                     fld('y', 'Y', b.y, 'narrow', 'expr') +
+                     fld('size', '半径', b.size, 'narrow', 'expr') +
                      colorControls(b);
             break;
           case 'rect':
-            fields = fld('x', 'X', b.x, 'narrow') +
-                     fld('y', 'Y', b.y, 'narrow') +
-                     fld('w', '幅W', b.w, 'narrow') +
-                     fld('h', '高H', b.h, 'narrow') +
-                     `<label>塗り<select data-key="fill">
-                        <option value="true" ${b.fill ? 'selected' : ''}>塗る</option>
-                        <option value="false" ${!b.fill ? 'selected' : ''}>枠</option>
-                      </select></label>` +
+            fields = fld('x', 'X', b.x, 'narrow', 'expr') +
+                     fld('y', 'Y', b.y, 'narrow', 'expr') +
+                     fld('w', '幅W', b.w, 'narrow', 'expr') +
+                     fld('h', '高H', b.h, 'narrow', 'expr') +
+                     fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
+                b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'), 'narrow', 'expr') +
                      colorControls(b);
             break;
           case 'circle':
-            fields = fld('x', '中心X', b.x, 'narrow') +
-                     fld('y', '中心Y', b.y, 'narrow') +
-                     fld('r', '半径R', b.r, 'narrow') +
-                     `<label>塗り<select data-key="fill">
-                        <option value="true" ${b.fill ? 'selected' : ''}>塗る</option>
-                        <option value="false" ${!b.fill ? 'selected' : ''}>枠</option>
-                      </select></label>` +
+            fields = fld('x', '中心X', b.x, 'narrow', 'expr') +
+                     fld('y', '中心Y', b.y, 'narrow', 'expr') +
+                     fld('r', '半径R', b.r, 'narrow', 'expr') +
+                     fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
+                b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'), 'narrow', 'expr') +
                      colorControls(b);
             break;
           case 'line':
-            fields = fld('x1', 'X1', b.x1, 'narrow') +
-                     fld('y1', 'Y1', b.y1, 'narrow') +
-                     fld('x2', 'X2', b.x2, 'narrow') +
-                     fld('y2', 'Y2', b.y2, 'narrow') +
-                     fld('width', '太さ', b.width, 'narrow') +
+            fields = fld('x1', 'X1', b.x1, 'narrow', 'expr') +
+                     fld('y1', 'Y1', b.y1, 'narrow', 'expr') +
+                     fld('x2', 'X2', b.x2, 'narrow', 'expr') +
+                     fld('y2', 'Y2', b.y2, 'narrow', 'expr') +
+                     fld('width', '太さ', b.width, 'narrow', 'expr') +
                      colorControls(b);
             break;
           case 'color':
@@ -2384,7 +2906,7 @@
                      uiPlacementFields(b);
             break;
           case 'textbox':
-            fields = fld('variable', '変数', b.variable) +
+            fields = fld('variable', '変数', b.variable, '', 'replace') +
                      fld('placeholder', '案内', b.placeholder) +
                      fld('eventName', 'イベント名', b.eventName) +
                      uiPlacementFields(b);
@@ -2393,15 +2915,15 @@
             fields = fld('groupName', 'グループ名', b.groupName) +
                      fld('options', '選択肢ラベル(,区切)', b.options, 'wide') +
                      fld('optionValues', '内部数値(,区切)', b.optionValues || '1,2,3', 'wide') +
-                     fld('variable', '変数', b.variable) +
+                     fld('variable', '変数', b.variable, '', 'replace') +
                      fld('eventName', 'イベント名', b.eventName) +
                      uiPlacementFields(b);
             break;
           case 'checkbox':
             fields = fld('label', 'ラベル', b.label) +
-                     fld('variable', '変数', b.variable) +
-                     fld('checkedVal', 'ON値', b.checkedVal, 'narrow') +
-                     fld('uncheckedVal', 'OFF値', b.uncheckedVal, 'narrow') +
+                     fld('variable', '変数', b.variable, '', 'replace') +
+                     fld('checkedVal', 'ON値', b.checkedVal, 'narrow', 'expr') +
+                     fld('uncheckedVal', 'OFF値', b.uncheckedVal, 'narrow', 'expr') +
                      `<label>初期<select data-key="defaultChecked">
                         <option value="true" ${b.defaultChecked ? 'selected' : ''}>ON</option>
                         <option value="false" ${!b.defaultChecked ? 'selected' : ''}>OFF</option>
@@ -2410,68 +2932,68 @@
                      uiPlacementFields(b);
             break;
           case 'slider':
-            fields = fld('variable', '変数', b.variable) +
-                     fld('min', '最小', b.min, 'narrow') +
-                     fld('max', '最大', b.max, 'narrow') +
-                     fld('step', '刻み', b.step, 'narrow') +
-                     fld('initialVal', '初期値', b.initialVal, 'narrow') +
+            fields = fld('variable', '変数', b.variable, '', 'replace') +
+                     fld('min', '最小', b.min, 'narrow', 'expr') +
+                     fld('max', '最大', b.max, 'narrow', 'expr') +
+                     fld('step', '刻み', b.step, 'narrow', 'expr') +
+                     fld('initialVal', '初期値', b.initialVal, 'narrow', 'expr') +
                      fld('eventName', 'イベント名', b.eventName) +
                      uiPlacementFields(b);
             break;
           case 'if':
-            fields = fld('leftExpr', '左辺', b.leftExpr) +
+            fields = fld('leftExpr', '左辺', b.leftExpr, '', 'expr') +
                      `<label>比較<select data-key="op">
                         ${['<', '<=', '=', '!=', '>', '>='].map(op => `<option value="${op}" ${b.op === op ? 'selected' : ''}>${op}</option>`).join('')}
                       </select></label>` +
-                     fld('rightExpr', '右辺', b.rightExpr);
+                     fld('rightExpr', '右辺', b.rightExpr, '', 'expr');
             nested = `
               <div class="nested-label">THEN</div>
-              <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>
+              <div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>
               <div class="nested-label">ELSE</div>
-              <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="elseBody">${renderBlocksHtml(b.elseBody)}</div>
+              <div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'elseBody' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="elseBody">${renderBlocksHtml(b.elseBody)}</div>
               <div class="nested-label">END IF</div>
             `;
             break;
           case 'for':
-            fields = fld('variable', '変数', b.variable, 'narrow') +
-                     fld('start', '開始', b.start, 'narrow') +
-                     fld('end', '終了', b.end, 'narrow') +
-                     fld('step', '増分', b.step, 'narrow');
-            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">NEXT ${esc(b.variable)}</div>`;
+            fields = fld('variable', '変数', b.variable, 'narrow', 'replace') +
+                     fld('start', '開始', b.start, 'narrow', 'expr') +
+                     fld('end', '終了', b.end, 'narrow', 'expr') +
+                     fld('step', '増分', b.step, 'narrow', 'expr');
+            nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">NEXT ${esc(b.variable)}</div>`;
             break;
           case 'while':
-            fields = fld('cond', '条件式(1で真)', b.cond, 'wide');
-            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">WEND</div>`;
+            fields = fld('cond', '条件式(1で真)', b.cond, 'wide', 'expr');
+            nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">WEND</div>`;
             break;
           case 'loop_count':
-            fields = fld('count', '回数', b.count);
-            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END LOOP</div>`;
+            fields = fld('count', '回数', b.count, '', 'expr');
+            nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END LOOP</div>`;
             break;
           case 'select': {
-            fields = fld('expr', '対象式', b.expr) +
+            fields = fld('expr', '対象式', b.expr, '', 'expr') +
                      `<button type="button" class="small-action-btn" data-act="add-case">＋ CASE追加</button>`;
             const casesHtml = (b.cases || []).map((c, idx) => `
               <div class="case-card">
                 <div class="case-card-head">
                   <label>CASE ${idx + 1} 値/式
-                    <input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}">
+                    <input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="変数リストから挿入">𝑥▾</button>
                   </label>
                   <button type="button" class="small-action-btn" data-act="del-case" data-case-id="${c.id}">✕ 削除</button>
                 </div>
-                <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="case" data-case-id="${c.id}">${renderBlocksHtml(c.body)}</div>
+                <div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'case' && selectedSlot.caseId === c.id ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="case" data-case-id="${c.id}">${renderBlocksHtml(c.body)}</div>
               </div>
             `).join('');
             nested = `
               ${casesHtml}
               <div class="nested-label">ELSE</div>
-              <div class="nested-dropzone" data-parent-id="${b.id}" data-slot="elseBody">${renderBlocksHtml(b.elseBody)}</div>
+              <div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'elseBody' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="elseBody">${renderBlocksHtml(b.elseBody)}</div>
               <div class="nested-label">END SELECT</div>
             `;
             break;
           }
           case 'let':
-            fields = fld('variable', '変数', b.variable) +
-                     fld('value', '値/式', b.value, 'wide');
+            fields = fld('variable', '変数', b.variable, '', 'replace') +
+                     fld('value', '値/式', b.value, 'wide', 'expr');
             break;
           case 'gosub':
             fields = fld('target', 'SUB名', b.target, 'wide');
@@ -2484,7 +3006,7 @@
         }
 
         return `
-          <div class="block-node ${blockColorClass(b.type)} ${b.collapsed ? 'collapsed' : ''}" data-id="${b.id}">
+          <div class="block-node ${blockColorClass(b.type)} ${b.collapsed ? 'collapsed' : ''} ${selectedBlockId === b.id ? 'is-selected' : ''}" data-id="${b.id}">
             <div class="left-drag-tab" draggable="true" title="ドラッグして移動・挿入">⋮⋮</div>
             <div class="block-main">
               <div class="block-title-bar">
@@ -2532,6 +3054,27 @@
     }
 
     function allCollapsed() {
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
       const root = wsMode === 'main' ? program : subroutines;
       const check = arr => arr.every(b =>
         b.collapsed &&
@@ -2568,15 +3111,16 @@
         switch (b.type) {
           case 'init_vars': out.push(`${pad}REM === 初期設定（変数定義） ===`); break;
           case 'rule_start': out.push(`${pad}REM --- [起動時ルール: ${b.name || 'START'}] ---`); blocksToBasicLines(b.body || [],indent+1,out); out.push(`${pad}REM --- END START ---`); break;
-          case 'event_if': out.push(`${pad}REM EventIF ${b.eventType} ${JSON.stringify(b.targetName)}`); blocksToBasicLines(b.body||[],indent+1,out); break;
+          case 'event_if': out.push(`${pad}EVENTIF ${b.eventType||'mouse'} ${JSON.stringify(b.targetName||'')} ${b.eventPhase||'DOWN'} THEN`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}ENDEVENTIF`); break;
           case 'rule_event': out.push(`${pad}REM --- [イベントルール: ${b.eventType || 'CLICK'} "${b.targetName || ''}"] ---`); blocksToBasicLines(b.body||[],indent+1,out); out.push(`${pad}REM --- END EVENT ---`); break;
           case 'print': out.push(`${pad}PRINT "${String(b.text??'').replace(/"/g,'""')}", ${b.x??0}, ${b.y??0}, ${b.size??24}, ${formatColorExpr(b)}`); break;
           case 'input': out.push(`${pad}INPUT "${String(b.prompt??'').replace(/"/g,'""')}", ${b.variable||'A$'}`); break;
           case 'clear': out.push(`${pad}CLS`); break;
           case 'point': out.push(`${pad}PSET (${b.x??0}, ${b.y??0}), ${b.size??4}, ${formatColorExpr(b)}`); break;
           case 'point_get': out.push(`${pad}POINT (${b.x??0}, ${b.y??0}) -> ${b.rVar||'R'}, ${b.gVar||'G'}, ${b.bVar||'B'}`); break;
-          case 'rect': out.push(`${pad}LINE (${b.x??0}, ${b.y??0})-(${b.rawX2!==undefined?b.rawX2:`${b.x??0}+${b.w??0}`}, ${b.rawY2!==undefined?b.rawY2:`${b.y??0}+${b.h??0}`}), ${formatColorExpr(b)}, ${b.fill?'BF':'B'}`); break;
-          case 'circle': out.push(`${pad}CIRCLE (${b.x??0}, ${b.y??0}), ${b.r??20}, ${formatColorExpr(b)}${b.fill?', F':''}`); break;
+          case 'rect': out.push(`${pad}LINE (${b.x ?? 0}, ${b.y ?? 0})-(${b.rawX2 !== undefined ? b.rawX2 : `${b.x ?? 0}+${b.w ?? 0}`}, ${b.rawY2 !== undefined ? b.rawY2 : `${b.y ?? 0}+${b.h ?? 0}`}), ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`); break;
+
+          case 'circle': out.push(`${pad}CIRCLE (${b.x ?? 0}, ${b.y ?? 0}), ${b.r ?? 20}, ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`); break;
           case 'line': out.push(`${pad}LINE (${b.x1??0}, ${b.y1??0})-(${b.x2??0}, ${b.y2??0}), ${formatColorExpr(b)}, ${b.width??1}`); break;
           case 'color': out.push(`${pad}COLOR ${formatColorExpr(b)}`); break;
           case 'let': out.push(`${pad}LET ${b.variable||'X'} = ${b.value??0}`); break;
@@ -2646,11 +3190,12 @@
       const add=b=>{b.id=idCounter++;let cur=stack[stack.length-1];cur.list.push(b);};
       for(let line of lines){
         if(/^END SELECT$/i.test(line)){ while(stack.length>1 && stack[stack.length-1].block?.type!=='select') stack.pop(); if(stack.length>1)stack.pop(); continue;}
-        if(/^END SUB$/i.test(line)||/^END IF$/i.test(line)||/^NEXT\b/i.test(line)||/^WEND$/i.test(line)||/^END LOOP$/i.test(line)||/^END EVENT$/i.test(line)||/^END START$/i.test(line)){if(stack.length>1)stack.pop();continue;}
+        if(/^END SUB$/i.test(line)||/^ENDEVENTIF$/i.test(line)||/^END IF$/i.test(line)||/^NEXT\b/i.test(line)||/^WEND$/i.test(line)||/^END LOOP$/i.test(line)||/^END EVENT$/i.test(line)||/^END START$/i.test(line)){if(stack.length>1)stack.pop();continue;}
         if(/^ELSE$/i.test(line)){let c=stack[stack.length-1]; if(c.block){c.block.elseBody=[];c.list=c.block.elseBody;}continue;}
         if(/^CASE ELSE$/i.test(line)){let si=-1;for(let j=stack.length-1;j>=0;j--)if(stack[j].block?.type==='select'){si=j;break;}if(si>=0){stack.length=si+1;const sel=stack[si].block;sel.elseBody=[];stack.push({list:sel.elseBody,block:{type:'case_else',parent:sel}});}continue;}
         let b=null, m;
         if((m=line.match(/^SUB\s+(\S+)/i)))b={type:'sub',name:m[1],body:[]};
+        else if((m=line.match(/^EVENTIF\s+(\S+)\s+("(?:[^"]|"")*"|\S*)(?:\s+(UP|DOWN))?\s+THEN$/i))){let target=m[2];try{target=JSON.parse(target);}catch(e){target=target.replace(/^['"]|['"]$/g,'');}b={type:'event_if',eventType:m[1],targetName:target,eventPhase:(m[3]||'DOWN').toUpperCase(),body:[]};}
         else if((m=line.match(/^IF\s+(.+?)\s*(<=|>=|<>|=|<|>)\s*(.+?)\s+THEN$/i)))b={type:'if',leftExpr:m[1],op:m[2],rightExpr:m[3],body:[],elseBody:[]};
         else if((m=line.match(/^FOR\s+(\w+)\s*=\s*(.*?)\s+TO\s+(.*?)\s+STEP\s+(.*)$/i)))b={type:'for',variable:m[1],start:m[2],end:m[3],step:m[4],body:[]};
         else if((m=line.match(/^WHILE\s+(.+)$/i)))b={type:'while',cond:m[1],body:[]};
@@ -2668,15 +3213,44 @@
         else if((m=line.match(/^COLOR\s+(.+)$/i)))b={type:'color',color:m[1]};
         else if((m=line.match(/^PRINT\s+"(.*?)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(.+)$/i)))b={type:'print',text:m[1],x:m[2],y:m[3],size:m[4],color:m[5]};
         // LINE rectangle syntax: parse coordinate pairs with nested expressions and preserve color/fill.
-        else if((m=line.match(/^LINE\s*\((.*?)\)-\((.*?)\),\s*(.+)$/i))){
-          const xy1=parseBasicArgs(m[1]), xy2=parseBasicArgs(m[2]), tail=parseBasicArgs(m[3]);
-          if(xy1.length>=2&&xy2.length>=2&&tail.length>=1){
-            const x1=xy1[0],y1=xy1[1],x2=xy2[0],y2=xy2[1],style=String(tail[1]??'').toUpperCase();
-            b={type:'rect',x:x1,y:y1,w:`(${x2})-(${x1})`,h:`(${y2})-(${y1})`,rawX2:x2,rawY2:y2,color:tail[0],fill:style==='BF'||style==='F'};
+        else if ((m = line.match(/^LINE\s*\((.*?)\)-\((.*?)\),\s*(.+)$/i))) {
+          const xy1 = parseBasicArgs(m[1]), xy2 = parseBasicArgs(m[2]), tail = parseBasicArgs(m[3]);
+          if (xy1.length >= 2 && xy2.length >= 2 && tail.length >= 1) {
+            const x1 = xy1[0], y1 = xy1[1], x2 = xy2[0], y2 = xy2[1];
+            const style = String(tail[1] ?? '0').trim();
+            const fill = /^(BF|F)$/i.test(style) ? '1' :
+              /^B$/i.test(style) ? '0' : style;
+            b = { type: 'rect', x: x1, y: y1, w: `(${x2})-(${x1})`, h: `(${y2})-(${y1})`, rawX2: x2, rawY2: y2, color: tail[0], fill };
           }
         }
         else if((m=line.match(/^PSET\s*\((.*?),\s*(.*?)\),\s*(.*?),\s*(.+)$/i)))b={type:'point',x:m[1],y:m[2],size:m[3],color:m[4]};
-        else if((m=line.match(/^CIRCLE\s*\((.*?),\s*(.*?)\),\s*(.*?)(?:,\s*(F))?$/i))){const tail=parseBasicArgs(m[3]);const radius=tail[0]??20,colorExpr=String(tail[1]??'#222222').trim();b={type:'circle',x:m[1],y:m[2],r:radius,color:'#222222',fill:!!m[4]};if(/^RGB\s*\(/i.test(colorExpr)){const rgbMatch=colorExpr.match(/^RGB\s*\((.*)\)$/i);const rgbArgs=rgbMatch?parseBasicArgs(rgbMatch[1]):[];if(rgbArgs.length===3){b.colorMode='rgb';b.cr=rgbArgs[0];b.cg=rgbArgs[1];b.cb=rgbArgs[2];}else{b.colorMode='expr';b.colorExpr=colorExpr;}}else{b.color=colorExpr;b.colorMode='picker';}}
+        else if ((m = line.match(/^CIRCLE\s*\((.*?),\s*(.*?)\),\s*(.+)$/i))) {
+          const tail = parseBasicArgs(m[3]);
+          const radius = tail[0] ?? 20;
+          const colorExpr = String(tail[1] ?? '#222222').trim();
+          const fillRaw = String(tail[2] ?? '0').trim();
+          const fill = /^(F|BF)$/i.test(fillRaw) ? '1' :
+            /^B$/i.test(fillRaw) ? '0' : fillRaw;
+
+          b = { type: 'circle', x: m[1], y: m[2], r: radius, color: '#222222', fill };
+
+          if (/^RGB\s*\(/i.test(colorExpr)) {
+            const rgbMatch = colorExpr.match(/^RGB\s*\((.*)\)$/i);
+            const rgbArgs = rgbMatch ? parseBasicArgs(rgbMatch[1]) : [];
+            if (rgbArgs.length === 3) {
+              b.colorMode = 'rgb';
+              b.cr = rgbArgs[0];
+              b.cg = rgbArgs[1];
+              b.cb = rgbArgs[2];
+            } else {
+              b.colorMode = 'expr';
+              b.colorExpr = colorExpr;
+            }
+          } else {
+            b.color = colorExpr;
+            b.colorMode = 'picker';
+          }
+        }
         // UI commands: parse comma-separated arguments while respecting quoted strings.
         else if((m=line.match(/^UI\s+(BUTTON|TEXTBOX|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))){
           const kind=m[1].toUpperCase(), args=parseBasicArgs(m[2]);
@@ -2722,6 +3296,27 @@
     function renderAll() {
       tabMain.classList.toggle('active', wsMode === 'main');
       tabSub.classList.toggle('active', wsMode === 'sub');
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
       const root = wsMode === 'main' ? program : subroutines;
       blockCounterEl.textContent = `${countBlocks(root)}ブロック`;
       btnToggleAllSummary.textContent = allCollapsed() ? '▾ すべて展開表示' : '▸ すべて簡易表示';
@@ -2792,11 +3387,68 @@
         });
       });
 
+
+
+      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
+        vBtn.addEventListener('mousedown', e => {
+          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
+          e.preventDefault();
+        });
+        vBtn.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          const labelEl = vBtn.closest('label');
+          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          if (!inputEl) return;
+          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
+            hideVarDropdown();
+          } else {
+            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
+          }
+        });
+      });
+
       const root = wsMode === 'main' ? program : subroutines;
+      wsBodyEl.querySelectorAll('.nested-dropzone').forEach(zone => {
+        zone.addEventListener('contextmenu', e => {
+          e.preventDefault(); e.stopPropagation();
+          selectedSlot = { parentId: Number(zone.dataset.parentId), slot: zone.dataset.slot || 'body', ...(zone.dataset.caseId ? {caseId:Number(zone.dataset.caseId)} : {}) };
+          selectedBlockId = null;
+          contextBlockId = null;
+          showBlockContextMenu(e.clientX, e.clientY, null);
+          wsBodyEl.querySelectorAll('.nested-dropzone.is-slot-selected').forEach(el => el.classList.remove('is-slot-selected'));
+          zone.classList.add('is-slot-selected');
+        });
+        zone.addEventListener('click', e => {
+          if (e.target.closest('.block-node')) return;
+          e.stopPropagation();
+          selectedSlot = { parentId: Number(zone.dataset.parentId), slot: zone.dataset.slot || 'body', ...(zone.dataset.caseId ? {caseId:Number(zone.dataset.caseId)} : {}) };
+          selectedBlockId = null;
+          wsBodyEl.querySelectorAll('.nested-dropzone.is-slot-selected').forEach(el => el.classList.remove('is-slot-selected'));
+          zone.classList.add('is-slot-selected');
+          wsBodyEl.querySelectorAll('.block-node.is-selected').forEach(el => el.classList.remove('is-selected'));
+        });
+      });
       wsBodyEl.querySelectorAll('.block-node').forEach(nodeEl => {
         const bid = Number(nodeEl.dataset.id);
         const blk = findBlock(root, bid);
         if (!blk) return;
+        nodeEl.addEventListener('click', e => {
+          // 入れ子スロット内でも、クリックされた最も内側のブロック自身は選択できる。
+          // 親ブロックのイベントは、クリック対象が別の子ブロックなら無視する。
+          if (e.target.closest('.block-node') !== nodeEl) return;
+          if (e.target.closest('input,select,button')) return;
+          selectedBlockId = bid;
+          selectedSlot = null;
+          renderAll();
+        });
+        nodeEl.addEventListener('contextmenu', e => {
+          e.preventDefault(); e.stopPropagation();
+          selectedBlockId = bid; selectedSlot = null;
+          showBlockContextMenu(e.clientX, e.clientY, bid);
+          wsBodyEl.querySelectorAll('.block-node.is-selected').forEach(el => el.classList.remove('is-selected'));
+          nodeEl.classList.add('is-selected');
+        });
 
         const tab = nodeEl.querySelector(':scope > .left-drag-tab');
         if (tab) {
@@ -2860,7 +3512,7 @@
           });
 
           const applyVal = () => {
-            if (k === 'fill' || k === 'defaultChecked') {
+            if (k === 'defaultChecked') {
               blk[k] = ctrl.value === 'true';
             } else {
               blk[k] = ctrl.value;
@@ -3369,7 +4021,11 @@
             ctx.fillStyle = col;
             ctx.strokeStyle = col;
             ctx.lineWidth = 2;
-            if (b.fill) ctx.fillRect(x, y, w, h);
+            const fillMode = Number(evalExpr(
+              b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'),
+              vars
+            ));
+            if (fillMode === 1) ctx.fillRect(x, y, w, h);
             else ctx.strokeRect(x, y, w, h);
             break;
           }
@@ -3384,7 +4040,11 @@
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(x, y, rad, 0, Math.PI * 2);
-            if (b.fill) ctx.fill();
+            const fillMode = Number(evalExpr(
+              b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'),
+              vars
+            ));
+            if (fillMode === 1) ctx.fill();
             else ctx.stroke();
             break;
           }
@@ -3412,7 +4072,7 @@
             break;
 
           case 'event_if': {
-            const ok = String(vars.__EVENT_TYPE||'') === String(b.eventType||'') && String(vars.__EVENT_NAME||'') === String(b.targetName||'');
+            const ok = String(vars.__EVENT_TYPE||'') === String(b.eventType||'') && String(vars.__EVENT_NAME||'') === String(b.targetName||'') && String(vars.__EVENT_PHASE||'DOWN') === String(b.eventPhase||'DOWN');
             if(ok){ const retSig=await executeSequence(b.body||[],vars,callCtx,sessionId); if(retSig==='return') return 'return'; }
             break;
           }
@@ -3489,16 +4149,16 @@
       return null;
     }
 
-    async function dispatchUiEvent(evKind, evTarget, sessionId) {
+    async function dispatchUiEvent(evKind, evTarget, sessionId, evPhase = 'DOWN') {
       const matchedRules = program.filter(b => {
         if (b.type !== 'rule_event') return false;
         const kindOk = !b.eventType || b.eventType === 'any' || b.eventType === evKind;
-        const nameOk = String(b.targetName || '').trim() === String(evTarget || '').trim();
+        const nameOk = !String(b.targetName || '').trim() || String(b.targetName).trim() === String(evTarget || '').trim();
         return kindOk && nameOk;
       });
 
       if (matchedRules.length === 0) return;
-      rtVars.__EVENT_TYPE = evKind; rtVars.__EVENT_NAME = evTarget;
+      rtVars.__EVENT_TYPE = evKind; rtVars.__EVENT_NAME = evTarget; rtVars.__EVENT_PHASE = evPhase;
       matchedRules.forEach(r=>{ if(r.eventVariable) rtVars[String(r.eventVariable).trim()] = evTarget; });
 
       activeSessionId = sessionId;
@@ -3526,31 +4186,99 @@
 
     // Keyboard, mouse and gamepad rule events (target names: key names, left/right/middle/wheel_up/wheel_down, button0.., axis0..)
     const canvasInput = document.getElementById('mainCanvas');
+    const normalizeEventKey = e => ({' ':'SPACE','Escape':'ESC','Control':'CTRL','ControlLeft':'CTRL','ControlRight':'CTRL','Shift':'SHIFT','Alt':'ALT','ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT'}[e.key] || e.key.toUpperCase());
     document.addEventListener('keydown', e => {
       if (e.repeat) return;
-      const keyName = ({' ':'SPACE','Escape':'ESC','Control':'CTRL','ControlLeft':'CTRL','ControlRight':'CTRL','Shift':'SHIFT','Alt':'ALT','ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT'}[e.key] || e.key.toUpperCase());
-      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName||'').toUpperCase() === keyName)) dispatchUiEvent('key', keyName, runSessionId);
+      const keyName = normalizeEventKey(e);
+      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName||'').toUpperCase() === keyName)) dispatchUiEvent('key', keyName, runSessionId, 'DOWN');
+    });
+    document.addEventListener('keyup', e => {
+      const keyName = normalizeEventKey(e);
+      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName||'').toUpperCase() === keyName)) dispatchUiEvent('key', keyName, runSessionId, 'UP');
     });
     if (canvasInput) {
-      canvasInput.addEventListener('mousedown', e => {
-        const target = e.button === 0 ? 'left' : e.button === 1 ? 'middle' : e.button === 2 ? 'right' : `button${e.button}`;
-        dispatchUiEvent('mouse', target, runSessionId);
-      });
+      const mouseButtonName = e => e.button === 0 ? 'left' : e.button === 1 ? 'middle' : e.button === 2 ? 'right' : `button${e.button}`;
+      canvasInput.addEventListener('mousedown', e => dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'DOWN'));
+      document.addEventListener('mouseup', e => dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'UP'));
       canvasInput.addEventListener('contextmenu', e => e.preventDefault());
       canvasInput.addEventListener('wheel', e => { dispatchUiEvent('mouse', e.deltaY < 0 ? 'wheel_up' : 'wheel_down', runSessionId); }, {passive:true});
     }
+    // GAMEPADはアプリ起動時から監視する。接続後に再実行しなくても入力できるようにする。
     let gamepadPrevious = {};
     let gamepadPollHandle = null;
+    let gamepadEventsArmed = false;
+    const gamepadConnectedLogged = new Set();
+
     function pollGamepads() {
       if (!navigator.getGamepads) return;
-      const pads = navigator.getGamepads();
-      for (const pad of pads) if (pad) {
-        pad.buttons.forEach((btn,i) => { if (btn.pressed && !gamepadPrevious[`${pad.index}:button${i}`]) dispatchUiEvent('gamepad', `button${i}`, runSessionId); gamepadPrevious[`${pad.index}:button${i}`]=btn.pressed; });
-        pad.axes.forEach((axis,i) => { const key=`${pad.index}:axis${i}`; if (Math.abs(axis)>0.25 && !gamepadPrevious[key]) dispatchUiEvent('gamepad', `axis${i}`, runSessionId); gamepadPrevious[key]=Math.abs(axis)>0.25; });
+      let pads;
+      try {
+        pads = navigator.getGamepads();
+      } catch (err) {
+        return;
+      }
+      for (const pad of pads) {
+        if (!pad || pad.connected === false) continue;
+        if (!gamepadConnectedLogged.has(pad.index)) {
+          gamepadConnectedLogged.add(pad.index);
+          writeLog('GAMEPAD接続: ' + (pad.id || 'コントローラー'));
+        }
+        pad.buttons.forEach((btn, i) => {
+          const key = `${pad.index}:button${i}`;
+          const pressed = !!btn && (!!btn.pressed || Number(btn.value) > 0.5);
+          if (gamepadEventsArmed && pressed !== !!gamepadPrevious[key]) {
+            dispatchUiEvent('gamepad', `button${i}`, runSessionId, pressed ? 'DOWN' : 'UP');
+          }
+          gamepadPrevious[key] = pressed;
+        });
+        pad.axes.forEach((axis, i) => {
+          const key = `${pad.index}:axis${i}`;
+          const pressed = Math.abs(Number(axis) || 0) > 0.25;
+          if (gamepadEventsArmed && pressed !== !!gamepadPrevious[key]) {
+            dispatchUiEvent('gamepad', `axis${i}`, runSessionId, pressed ? 'DOWN' : 'UP');
+          }
+          gamepadPrevious[key] = pressed;
+        });
       }
     }
-    function startGamepadPolling(){ if(gamepadPollHandle) clearInterval(gamepadPollHandle); gamepadPollHandle=setInterval(pollGamepads,100); }
-    function stopGamepadPolling(){ if(gamepadPollHandle){clearInterval(gamepadPollHandle);gamepadPollHandle=null;} gamepadPrevious={}; }
+
+    function startGamepadPolling() {
+      if (gamepadPollHandle) return;
+      pollGamepads();
+      gamepadPollHandle = setInterval(pollGamepads, 50);
+    }
+
+    function stopGamepadPolling() {
+      gamepadEventsArmed = false;
+      if (gamepadPollHandle) {
+        clearInterval(gamepadPollHandle);
+        gamepadPollHandle = null;
+      }
+      gamepadPrevious = {};
+    }
+
+    // 接続イベントを受けたら即座に再取得し、以後もバックグラウンドで監視する。
+    window.addEventListener('gamepadconnected', e => {
+      gamepadPrevious = {};
+      gamepadConnectedLogged.add(e.gamepad.index);
+      writeLog('GAMEPAD接続: ' + (e.gamepad.id || 'コントローラー'));
+      pollGamepads();
+      startGamepadPolling();
+    });
+    window.addEventListener('gamepaddisconnected', e => {
+      gamepadConnectedLogged.delete(e.gamepad.index);
+      Object.keys(gamepadPrevious).forEach(key => {
+        if (key.startsWith(`${e.gamepad.index}:`)) delete gamepadPrevious[key];
+      });
+      writeLog('GAMEPAD切断: ' + (e.gamepad.id || 'コントローラー'));
+    });
+    window.addEventListener('focus', pollGamepads);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) pollGamepads();
+    });
+
+    // ページを開いた時点で監視開始。Runボタンを押し直す必要はない。
+    startGamepadPolling();
 
     async function runProgram() {
       const sid = ++runSessionId;
@@ -3568,6 +4296,7 @@
         if (k) rtVars[k] = evalExpr(sv.value, rtVars);
       }
 
+      gamepadEventsArmed = true;
       startGamepadPolling();
       const startRules = program.filter(b => b.type === 'rule_start');
       if (startRules.length === 0) {
@@ -3602,7 +4331,7 @@
     // =========================================================
     btnRun.addEventListener('click', runProgram);
     btnStop.addEventListener('click', () => {
-      stopGamepadPolling();
+      gamepadEventsArmed = false;
       runSessionId++;
       btnStop.disabled = true;
       execStatusEl.textContent = '停止';
@@ -3823,6 +4552,31 @@
       subScene.body.push(cls, prt, resetN, sel);
       subroutines = [subScene];
     }
+
+    // 設定メニューを閉じる処理
+      const settingsMenu = document.querySelector('.settings-menu');
+      const settingsDropdown = document.querySelector('.settings-dropdown');
+
+      // メニュー内の項目を選んだら閉じる
+      settingsDropdown.addEventListener('click', (e) => {
+        if (e.target.closest('button')) {
+          settingsMenu.open = false;
+        }
+      });
+
+      // メニューの外側をクリックしたら閉じる
+      document.addEventListener('click', (e) => {
+        if (!settingsMenu.contains(e.target)) {
+          settingsMenu.open = false;
+        }
+      });
+
+      // Escapeキーでも閉じる
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          settingsMenu.open = false;
+        }
+      });
 
     initDefaultDemo();
     clearScreenOnly();
