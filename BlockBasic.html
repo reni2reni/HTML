@@ -741,11 +741,23 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 0 8px;
+      padding: 0 4px;
       font-size: 12.5px;
       font-weight: 700;
       white-space: nowrap;
       border-radius: 6px;
+    }
+
+    .ui-strip-item.has-custom-width > * {
+      width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box;
+    }
+
+    .ui-strip-item.has-custom-width .rt-slider {
+      flex: 1 1 auto;
+      min-width: 24px;
+      width: auto !important;
     }
 
     .ui-strip-item.row-2 {
@@ -1007,6 +1019,23 @@
   flex-shrink: 0;
   margin-top: 8px;
 }
+/* 実行パネル ON/OFF */
+main.execution-hidden {
+  grid-template-columns: 280px minmax(380px, 1fr);
+}
+
+main.execution-hidden .right-panel {
+  display: none;
+}
+
+main.execution-visible {
+  grid-template-columns: 280px minmax(380px, 1fr) minmax(340px, 40%);
+}
+
+#btnToggleExecution {
+  background: #334155;
+  border-color: #64748b;
+}
   </style>
 </head>
 <body>
@@ -1017,6 +1046,7 @@
     </div>
     <div class="toolbar">
       <button class="btn-run" id="btnRun">▶ 実行</button>
+      <button id="btnToggleExecution">実行画面 OFF</button>
       <button class="btn-stop" id="btnStop" disabled>■ 停止</button>
       <button id="btnClearScreen">画面クリア</button>
       <button id="btnReset">全消去</button>
@@ -1042,7 +1072,7 @@
 
   </header>
 
-  <main>
+  <main class="execution-hidden">
     <!-- Left Panel: Collapsible Command Palette -->
     <section class="panel">
       <div class="panel-head">
@@ -1297,7 +1327,7 @@
         row: '1',
         align: 'left',
         x: '0',
-        width: 'auto',
+        width: '80',
         canvasY: '20'
       },
       textbox: {
@@ -1308,7 +1338,7 @@
         row: '1',
         align: 'left',
         x: '130',
-        width: '150',
+        width: '80',
         canvasY: '20'
       },
       radio: {
@@ -1321,7 +1351,7 @@
         row: '1',
         align: 'left',
         x: '300',
-        width: 'auto',
+        width: '80',
         canvasY: '65'
       },
       checkbox: {
@@ -1335,7 +1365,7 @@
         row: '1',
         align: 'left',
         x: '0',
-        width: 'auto',
+        width: '80',
         canvasY: '110'
       },
       slider: {
@@ -1608,7 +1638,7 @@
       '行': 'Row',
       '整列': 'Align',
       'X座標': 'X Pos',
-      '幅(auto/式)': 'Width(auto/expr)',
+      '幅': 'Width',
       'パネル内Y': 'Canvas Y',
       'イベント種別': 'Event Type',
       '入力タイミング': 'Phase',
@@ -1667,6 +1697,9 @@
       'パネル内': 'Inside Canvas',
       '1行目': 'Row 1',
       '2行目': 'Row 2',
+      '左詰め自動': 'Auto Left',
+      '右詰め自動': 'Auto Right',
+      '座標': 'X Coord',
       '左詰め': 'Align Left',
       '右詰め': 'Align Right',
       'DOWN（押した時）': 'DOWN (Pressed)',
@@ -1750,7 +1783,6 @@
         logBoxEl.textContent = t('readyLog');
       }
 
-      // Dynamic empty dropzone CSS text via style element
       let langStyleEl = document.getElementById('dynamicLangStyle');
       if (!langStyleEl) {
         langStyleEl = document.createElement('style');
@@ -2224,11 +2256,8 @@
       return !!getSlotList(root, slotRef) && !ROOT_TYPES.has(type);
     }
     function insertBlockAtSelectedSlot(block) {
-
-
       wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
         vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
           e.preventDefault();
         });
         vBtn.addEventListener('click', e => {
@@ -2274,27 +2303,6 @@
     }
     function insertClipboardBlock() {
       if (!blockClipboard) return;
-
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
-
       const root = wsMode === 'main' ? program : subroutines;
       const item = cloneBlockForInsert(blockClipboard);
       let inserted = false;
@@ -2318,27 +2326,6 @@
     blockContextMenuEl.addEventListener('click', e => {
       const act = e.target.closest('[data-menu-act]')?.dataset.menuAct;
       if (!act) return;
-
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
-
       const root = wsMode === 'main' ? program : subroutines;
       const id = contextBlockId;
       const blk = id != null ? findBlock(root, id) : null;
@@ -2355,28 +2342,7 @@
     document.addEventListener('click', e => { if (!blockContextMenuEl.contains(e.target)) hideBlockContextMenu(); });
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c' && selectedBlockId != null) {
-  
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
-
-      const root = wsMode === 'main' ? program : subroutines;
+        const root = wsMode === 'main' ? program : subroutines;
         const b = findBlock(root, selectedBlockId);
         if (b) blockClipboard = JSON.parse(JSON.stringify(b));
       }
@@ -2436,7 +2402,6 @@
         const catTitle = currentLang === 'en' ? (CAT_TITLES_EN[cat.id] || cat.title) : cat.title;
         trig.innerHTML = `<span>${esc(catTitle)}</span><span>${isOpen ? '▾' : '▸'}</span>`;
         trig.addEventListener('click', () => {
-          // Clicking an open category closes it
           openCatId = isOpen ? null : cat.id;
           renderPalette();
         });
@@ -2518,7 +2483,7 @@
     // =========================================================
     let dragCtx = {
       active: false,
-      from: null, // 'palette' | 'workspace'
+      from: null,
       type: null,
       id: null,
       label: ''
@@ -2541,27 +2506,6 @@
     }
 
     function beginWorkspaceDrag(e, id, label) {
-
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
-
       const root = wsMode === 'main' ? program : subroutines;
       const blk = findBlock(root, id);
       if (!blk) return;
@@ -2643,32 +2587,10 @@
       e.preventDefault();
       clearNavIndicators();
 
-
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
-
       const root = wsMode === 'main' ? program : subroutines;
       const draggedObj = dragCtx.from === 'workspace' ? findBlock(root, dragCtx.id) : null;
       const isRootOnly = ROOT_TYPES.has(dragCtx.type);
 
-      // Check collapsed container direct drop
       if (!isRootOnly) {
         const collapsedEls = Array.from(wsBodyEl.querySelectorAll('.block-node.collapsed'));
         let hitCollapsed = null;
@@ -2710,7 +2632,6 @@
         }
       }
 
-      // Find deepest nested dropzone under cursor
       let deepZone = null;
       if (!isRootOnly) {
         const zones = Array.from(wsBodyEl.querySelectorAll('.nested-dropzone'));
@@ -2798,27 +2719,6 @@
       e.stopPropagation();
       if (!dragCtx.active) return;
 
-
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
-
       const root = wsMode === 'main' ? program : subroutines;
       let targetList = dropPlan.list;
       let insertAt = dropPlan.index;
@@ -2889,7 +2789,7 @@
 
     const varDropdownMenuEl = document.getElementById('varDropdownMenu');
     let activeVarTargetInput = null;
-    let activeVarInsertMode = 'expr'; // 'expr' (カーソル位置挿入) | 'replace' (変数名置換)
+    let activeVarInsertMode = 'expr';
 
     function getAvailableVariables() {
       const vars = new Set();
@@ -2961,7 +2861,6 @@
     }
 
     varDropdownMenuEl.addEventListener('mousedown', e => {
-      // クリック時にinputのフォーカスが外れてselectionStartが失われるのを防ぐ
       e.preventDefault();
     });
 
@@ -2996,7 +2895,6 @@
       const isCursorActive = wasTargetFocusedAtOpen || (document.activeElement === el);
 
       if (activeVarInsertMode === 'replace' || !isCursorActive) {
-        // 変数専用欄、または入力欄が未選択（カーソルが出ていない）状態なら変数名のみで置き換え
         el.value = varName;
         el.focus();
         if (typeof el.setSelectionRange === 'function') {
@@ -3005,7 +2903,6 @@
         savedSelStart = varName.length;
         savedSelEnd = varName.length;
       } else {
-        // 入力欄にカーソルが出ている時は、現在のカーソル位置（または選択範囲）に挿入
         const s = (document.activeElement === el && typeof el.selectionStart === 'number')
           ? el.selectionStart
           : (savedSelStart !== null ? savedSelStart : el.value.length);
@@ -3076,7 +2973,18 @@
       return b.color || '#0f172a';
     }
 
+    function normalizeAlignMode(align) {
+      if (align === 'coord') return 'coord';
+      if (align === 'right' || align === 'right-auto') return 'right-auto';
+      return 'left-auto';
+    }
+
     function uiPlacementFields(b) {
+      const mode = normalizeAlignMode(b.align);
+      const isCoord = mode === 'coord';
+      const xFieldHtml = fld('x', 'X座標', b.x, 'narrow', 'expr')
+        .replace('<input ', `<input ${isCoord ? '' : 'disabled '}style="${isCoord ? '' : 'opacity:0.5;cursor:not-allowed;'}" `);
+
       return `
         <label>${esc(trFieldLabel('配置'))}<select data-key="placement">
           <option value="top" ${b.placement === 'top' ? 'selected' : ''}>${esc(trOptionText('実行パネルの上'))}</option>
@@ -3088,11 +2996,12 @@
           <option value="2" ${String(b.row) === '2' ? 'selected' : ''}>${esc(trOptionText('2行目'))}</option>
         </select></label>
         <label>${esc(trFieldLabel('整列'))}<select data-key="align">
-          <option value="left" ${b.align !== 'right' ? 'selected' : ''}>${esc(trOptionText('左詰め'))}</option>
-          <option value="right" ${b.align === 'right' ? 'selected' : ''}>${esc(trOptionText('右詰め'))}</option>
+          <option value="left-auto" ${mode === 'left-auto' ? 'selected' : ''}>${esc(trOptionText('左詰め自動'))}</option>
+          <option value="right-auto" ${mode === 'right-auto' ? 'selected' : ''}>${esc(trOptionText('右詰め自動'))}</option>
+          <option value="coord" ${mode === 'coord' ? 'selected' : ''}>${esc(trOptionText('座標'))}</option>
         </select></label>
-        ${fld('x', 'X座標', b.x, 'narrow', 'expr')}
-        ${fld('width', '幅(auto/式)', b.width, 'narrow', 'expr')}
+        ${xFieldHtml}
+        ${fld('width', '幅', b.width, 'narrow', 'expr')}
         ${fld('canvasY', 'パネル内Y', b.canvasY, 'narrow', 'expr')}
       `;
     }
@@ -3149,11 +3058,11 @@
         case 'circle': return `(${b.x},${b.y}) r:${b.r} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
         case 'color': return colorDesc(b);
-        case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${b.align} X:${b.x} W:${b.width}]`;
-        case 'textbox': return `var:${b.variable} [${b.placement}/R${b.row}/${b.align} X:${b.x} W:${b.width}]`;
-        case 'radio': return `grp:${b.groupName} (${b.options}) → ${b.variable}`;
-        case 'checkbox': return `"${b.label}" → ${b.variable} (${b.checkedVal}/${b.uncheckedVal})`;
-        case 'slider': return `var:${b.variable} [${b.min}..${b.max} step:${b.step}]`;
+        case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
+        case 'textbox': return `var:${b.variable} [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
+        case 'radio': return `grp:${b.groupName} (${b.options}) → ${b.variable} W:${b.width}`;
+        case 'checkbox': return `"${b.label}" → ${b.variable} (${b.checkedVal}/${b.uncheckedVal}) W:${b.width}`;
+        case 'slider': return `var:${b.variable} [${b.min}..${b.max} step:${b.step}] W:${b.width}`;
         case 'if': return `${b.leftExpr} ${b.op} ${b.rightExpr} [THEN:${countBlocks(b.body)} / ELSE:${countBlocks(b.elseBody)}]`;
         case 'for': return `${b.variable}=${b.start} TO ${b.end} STEP ${b.step} [${countBlocks(b.body)}件]`;
         case 'while': return `(${b.cond}) [${countBlocks(b.body)}件]`;
@@ -3452,27 +3361,6 @@
     }
 
     function allCollapsed() {
-
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
-
       const root = wsMode === 'main' ? program : subroutines;
       const check = arr => arr.every(b =>
         b.collapsed &&
@@ -3517,7 +3405,6 @@
           case 'point': out.push(`${pad}PSET (${b.x??0}, ${b.y??0}), ${b.size??4}, ${formatColorExpr(b)}`); break;
           case 'point_get': out.push(`${pad}POINT (${b.x??0}, ${b.y??0}) -> ${b.rVar||'R'}, ${b.gVar||'G'}, ${b.bVar||'B'}`); break;
           case 'rect': out.push(`${pad}LINE (${b.x ?? 0}, ${b.y ?? 0})-(${b.rawX2 !== undefined ? b.rawX2 : `${b.x ?? 0}+${b.w ?? 0}`}, ${b.rawY2 !== undefined ? b.rawY2 : `${b.y ?? 0}+${b.h ?? 0}`}), ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`); break;
-
           case 'circle': out.push(`${pad}CIRCLE (${b.x ?? 0}, ${b.y ?? 0}), ${b.r ?? 20}, ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`); break;
           case 'line': out.push(`${pad}LINE (${b.x1??0}, ${b.y1??0})-(${b.x2??0}, ${b.y2??0}), ${formatColorExpr(b)}, ${b.width??1}`); break;
           case 'color': out.push(`${pad}COLOR ${formatColorExpr(b)}`); break;
@@ -3533,11 +3420,11 @@
           case 'while': out.push(`${pad}WHILE ${b.cond??1}`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}WEND`);break;
           case 'loop_count': out.push(`${pad}LOOP (${b.count??5})`);blocksToBasicLines(b.body||[],indent+1,out);out.push(`${pad}END LOOP`);break;
           case 'select': out.push(`${pad}SELECT CASE ${b.expr||'X'}`);for(const c of b.cases||[]){out.push(`${pad}  CASE ${c.value??0}`);blocksToBasicLines(c.body||[],indent+2,out);}if(b.elseBody?.length){out.push(`${pad}  CASE ELSE`);blocksToBasicLines(b.elseBody,indent+2,out);}out.push(`${pad}END SELECT`);break;
-          case 'button': out.push(`${pad}UI BUTTON "${b.eventName||'btn1'}", "${b.label||'ボタン'}", ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
-          case 'textbox': out.push(`${pad}UI TEXTBOX "${b.eventName||'txt1'}", ${b.variable||'IN$'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
-          case 'radio': out.push(`${pad}UI RADIO "${b.eventName||'rad1'}", "${b.groupName||'grp1'}", "${b.options||''}", "${b.optionValues||'1,2,3'}", ${b.variable||'SEL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
-          case 'checkbox': out.push(`${pad}UI CHECKBOX "${b.eventName||'chk1'}", "${b.label||'チェック'}", ${b.variable||'CHK'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
-          case 'slider': out.push(`${pad}UI SLIDER "${b.eventName||'sld1'}", ${b.min??0}, ${b.max??100}, ${b.step??1}, ${b.variable||'VAL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width||'auto'}`);break;
+          case 'button': out.push(`${pad}UI BUTTON "${b.eventName||'btn1'}", "${b.label||'ボタン'}", ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
+          case 'textbox': out.push(`${pad}UI TEXTBOX "${b.eventName||'txt1'}", ${b.variable||'IN$'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
+          case 'radio': out.push(`${pad}UI RADIO "${b.eventName||'rad1'}", "${b.groupName||'grp1'}", "${b.options||''}", "${b.optionValues||'1,2,3'}", ${b.variable||'SEL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
+          case 'checkbox': out.push(`${pad}UI CHECKBOX "${b.eventName||'chk1'}", "${b.label||'チェック'}", ${b.variable||'CHK'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??80}`);break;
+          case 'slider': out.push(`${pad}UI SLIDER "${b.eventName||'sld1'}", ${b.min??0}, ${b.max??100}, ${b.step??1}, ${b.variable||'VAL'}, ${b.placement||'top'}, ${b.row||1}, ${b.x??0}, ${b.width??140}`);break;
           default: out.push(`${pad}REM ${String(b.type||'').toUpperCase()}`);
         }
       } return out;
@@ -3549,7 +3436,7 @@
       for(const b of (program||[])) {
         if(b.type==='rule_start'){out.push(`ONSTART ${b.name||'START'}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDONSTART','');}
         else if(b.type==='rule_event'){out.push(`RULE ${b.eventType||'CLICK'} ${JSON.stringify(b.targetName||'')}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDRULE','');}
-        else if(b.type==='init_vars'){ /* setup vars are represented in INITIALIZE */ }
+        else if(b.type==='init_vars'){ }
         else blocksToBasicLines([b],0,out);
       }
       for(const b of (subroutines||[])) { if(b.type==='sub'){out.push(`SUB ${b.name||'SUB1'}`);blocksToBasicLines(b.body||[],1,out);out.push('ENDSUB','');} else blocksToBasicLines([b],0,out); }
@@ -3610,7 +3497,6 @@
         else if((m=line.match(/^([\w]+):$/)))b={type:'label',name:m[1]};
         else if((m=line.match(/^COLOR\s+(.+)$/i)))b={type:'color',color:m[1]};
         else if((m=line.match(/^PRINT\s+"(.*?)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(.+)$/i)))b={type:'print',text:m[1],x:m[2],y:m[3],size:m[4],color:m[5]};
-        // LINE rectangle syntax: parse coordinate pairs with nested expressions and preserve color/fill.
         else if ((m = line.match(/^LINE\s*\((.*?)\)-\((.*?)\),\s*(.+)$/i))) {
           const xy1 = parseBasicArgs(m[1]), xy2 = parseBasicArgs(m[2]), tail = parseBasicArgs(m[3]);
           if (xy1.length >= 2 && xy2.length >= 2 && tail.length >= 1) {
@@ -3649,23 +3535,20 @@
             b.colorMode = 'picker';
           }
         }
-        // UI commands: parse comma-separated arguments while respecting quoted strings.
         else if((m=line.match(/^UI\s+(BUTTON|TEXTBOX|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))){
           const kind=m[1].toUpperCase(), args=parseBasicArgs(m[2]);
           const val=i=>args[i]??'';
-          if(kind==='BUTTON'&&args.length>=6)b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};
-          else if(kind==='TEXTBOX'&&args.length>=6)b={type:'textbox',eventName:val(0),variable:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'auto'};
-          else if(kind==='RADIO'&&args.length>=8){const hasVals=args.length>=9;b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:hasVals?val(3):String(val(2)).split(',').map((_,i)=>i+1).join(','),variable:hasVals?val(4):val(3),placement:hasVals?val(5):(val(4)||'top'),row:hasVals?(val(6)||1):(val(5)||1),x:hasVals?(val(7)||0):(val(6)||0),width:hasVals?(val(8)||'auto'):(val(7)||'auto')};}
-          else if(kind==='CHECKBOX'&&args.length>=7)b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),placement:val(3)||'top',row:val(4)||1,x:val(5)||0,width:val(6)||'auto'};
-          else if(kind==='SLIDER'&&args.length>=9)b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,x:val(7)||0,width:val(8)||'auto'};
+          if(kind==='BUTTON'&&args.length>=6)b={type:'button',eventName:val(0),label:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'80'};
+          else if(kind==='TEXTBOX'&&args.length>=6)b={type:'textbox',eventName:val(0),variable:val(1),placement:val(2)||'top',row:val(3)||1,x:val(4)||0,width:val(5)||'80'};
+          else if(kind==='RADIO'&&args.length>=8){const hasVals=args.length>=9;b={type:'radio',eventName:val(0),groupName:val(1),options:val(2),optionValues:hasVals?val(3):String(val(2)).split(',').map((_,i)=>i+1).join(','),variable:hasVals?val(4):val(3),placement:hasVals?val(5):(val(4)||'top'),row:hasVals?(val(6)||1):(val(5)||1),x:hasVals?(val(7)||0):(val(6)||0),width:hasVals?(val(8)||'80'):(val(7)||'80')};}
+          else if(kind==='CHECKBOX'&&args.length>=7)b={type:'checkbox',eventName:val(0),label:val(1),variable:val(2),placement:val(3)||'top',row:val(4)||1,x:val(5)||0,width:val(6)||'80'};
+          else if(kind==='SLIDER'&&args.length>=9)b={type:'slider',eventName:val(0),min:val(1),max:val(2),step:val(3),variable:val(4),placement:val(5)||'top',row:val(6)||1,x:val(7)||0,width:val(8)||'140'};
         }
         if(b){add(b);if(b.body||b.elseBody||b.cases)stack.push({list:b.body||b.cases?.[0]?.body||[],block:b});}
       }
       return root;
     }
     function parseBasicToBlocks(source) {
-      // Structured text grammar: INITIALIZE, ONSTART, RULE, SUB. Translate headers into legacy marker comments,
-      // then partition parsed structures into the distinct main/subroutine workspaces.
       const raw=source.split(/\r?\n/); let inInit=false, initVars=[], converted=[];
       for(let line of raw){const t=line.trim();
         if(/^INITIALIZE$/i.test(t)){inInit=true;converted.push('REM === 初期設定 ===');continue;}
@@ -3682,7 +3565,6 @@
       const parsed=parseBasicLegacy(converted.join('\n'));
       const main=[], subs=[];
       for(const b of parsed||[]){if(b.type==='sub'&&b.name.startsWith('__ONSTART__'))main.push({type:'rule_start',name:b.name.slice(10),body:b.body||[]});else if(b.type==='sub'&&b.name.startsWith('__RULE__')){const v=b.name.slice(8),ix=v.indexOf('__');main.push({type:'rule_event',eventType:ix>=0?v.slice(0,ix):'CLICK',targetName:ix>=0?v.slice(ix+2):'',body:b.body||[]});}else if(b.type==='sub')subs.push(b);else main.push(b);}
-      // If a SUB appeared top-level, the legacy parser already preserved its body.
       setupVars=initVars; setupCollapsed=false;
       return {__structured:true,program:main,subroutines:subs};
     }
@@ -3694,26 +3576,6 @@
     function renderAll() {
       tabMain.classList.toggle('active', wsMode === 'main');
       tabSub.classList.toggle('active', wsMode === 'sub');
-
-
-      wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
-        vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
-          e.preventDefault();
-        });
-        vBtn.addEventListener('click', e => {
-          e.preventDefault();
-          e.stopPropagation();
-          const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
-          if (!inputEl) return;
-          if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
-            hideVarDropdown();
-          } else {
-            openVarDropdown(vBtn, inputEl, vBtn.dataset.varMode || 'expr');
-          }
-        });
-      });
 
       const root = wsMode === 'main' ? program : subroutines;
       blockCounterEl.textContent = `${countBlocks(root)}${t('blocksSuffix')}`;
@@ -3783,11 +3645,8 @@
         });
       });
 
-
-
       wsBodyEl.querySelectorAll('.var-picker-btn').forEach(vBtn => {
         vBtn.addEventListener('mousedown', e => {
-          // inputのカーソル位置・選択範囲を維持するためフォーカス移動を防止
           e.preventDefault();
         });
         vBtn.addEventListener('click', e => {
@@ -3830,8 +3689,6 @@
         const blk = findBlock(root, bid);
         if (!blk) return;
         nodeEl.addEventListener('click', e => {
-          // 入れ子スロット内でも、クリックされた最も内側のブロック自身は選択できる。
-          // 親ブロックのイベントは、クリック対象が別の子ブロックなら無視する。
           if (e.target.closest('.block-node') !== nodeEl) return;
           if (e.target.closest('input,select,button')) return;
           selectedBlockId = bid;
@@ -3928,7 +3785,7 @@
             if (prev !== next) recordUndo(prev);
             editStartSnapshot = null;
 
-            if (k === 'eventType' || k === 'colorMode' || k === 'placement' || k === 'row' || k === 'align') {
+            if (k === 'eventType' || k === 'colorMode' || k === 'placement' || k === 'row' || k === 'align' || k === 'width') {
               syncStripRowHeights();
               renderAll();
             }
@@ -4013,7 +3870,6 @@
       syncStripRowHeights();
     }
 
-    // Automatically collapses top or bottom strip to 1 row when no UI elements target row 2
     function syncStripRowHeights() {
       let topHasRow2 = false;
       let bottomHasRow2 = false;
@@ -4040,27 +3896,38 @@
       bottomUiStripEl.classList.toggle('two-rows', bottomHasRow2);
     }
 
-    // Computes X positions in top-to-bottom order for left-aligned and right-aligned items per row
+    function parseWidthVal(rawW, vars) {
+      const s = String(rawW ?? '').trim();
+      if (!s) return null;
+      const n = Number(evalExpr(s, vars));
+      return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+    }
+
     function relayoutStrip(stripEl, items) {
       const stripWidth = Math.max(240, stripEl.clientWidth || 420);
       for (const rowNum of [1, 2]) {
-        const leftItems = items.filter(it => it.row === rowNum && it.align !== 'right');
-        const rightItems = items.filter(it => it.row === rowNum && it.align === 'right');
+        const leftItems = items.filter(it => it.row === rowNum && it.align === 'left-auto');
+        const rightItems = items.filter(it => it.row === rowNum && it.align === 'right-auto');
+        const coordItems = items.filter(it => it.row === rowNum && it.align === 'coord');
 
         let cursorLeft = 6;
         for (const it of leftItems) {
           it.el.classList.toggle('row-2', rowNum === 2);
           const customW = parseWidthVal(it.rawWidth, rtVars);
           if (customW !== null) {
+            it.el.classList.add('has-custom-width');
             it.el.style.width = `${customW}px`;
           } else {
-            it.el.style.width = 'auto';
+            it.el.classList.remove('has-custom-width');
+            it.el.style.removeProperty('width');
           }
           const actualW = it.el.offsetWidth || 80;
-          const xPos = cursorLeft + (Number(it.xOffset) || 0);
-          it.el.style.left = `${xPos}px`;
+          it.el.style.left = `${cursorLeft}px`;
           it.el.style.right = 'auto';
-          cursorLeft = Math.max(cursorLeft + actualW + 6, xPos + actualW + 6);
+          if (it.block && normalizeAlignMode(it.block.align) !== 'coord') {
+            it.block.x = String(cursorLeft);
+          }
+          cursorLeft += actualW + 6;
         }
 
         let cursorRight = 6;
@@ -4068,25 +3935,37 @@
           it.el.classList.toggle('row-2', rowNum === 2);
           const customW = parseWidthVal(it.rawWidth, rtVars);
           if (customW !== null) {
+            it.el.classList.add('has-custom-width');
             it.el.style.width = `${customW}px`;
           } else {
-            it.el.style.width = 'auto';
+            it.el.classList.remove('has-custom-width');
+            it.el.style.removeProperty('width');
           }
           const actualW = it.el.offsetWidth || 80;
-          const rightPos = cursorRight + (Number(it.xOffset) || 0);
-          it.el.style.right = `${rightPos}px`;
+          it.el.style.right = `${cursorRight}px`;
           it.el.style.left = 'auto';
-          cursorRight = Math.max(cursorRight + actualW + 6, rightPos + actualW + 6);
+          const computedLeft = Math.max(0, Math.round(stripWidth - cursorRight - actualW));
+          if (it.block && normalizeAlignMode(it.block.align) !== 'coord') {
+            it.block.x = String(computedLeft);
+          }
+          cursorRight += actualW + 6;
+        }
+
+        for (const it of coordItems) {
+          it.el.classList.toggle('row-2', rowNum === 2);
+          const customW = parseWidthVal(it.rawWidth, rtVars);
+          if (customW !== null) {
+            it.el.classList.add('has-custom-width');
+            it.el.style.width = `${customW}px`;
+          } else {
+            it.el.classList.remove('has-custom-width');
+            it.el.style.removeProperty('width');
+          }
+          const manualX = Number(evalExpr(it.rawX ?? it.xOffset ?? 0, rtVars)) || 0;
+          it.el.style.left = `${manualX}px`;
+          it.el.style.right = 'auto';
         }
       }
-      void stripWidth;
-    }
-
-    function parseWidthVal(rawW, vars) {
-      const s = String(rawW ?? '').trim().toLowerCase();
-      if (!s || s === 'auto') return null;
-      const n = Number(evalExpr(s, vars));
-      return Number.isFinite(n) && n > 16 ? Math.round(n) : null;
     }
 
     function renderTemplate(tpl, vars) {
@@ -4099,7 +3978,7 @@
     function createRuntimeUiElement(block, vars, sessionId) {
       const placement = block.placement || 'top';
       const rowNum = String(block.row) === '2' ? 2 : 1;
-      const alignMode = block.align === 'right' ? 'right' : 'left';
+      const alignMode = normalizeAlignMode(block.align);
       const xVal = Number(evalExpr(block.x, vars)) || 0;
       const evName = String(block.eventName || '').trim();
 
@@ -4250,7 +4129,9 @@
         row: rowNum,
         align: alignMode,
         xOffset: xVal,
-        rawWidth: block.width
+        rawX: block.x,
+        rawWidth: block.width,
+        block
       });
       relayoutStrip(targetStrip, stripPlacements[stripKey]);
     }
@@ -4562,7 +4443,6 @@
       execStatusEl.textContent = `イベント実行中 (${evTarget})`;
       try {
         for (const r of matchedRules) {
-          // イベントごとに描画画面だけをクリア（実行ログや変数は保持）
           clearScreenOnly();
           await executeSequence(r.body || [], rtVars, { depth: 0 }, sessionId);
         }
@@ -4580,7 +4460,6 @@
       }
     }
 
-    // Keyboard, mouse and gamepad rule events (target names: key names, left/right/middle/wheel_up/wheel_down, button0.., axis0..)
     const canvasInput = document.getElementById('mainCanvas');
     const normalizeEventKey = e => ({' ':'SPACE','Escape':'ESC','Control':'CTRL','ControlLeft':'CTRL','ControlRight':'CTRL','Shift':'SHIFT','Alt':'ALT','ArrowUp':'UP','ArrowDown':'DOWN','ArrowLeft':'LEFT','ArrowRight':'RIGHT'}[e.key] || e.key.toUpperCase());
     document.addEventListener('keydown', e => {
@@ -4599,7 +4478,6 @@
       canvasInput.addEventListener('contextmenu', e => e.preventDefault());
       canvasInput.addEventListener('wheel', e => { dispatchUiEvent('mouse', e.deltaY < 0 ? 'wheel_up' : 'wheel_down', runSessionId); }, {passive:true});
     }
-    // GAMEPADはアプリ起動時から監視する。接続後に再実行しなくても入力できるようにする。
     let gamepadPrevious = {};
     let gamepadPollHandle = null;
     let gamepadEventsArmed = false;
@@ -4644,16 +4522,6 @@
       gamepadPollHandle = setInterval(pollGamepads, 50);
     }
 
-    function stopGamepadPolling() {
-      gamepadEventsArmed = false;
-      if (gamepadPollHandle) {
-        clearInterval(gamepadPollHandle);
-        gamepadPollHandle = null;
-      }
-      gamepadPrevious = {};
-    }
-
-    // 接続イベントを受けたら即座に再取得し、以後もバックグラウンドで監視する。
     window.addEventListener('gamepadconnected', e => {
       gamepadPrevious = {};
       gamepadConnectedLogged.add(e.gamepad.index);
@@ -4673,7 +4541,6 @@
       if (!document.hidden) pollGamepads();
     });
 
-    // ページを開いた時点で監視開始。Runボタンを押し直す必要はない。
     startGamepadPolling();
 
     async function runProgram() {
@@ -4722,10 +4589,34 @@
       }
     }
 
+    const mainLayout = document.querySelector('main');
+      const btnToggleExecution = document.getElementById('btnToggleExecution');
+
+      function setExecutionPanelVisible(visible) {
+        mainLayout.classList.toggle('execution-visible', visible);
+        mainLayout.classList.toggle('execution-hidden', !visible);
+
+        btnToggleExecution.textContent =
+          visible ? '実行画面 ON' : '実行画面 OFF';
+
+        requestAnimationFrame(() => {
+          relayoutStrip(topUiStripEl, stripPlacements.top);
+          relayoutStrip(bottomUiStripEl, stripPlacements.bottom);
+        });
+      }
+
+      btnToggleExecution.addEventListener('click', () => {
+        const visible = mainLayout.classList.contains('execution-hidden');
+        setExecutionPanelVisible(visible);
+      });
+
     // =========================================================
     // 9. Toolbar, Shortcuts, Resize & Sample Program
     // =========================================================
-    btnRun.addEventListener('click', runProgram);
+    btnRun.addEventListener('click', () => {
+        setExecutionPanelVisible(true);
+        runProgram();
+      });
     btnStop.addEventListener('click', () => {
       gamepadEventsArmed = false;
       runSessionId++;
@@ -4846,6 +4737,7 @@
       bBtn.placement = 'top';
       bBtn.row = '1';
       bBtn.align = 'left';
+      bBtn.width = '90';
 
       const bRad = makeBlock('radio');
       bRad.groupName = 'modeGrp';
@@ -4856,6 +4748,7 @@
       bRad.placement = 'top';
       bRad.row = '1';
       bRad.align = 'right';
+      bRad.width = '150';
 
       const bChk = makeBlock('checkbox');
       bChk.label = '塗りつぶし';
@@ -4867,6 +4760,7 @@
       bChk.placement = 'bottom';
       bChk.row = '1';
       bChk.align = 'left';
+      bChk.width = '110';
 
       const bSld = makeBlock('slider');
       bSld.variable = 'val';
@@ -4878,7 +4772,7 @@
       bSld.placement = 'bottom';
       bSld.row = '1';
       bSld.align = 'right';
-      bSld.width = '140';
+      bSld.width = '160';
 
       const bCall = makeBlock('gosub');
       bCall.target = 'renderScene';
@@ -4949,25 +4843,21 @@
       subroutines = [subScene];
     }
 
-    // 設定メニューを閉じる処理
       const settingsMenu = document.querySelector('.settings-menu');
       const settingsDropdown = document.querySelector('.settings-dropdown');
 
-      // メニュー内の項目を選んだら閉じる
       settingsDropdown.addEventListener('click', (e) => {
         if (e.target.closest('button')) {
           settingsMenu.open = false;
         }
       });
 
-      // メニューの外側をクリックしたら閉じる
       document.addEventListener('click', (e) => {
         if (!settingsMenu.contains(e.target)) {
           settingsMenu.open = false;
         }
       });
 
-      // Escapeキーでも閉じる
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           settingsMenu.open = false;
@@ -4984,6 +4874,7 @@
       renderAll();
     });
 
+    
     applyStaticTranslations();
     initDefaultDemo();
     clearScreenOnly();
