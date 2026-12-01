@@ -1371,6 +1371,397 @@
     const UI_TYPES = new Set(['button', 'textbox', 'radio', 'checkbox', 'slider']);
 
     // =========================================================
+    // Internationalization (JA / EN) Support
+    // =========================================================
+    let currentLang = 'ja';
+    try {
+      const savedLang = localStorage.getItem('blocky_basic_lang');
+      if (savedLang === 'en' || savedLang === 'ja') currentLang = savedLang;
+    } catch (e) {}
+
+    const I18N_STATIC = {
+      ja: {
+        subtitle: 'イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・固定ログスクロール・完全Undo/Redo',
+        btnRun: '▶ 実行',
+        btnStop: '■ 停止',
+        btnClearScreen: '画面クリア',
+        btnReset: '全消去',
+        btnUndo: '↶ 元に戻す',
+        btnRedo: '↷ やり直し',
+        btnSave: '保存',
+        btnLoad: '読み込み',
+        btnBasSave: 'BASで保存',
+        btnBasLoad: 'BAS読み込み',
+        btnLanguage: '🌐 日本語 / English',
+        paletteTitle: '命令パレット',
+        paletteHint: '再クリックで閉じる',
+        tabMain: '📋 メインプログラム',
+        tabSub: '🧩 サブルーチン定義',
+        btnBasicViewCode: '💻 BASICコード',
+        btnBasicViewBlock: '📋 ブロック表示',
+        collapseAll: '▸ すべて簡易表示',
+        expandAll: '▾ すべて展開表示',
+        blocksSuffix: 'ブロック',
+        execResultTitle: '実行結果',
+        statusIdle: '待機中',
+        statusRunning: '実行中...',
+        statusEventWait: 'イベント待機中',
+        statusDone: '完了',
+        statusStopped: '停止',
+        statusError: 'エラー',
+        readyLog: '準備完了。',
+        modalCancel: 'キャンセル',
+        modalOk: '確定',
+        modalPlaceholder: '値を入力',
+        ctxCopy: 'コピー',
+        ctxCut: '切り取り',
+        ctxPaste: '貼り付け',
+        setupTitle: '⚙ 初期設定（変数の定義）',
+        btnAddVar: '＋ 変数追加',
+        noVars: '変数なし',
+        varNamePh: '変数名',
+        varValPh: '初期値または計算式',
+        emptyMain: '左のパレットから「ルール：起動時」や各ブロックを追加・ドロップしてください',
+        emptySub: '左の「サブルーチン」から「SUB サブルーチン定義」を追加してください',
+        dropHere: 'ここにブロックをドロップ',
+        btnUp: '↑',
+        btnDown: '↓',
+        btnDel: '削除',
+        btnAddCase: '＋ CASE追加',
+        btnDelCase: '✕ 削除',
+        caseLabel: 'CASE',
+        caseValLabel: '値/式',
+        matchedLabel: '一致した場合',
+        varEmpty: '定義済みの変数がありません',
+        varPickInsert: '変数リストから挿入',
+        varPickSelect: '変数リストから選択',
+        dragTabTitle: 'ドラッグして移動・挿入',
+        summaryToggleTitle: '簡易表示の切り替え'
+      },
+      en: {
+        subtitle: 'Event-Driven • UI Controls (Radio/Checkbox/Slider) • Top/Bottom Alignment • Full Undo/Redo',
+        btnRun: '▶ Run',
+        btnStop: '■ Stop',
+        btnClearScreen: 'Clear Screen',
+        btnReset: 'Clear All',
+        btnUndo: '↶ Undo',
+        btnRedo: '↷ Redo',
+        btnSave: 'Save JSON',
+        btnLoad: 'Load JSON',
+        btnBasSave: 'Save .BAS',
+        btnBasLoad: 'Load .BAS',
+        btnLanguage: '🌐 English / 日本語',
+        paletteTitle: 'Command Palette',
+        paletteHint: 'Click again to fold',
+        tabMain: '📋 Main Program',
+        tabSub: '🧩 Subroutines',
+        btnBasicViewCode: '💻 BASIC Code',
+        btnBasicViewBlock: '📋 Block View',
+        collapseAll: '▸ Collapse All',
+        expandAll: '▾ Expand All',
+        blocksSuffix: ' blocks',
+        execResultTitle: 'Output',
+        statusIdle: 'Idle',
+        statusRunning: 'Running...',
+        statusEventWait: 'Waiting for Events',
+        statusDone: 'Completed',
+        statusStopped: 'Stopped',
+        statusError: 'Error',
+        readyLog: 'Ready.',
+        modalCancel: 'Cancel',
+        modalOk: 'OK',
+        modalPlaceholder: 'Enter value',
+        ctxCopy: 'Copy',
+        ctxCut: 'Cut',
+        ctxPaste: 'Paste',
+        setupTitle: '⚙ Initial Setup (Variables)',
+        btnAddVar: '+ Add Variable',
+        noVars: 'No variables',
+        varNamePh: 'Var name',
+        varValPh: 'Initial value or expr',
+        emptyMain: 'Add or drop "Rule: On Start" and other blocks from the left palette',
+        emptySub: 'Add "SUB Definition" from "Subroutines" on the left',
+        dropHere: 'Drop blocks here',
+        btnUp: '↑',
+        btnDown: '↓',
+        btnDel: 'Delete',
+        btnAddCase: '+ Add CASE',
+        btnDelCase: '✕ Delete',
+        caseLabel: 'CASE',
+        caseValLabel: 'Value/Expr',
+        matchedLabel: 'When Matched',
+        varEmpty: 'No defined variables',
+        varPickInsert: 'Insert from variable list',
+        varPickSelect: 'Select from variable list',
+        dragTabTitle: 'Drag to move or insert',
+        summaryToggleTitle: 'Toggle compact summary'
+      }
+    };
+
+    const CAT_TITLES_EN = {
+      general: 'General',
+      math: 'Math Functions',
+      string: 'Text & Input',
+      graphic: 'Graphics',
+      ui: 'User Interface',
+      condition: 'Control & Logic',
+      variable: 'Variables',
+      subroutine: 'Subroutines'
+    };
+
+    const PALETTE_EN = {
+      rule_start: { name: 'Rule: On Start', desc: 'Run once from top on start' },
+      rule_event: { name: 'Rule: On Event', desc: 'Run when specified event occurs' },
+      event_if: { name: 'EventIF Check', desc: 'Check input event type & name' },
+      wait: { name: 'WAIT Delay', desc: 'Wait specified milliseconds (expr/var)' },
+      label: { name: 'LABEL', desc: 'Jump destination label for GOTO' },
+      print: { name: 'PRINT Text', desc: 'Draw text (supports {expr/var})' },
+      input: { name: 'INPUT Prompt', desc: 'Get input via dialog into variable' },
+      clear: { name: 'CLS Clear Screen', desc: 'Clear canvas with white' },
+      point: { name: 'PSET Plot Point', desc: 'Draw a point at coordinates' },
+      point_get: { name: 'POINT Get Color', desc: 'Get RGB color at coordinates' },
+      rect: { name: 'RECT Rectangle', desc: 'Draw rectangle (fill/outline)' },
+      circle: { name: 'CIRCLE', desc: 'Draw circle (fill/outline)' },
+      line: { name: 'LINE', desc: 'Draw line segment' },
+      color: { name: 'COLOR Set Color', desc: 'Set default drawing color' },
+      button: { name: 'BUTTON', desc: 'Fire event when clicked' },
+      textbox: { name: 'TEXTBOX', desc: 'Update variable & fire event' },
+      radio: { name: 'RADIO Group', desc: 'Exclusive selection & set variable' },
+      checkbox: { name: 'CHECKBOX', desc: 'Toggle ON/OFF & set variable' },
+      slider: { name: 'SLIDER', desc: 'Adjust range value & set variable' },
+      if: { name: 'IF / ELSE Branch', desc: 'Branch to THEN / ELSE by condition' },
+      for: { name: 'FOR / NEXT Loop', desc: 'Loop from start to end by STEP' },
+      while: { name: 'WHILE Loop', desc: 'Repeat while condition equals 1' },
+      loop_count: { name: 'LOOP Count', desc: 'Repeat specified number of times' },
+      select: { name: 'SELECT Multi-Branch', desc: 'Multiple CASE branches + ELSE' },
+      let: { name: 'LET Assign Variable', desc: 'Assign value or expression to variable' },
+      sub: { name: 'SUB Definition', desc: 'Define subroutine in Subroutines tab' },
+      gosub: { name: 'GOSUB Call Sub', desc: 'Call specified SUB and return' },
+      goto: { name: 'GOTO Jump', desc: 'Jump to LABEL in same sequence' },
+      return: { name: 'RETURN', desc: 'Return from subroutine' }
+    };
+
+    const BLOCK_TITLES_EN = {
+      rule_start: '▶ Rule: On Start (Run once from top)',
+      rule_event: '⚡ Rule: On Event',
+      event_if: '⚡ EventIF Check',
+      sub: '🧩 SUB Definition',
+      wait: '⏱ WAIT Delay',
+      label: '🏷 LABEL',
+      print: '📝 PRINT Text',
+      input: '⌨ INPUT Prompt',
+      clear: '🧽 CLS Clear Screen',
+      point: '• PSET Plot Point',
+      point_get: '🎨 POINT Get Color',
+      rect: '▰ RECT Rectangle',
+      circle: '◯ CIRCLE',
+      line: '／ LINE',
+      color: '🎨 COLOR Set Color',
+      button: '🔘 BUTTON',
+      textbox: '🔤 TEXTBOX',
+      radio: '🔘 RADIO Group',
+      checkbox: '☑ CHECKBOX',
+      slider: '🎚 SLIDER',
+      if: '🔶 IF / ELSE Branch',
+      for: '🔁 FOR / NEXT Loop',
+      while: '🔄 WHILE Loop',
+      loop_count: '🔂 LOOP Count',
+      select: '🔀 SELECT Multi-Branch',
+      let: '🔢 LET Assign Variable',
+      gosub: '📞 GOSUB Call Sub',
+      goto: '↪ GOTO Jump',
+      return: '↩ RETURN'
+    };
+
+    const MATH_DESC_EN = {
+      'abs(x)': 'Absolute value',
+      'floor(x)': 'Round down',
+      'ceil(x)': 'Round up',
+      'round(x)': 'Round to nearest',
+      'trunc(x)': 'Truncate decimals',
+      'sign(x)': 'Sign (-1 / 0 / 1)',
+      'min(a, b)': 'Minimum value',
+      'max(a, b)': 'Maximum value',
+      'clamp(x, min, max)': 'Clamp to range',
+      'sqrt(x)': 'Square root',
+      'pow(x, y)': 'x to the power of y',
+      'sin(x)': 'Sine (rad)',
+      'cos(x)': 'Cosine (rad)',
+      'tan(x)': 'Tangent (rad)',
+      'atan2(y, x)': '2-point angle (rad)',
+      'rad(deg)': 'Degrees to radians',
+      'deg(rad)': 'Radians to degrees',
+      'PI': 'Pi 3.14159...',
+      'rand()': 'Random [0, 1)',
+      'irand(min, max)': 'Random integer',
+      'HEX_R(hex)': 'Red channel from hex int',
+      'HEX_G(hex)': 'Green channel from hex int',
+      'HEX_B(hex)': 'Blue channel from hex int',
+      'RGBHEX(r,g,b)': 'Pack RGB to hex integer'
+    };
+
+    const FIELD_LABELS_EN = {
+      '色指定': 'Color Mode',
+      '色の式': 'Color Expr',
+      '色': 'Color',
+      '配置': 'Placement',
+      '行': 'Row',
+      '整列': 'Align',
+      'X座標': 'X Pos',
+      '幅(auto/式)': 'Width(auto/expr)',
+      'パネル内Y': 'Canvas Y',
+      'イベント種別': 'Event Type',
+      '入力タイミング': 'Phase',
+      'イベント名': 'Event Name',
+      'イベント名を変数に保存': 'Save Event Name to Var',
+      'イベント対象': 'Event Target',
+      'サブルーチン名': 'Subroutine Name',
+      '待機時間(ms)': 'Wait (ms)',
+      'ラベル名': 'Label Name',
+      '文字': 'Text',
+      'サイズ': 'Size',
+      '案内': 'Prompt',
+      '変数': 'Variable',
+      'R格納変数': 'R Var',
+      'G格納変数': 'G Var',
+      'B格納変数': 'B Var',
+      '半径': 'Radius',
+      '幅W': 'Width W',
+      '高H': 'Height H',
+      '塗り指定（枠=0 / 塗る=1・変数可）': 'Fill (0=Stroke / 1=Fill)',
+      '中心X': 'Center X',
+      '中心Y': 'Center Y',
+      '半径R': 'Radius R',
+      '太さ': 'Width',
+      '表示文字': 'Label',
+      'グループ名': 'Group Name',
+      '選択肢ラベル(,区切)': 'Option Labels (,)',
+      '内部数値(,区切)': 'Option Values (,)',
+      'ラベル': 'Label',
+      'ON値': 'ON Value',
+      'OFF値': 'OFF Value',
+      '初期': 'Default',
+      '最小': 'Min',
+      '最大': 'Max',
+      '刻み': 'Step',
+      '初期値': 'Initial',
+      '左辺': 'Left Expr',
+      '比較': 'Op',
+      '右辺': 'Right Expr',
+      '開始': 'Start',
+      '終了': 'End',
+      '増分': 'Step',
+      '条件式(1で真)': 'Condition (1=True)',
+      '回数': 'Count',
+      '対象式': 'Target Expr',
+      '値/式': 'Value/Expr',
+      'SUB名': 'SUB Name',
+      'LABEL名': 'LABEL Name'
+    };
+
+    const SELECT_OPTIONS_EN = {
+      'RGB(変数可)': 'RGB (Vars OK)',
+      '式を保持': 'Expression',
+      '実行パネルの上': 'Top Strip',
+      '実行パネルの下': 'Bottom Strip',
+      'パネル内': 'Inside Canvas',
+      '1行目': 'Row 1',
+      '2行目': 'Row 2',
+      '左詰め': 'Align Left',
+      '右詰め': 'Align Right',
+      'DOWN（押した時）': 'DOWN (Pressed)',
+      'UP（離した時）': 'UP (Released)',
+      'すべてのイベント': 'All Events',
+      'ボタン押下': 'Button Click',
+      'テキスト入力': 'Text Input',
+      'ラジオ選択': 'Radio Select',
+      'チェック切替': 'Checkbox Toggle',
+      'スライダー操作': 'Slider Change',
+      'マウス (left/right/middle/wheel)': 'Mouse (left/right/middle/wheel)',
+      'キー入力 (A/SHIFT/CTRL/ALT/SPACE/ESC)': 'Key Input (A/SHIFT/CTRL/ALT/SPACE/ESC)',
+      'コントローラー (button0-; axis0-)': 'Gamepad (button0-; axis0-)',
+      '(すべて)': '(All)'
+    };
+
+    function t(key) {
+      return (I18N_STATIC[currentLang] && I18N_STATIC[currentLang][key]) || I18N_STATIC.ja[key] || key;
+    }
+
+    function trFieldLabel(jp) {
+      return currentLang === 'en' ? (FIELD_LABELS_EN[jp] || jp) : jp;
+    }
+
+    function trOptionText(jp) {
+      return currentLang === 'en' ? (SELECT_OPTIONS_EN[jp] || jp) : jp;
+    }
+
+    function applyStaticTranslations() {
+      const subEl = document.querySelector('.brand small');
+      if (subEl) subEl.textContent = t('subtitle');
+      document.getElementById('btnRun').textContent = t('btnRun');
+      document.getElementById('btnStop').textContent = t('btnStop');
+      document.getElementById('btnClearScreen').textContent = t('btnClearScreen');
+      document.getElementById('btnReset').textContent = t('btnReset');
+      document.getElementById('btnUndo').textContent = t('btnUndo');
+      document.getElementById('btnRedo').textContent = t('btnRedo');
+      document.getElementById('btnSave').textContent = t('btnSave');
+      document.getElementById('btnLoad').textContent = t('btnLoad');
+      document.getElementById('btnBasSave').textContent = t('btnBasSave');
+      document.getElementById('btnBasLoad').textContent = t('btnBasLoad');
+      document.getElementById('btnLanguage').textContent = t('btnLanguage');
+
+      const panelHeads = document.querySelectorAll('.panel > .panel-head');
+      if (panelHeads[0]) {
+        const spans = panelHeads[0].querySelectorAll('span');
+        if (spans[0]) spans[0].textContent = t('paletteTitle');
+        if (spans[1]) spans[1].textContent = t('paletteHint');
+      }
+      if (panelHeads[2]) {
+        const spans = panelHeads[2].querySelectorAll('span');
+        if (spans[0]) spans[0].textContent = t('execResultTitle');
+      }
+
+      tabMain.textContent = t('tabMain');
+      tabSub.textContent = t('tabSub');
+      document.getElementById('btnBasicView').textContent = basicViewMode ? t('btnBasicViewBlock') : t('btnBasicViewCode');
+
+      document.getElementById('modalCancelBtn').textContent = t('modalCancel');
+      document.getElementById('modalOkBtn').textContent = t('modalOk');
+      document.getElementById('modalInputEl').placeholder = t('modalPlaceholder');
+
+      const copyBtn = blockContextMenuEl.querySelector('[data-menu-act="copy"]');
+      const cutBtn = blockContextMenuEl.querySelector('[data-menu-act="cut"]');
+      const pasteBtn = blockContextMenuEl.querySelector('[data-menu-act="paste"]');
+      if (copyBtn) copyBtn.textContent = t('ctxCopy');
+      if (cutBtn) cutBtn.textContent = t('ctxCut');
+      if (pasteBtn) pasteBtn.textContent = t('ctxPaste');
+
+      if (execStatusEl.textContent === '待機中' || execStatusEl.textContent === 'Idle') {
+        execStatusEl.textContent = t('statusIdle');
+      } else if (execStatusEl.textContent === 'イベント待機中' || execStatusEl.textContent === 'Waiting for Events') {
+        execStatusEl.textContent = t('statusEventWait');
+      } else if (execStatusEl.textContent === '完了' || execStatusEl.textContent === 'Completed') {
+        execStatusEl.textContent = t('statusDone');
+      } else if (execStatusEl.textContent === '停止' || execStatusEl.textContent === 'Stopped') {
+        execStatusEl.textContent = t('statusStopped');
+      }
+
+      if (logBoxEl.textContent === '準備完了。' || logBoxEl.textContent === 'Ready.') {
+        logBoxEl.textContent = t('readyLog');
+      }
+
+      // Dynamic empty dropzone CSS text via style element
+      let langStyleEl = document.getElementById('dynamicLangStyle');
+      if (!langStyleEl) {
+        langStyleEl = document.createElement('style');
+        langStyleEl.id = 'dynamicLangStyle';
+        document.head.appendChild(langStyleEl);
+      }
+      langStyleEl.textContent = `.nested-dropzone:empty::after { content: "${t('dropHere')}"; }`;
+    }
+
+
+    // =========================================================
     // 2. Application State & Undo/Redo Stack
     // =========================================================
     let idCounter = 1;
@@ -2042,7 +2433,8 @@
         const trig = document.createElement('button');
         trig.type = 'button';
         trig.className = 'acc-trigger' + (isOpen ? ' open' : '');
-        trig.innerHTML = `<span>${esc(cat.title)}</span><span>${isOpen ? '▾' : '▸'}</span>`;
+        const catTitle = currentLang === 'en' ? (CAT_TITLES_EN[cat.id] || cat.title) : cat.title;
+        trig.innerHTML = `<span>${esc(catTitle)}</span><span>${isOpen ? '▾' : '▸'}</span>`;
         trig.addEventListener('click', () => {
           // Clicking an open category closes it
           openCatId = isOpen ? null : cat.id;
@@ -2061,8 +2453,9 @@
               const btn = document.createElement('button');
               btn.type = 'button';
               btn.className = 'math-fn-btn';
-              btn.title = `${fn.sig} : ${fn.desc}`;
-              btn.innerHTML = `<span class="fn-sig">${esc(fn.sig)}</span><span class="fn-meta">${esc(fn.desc)}</span>`;
+              const fnDesc = currentLang === 'en' ? (MATH_DESC_EN[fn.sig] || fn.desc) : fn.desc;
+              btn.title = `${fn.sig} : ${fnDesc}`;
+              btn.innerHTML = `<span class="fn-sig">${esc(fn.sig)}</span><span class="fn-meta">${esc(fnDesc)}</span>`;
               btn.addEventListener('click', () => insertTemplateIntoFocused(fn.insert));
               grid.appendChild(btn);
             }
@@ -2073,11 +2466,13 @@
               btn.type = 'button';
               btn.className = 'pal-block-btn';
               btn.draggable = true;
+              const pName = currentLang === 'en' && PALETTE_EN[item.type] ? PALETTE_EN[item.type].name : item.name;
+              const pDesc = currentLang === 'en' && PALETTE_EN[item.type] ? PALETTE_EN[item.type].desc : item.desc;
               btn.innerHTML = `
                 <span class="pal-icon">${item.icon}</span>
                 <div>
-                  <div class="pal-title">${esc(item.name)}</div>
-                  <small>${esc(item.desc)}</small>
+                  <div class="pal-title">${esc(pName)}</div>
+                  <small>${esc(pDesc)}</small>
                 </div>
               `;
               btn.addEventListener('click', () => addBlockFromPaletteClick(item.type));
@@ -2541,7 +2936,7 @@
       activeVarInsertMode = mode;
 
       if (vars.length === 0) {
-        varDropdownMenuEl.innerHTML = '<div class="var-empty">定義済みの変数がありません</div>';
+        varDropdownMenuEl.innerHTML = `<div class="var-empty">${esc(t('varEmpty'))}</div>`;
       } else {
         varDropdownMenuEl.innerHTML = vars.map(v =>
           `<button type="button" data-var-name="${esc(v)}"><span>𝑥 ${esc(v)}</span></button>`
@@ -2642,10 +3037,12 @@
     });
 
     function fld(key, label, value, cls = '', varMode = null) {
+      const dispLabel = trFieldLabel(label);
+      const btnTitle = varMode === 'replace' ? t('varPickSelect') : t('varPickInsert');
       const btnHtml = varMode
-        ? `<button type="button" class="var-picker-btn" data-var-mode="${varMode}" title="変数リストから挿入">𝑥▾</button>`
+        ? `<button type="button" class="var-picker-btn" data-var-mode="${varMode}" title="${esc(btnTitle)}">𝑥▾</button>`
         : '';
-      return `<label>${esc(label)}<input type="text" class="${cls}" data-key="${key}" value="${esc(value)}">${btnHtml}</label>`;
+      return `<label>${esc(dispLabel)}<input type="text" class="${cls}" data-key="${key}" value="${esc(value)}">${btnHtml}</label>`;
     }
 
     function colorControls(b) {
@@ -2653,10 +3050,10 @@
       const rk = b.type === 'circle' ? 'cr' : 'r';
       const gk = b.type === 'circle' ? 'cg' : 'g';
       const bk = b.type === 'circle' ? 'cb' : 'b';
-      const modeSel = `<label>色指定<select data-key="colorMode">
+      const modeSel = `<label>${esc(trFieldLabel('色指定'))}<select data-key="colorMode">
         <option value="picker" ${mode === 'picker' ? 'selected' : ''}>Picker</option>
-        <option value="rgb" ${mode === 'rgb' ? 'selected' : ''}>RGB(変数可)</option>
-        <option value="expr" ${mode === 'expr' ? 'selected' : ''}>式を保持</option>
+        <option value="rgb" ${mode === 'rgb' ? 'selected' : ''}>${esc(trOptionText('RGB(変数可)'))}</option>
+        <option value="expr" ${mode === 'expr' ? 'selected' : ''}>${esc(trOptionText('式を保持'))}</option>
       </select></label>`;
       if (mode === 'expr') return modeSel + fld('colorExpr', '色の式', b.colorExpr ?? 'RGB(0, 0, 0)', '', 'expr');
       if (mode === 'rgb') {
@@ -2665,7 +3062,7 @@
           fld(gk, 'G', b[gk] ?? '0', 'narrow', 'expr') +
           fld(bk, 'B', b[bk] ?? '0', 'narrow', 'expr');
       }
-      return modeSel + `<label>色<input type="color" data-key="color" value="${esc(hexOrDefault(b.color))}"></label>`;
+      return modeSel + `<label>${esc(trFieldLabel('色'))}<input type="color" data-key="color" value="${esc(hexOrDefault(b.color))}"></label>`;
     }
 
     function colorDesc(b) {
@@ -2681,18 +3078,18 @@
 
     function uiPlacementFields(b) {
       return `
-        <label>配置<select data-key="placement">
-          <option value="top" ${b.placement === 'top' ? 'selected' : ''}>実行パネルの上</option>
-          <option value="bottom" ${b.placement === 'bottom' ? 'selected' : ''}>実行パネルの下</option>
-          <option value="canvas" ${b.placement === 'canvas' ? 'selected' : ''}>パネル内</option>
+        <label>${esc(trFieldLabel('配置'))}<select data-key="placement">
+          <option value="top" ${b.placement === 'top' ? 'selected' : ''}>${esc(trOptionText('実行パネルの上'))}</option>
+          <option value="bottom" ${b.placement === 'bottom' ? 'selected' : ''}>${esc(trOptionText('実行パネルの下'))}</option>
+          <option value="canvas" ${b.placement === 'canvas' ? 'selected' : ''}>${esc(trOptionText('パネル内'))}</option>
         </select></label>
-        <label>行<select data-key="row">
-          <option value="1" ${String(b.row) !== '2' ? 'selected' : ''}>1行目</option>
-          <option value="2" ${String(b.row) === '2' ? 'selected' : ''}>2行目</option>
+        <label>${esc(trFieldLabel('行'))}<select data-key="row">
+          <option value="1" ${String(b.row) !== '2' ? 'selected' : ''}>${esc(trOptionText('1行目'))}</option>
+          <option value="2" ${String(b.row) === '2' ? 'selected' : ''}>${esc(trOptionText('2行目'))}</option>
         </select></label>
-        <label>整列<select data-key="align">
-          <option value="left" ${b.align !== 'right' ? 'selected' : ''}>左詰め</option>
-          <option value="right" ${b.align === 'right' ? 'selected' : ''}>右詰め</option>
+        <label>${esc(trFieldLabel('整列'))}<select data-key="align">
+          <option value="left" ${b.align !== 'right' ? 'selected' : ''}>${esc(trOptionText('左詰め'))}</option>
+          <option value="right" ${b.align === 'right' ? 'selected' : ''}>${esc(trOptionText('右詰め'))}</option>
         </select></label>
         ${fld('x', 'X座標', b.x, 'narrow', 'expr')}
         ${fld('width', '幅(auto/式)', b.width, 'narrow', 'expr')}
@@ -2701,6 +3098,7 @@
     }
 
     function blockTitle(type) {
+      if (currentLang === 'en' && BLOCK_TITLES_EN[type]) return BLOCK_TITLES_EN[type];
       return {
         rule_start: '▶ ルール：起動時（上から1回実行）',
         rule_event: '⚡ ルール：イベント発生時',
@@ -2818,25 +3216,25 @@
             break;
           case 'event_if': {
             const opts = b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent'];
-            fields = `<label>イベント種別<select data-key="eventType">${['mouse','key','gamepad','button','textbox','radio','checkbox','slider','any'].map(v=>`<option value="${v}" ${b.eventType===v?'selected':''}>${v}</option>`).join('')}</select></label><label>入力タイミング<select data-key="eventPhase"><option value="DOWN" ${(b.eventPhase||'DOWN')==='DOWN'?'selected':''}>DOWN（押した時）</option><option value="UP" ${b.eventPhase==='UP'?'selected':''}>UP（離した時）</option></select></label><label class="wide">イベント名<select data-key="targetName">${opts.map(v=>`<option value="${esc(v)}" ${b.targetName===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
-            nested = `<div class="nested-label">一致した場合</div><div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            fields = `<label>${esc(trFieldLabel('イベント種別'))}<select data-key="eventType">${['mouse','key','gamepad','button','textbox','radio','checkbox','slider','any'].map(v=>`<option value="${v}" ${b.eventType===v?'selected':''}>${v}</option>`).join('')}</select></label><label>${esc(trFieldLabel('入力タイミング'))}<select data-key="eventPhase"><option value="DOWN" ${(b.eventPhase||'DOWN')==='DOWN'?'selected':''}>${esc(trOptionText('DOWN（押した時）'))}</option><option value="UP" ${b.eventPhase==='UP'?'selected':''}>${esc(trOptionText('UP（離した時）'))}</option></select></label><label class="wide">${esc(trFieldLabel('イベント名'))}<select data-key="targetName">${opts.map(v=>`<option value="${esc(v)}" ${b.targetName===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
+            nested = `<div class="nested-label">${esc(t('matchedLabel'))}</div><div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
           }
           case 'rule_event':
             fields = `
-              <label>イベント種別<select data-key="eventType">
-                <option value="any" ${b.eventType === 'any' ? 'selected' : ''}>すべてのイベント</option>
-                <option value="button" ${b.eventType === 'button' ? 'selected' : ''}>ボタン押下</option>
-                <option value="textbox" ${b.eventType === 'textbox' ? 'selected' : ''}>テキスト入力</option>
-                <option value="radio" ${b.eventType === 'radio' ? 'selected' : ''}>ラジオ選択</option>
-                <option value="checkbox" ${b.eventType === 'checkbox' ? 'selected' : ''}>チェック切替</option>
-                <option value="slider" ${b.eventType === 'slider' ? 'selected' : ''}>スライダー操作</option>
-                <option value="mouse" ${b.eventType === 'mouse' ? 'selected' : ''}>マウス (left/right/middle/wheel)</option>
-                <option value="key" ${b.eventType === 'key' ? 'selected' : ''}>キー入力 (A/SHIFT/CTRL/ALT/SPACE/ESC)</option>
-                <option value="gamepad" ${b.eventType === 'gamepad' ? 'selected' : ''}>コントローラー (button0-; axis0-)</option>
+              <label>${esc(trFieldLabel('イベント種別'))}<select data-key="eventType">
+                <option value="any" ${b.eventType === 'any' ? 'selected' : ''}>${esc(trOptionText('すべてのイベント'))}</option>
+                <option value="button" ${b.eventType === 'button' ? 'selected' : ''}>${esc(trOptionText('ボタン押下'))}</option>
+                <option value="textbox" ${b.eventType === 'textbox' ? 'selected' : ''}>${esc(trOptionText('テキスト入力'))}</option>
+                <option value="radio" ${b.eventType === 'radio' ? 'selected' : ''}>${esc(trOptionText('ラジオ選択'))}</option>
+                <option value="checkbox" ${b.eventType === 'checkbox' ? 'selected' : ''}>${esc(trOptionText('チェック切替'))}</option>
+                <option value="slider" ${b.eventType === 'slider' ? 'selected' : ''}>${esc(trOptionText('スライダー操作'))}</option>
+                <option value="mouse" ${b.eventType === 'mouse' ? 'selected' : ''}>${esc(trOptionText('マウス (left/right/middle/wheel)'))}</option>
+                <option value="key" ${b.eventType === 'key' ? 'selected' : ''}>${esc(trOptionText('キー入力 (A/SHIFT/CTRL/ALT/SPACE/ESC)'))}</option>
+                <option value="gamepad" ${b.eventType === 'gamepad' ? 'selected' : ''}>${esc(trOptionText('コントローラー (button0-; axis0-)'))}</option>
               </select></label>
-              <label>イベント名を変数に保存<input type="text" data-key="eventVariable" value="${esc(b.eventVariable||'')}" placeholder="例: EV"><button type="button" class="var-picker-btn" data-var-mode="replace" title="変数リストから選択">𝑥▾</button></label>
-              <label class="wide">イベント対象<select data-key="targetName">${(b.eventType==='any'?['']:b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):b.eventType==='button'||b.eventType==='textbox'||b.eventType==='radio'||b.eventType==='checkbox'||b.eventType==='slider'?['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent']:['']).map(v=>`<option value="${esc(v)}" ${String(b.targetName||'')===v?'selected':''}>${esc(v||'(すべて)')}</option>`).join('')}</select></label>
+              <label>${esc(trFieldLabel('イベント名を変数に保存'))}<input type="text" data-key="eventVariable" value="${esc(b.eventVariable||'')}" placeholder="EV"><button type="button" class="var-picker-btn" data-var-mode="replace" title="${esc(t('varPickSelect'))}">𝑥▾</button></label>
+              <label class="wide">${esc(trFieldLabel('イベント対象'))}<select data-key="targetName">${(b.eventType==='any'?['']:b.eventType==='mouse'?['left','right','middle','wheel_up','wheel_down']:b.eventType==='key'?['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9','SHIFT','CTRL','ALT','SPACE','ESC','ENTER','UP','DOWN','LEFT','RIGHT','TAB','BACKSPACE']:b.eventType==='gamepad'?[...Array(16)].map((_,i)=>'button'+i).concat([...Array(6)].map((_,i)=>'axis'+i)):b.eventType==='button'||b.eventType==='textbox'||b.eventType==='radio'||b.eventType==='checkbox'||b.eventType==='slider'?['btnAction','txtEvent','radioEvent','chkEvent','sliderEvent']:['']).map(v=>`<option value="${esc(v)}" ${String(b.targetName||'')===v?'selected':''}>${esc(v||trOptionText('(すべて)'))}</option>`).join('')}</select></label>
             `;
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
@@ -2924,7 +3322,7 @@
                      fld('variable', '変数', b.variable, '', 'replace') +
                      fld('checkedVal', 'ON値', b.checkedVal, 'narrow', 'expr') +
                      fld('uncheckedVal', 'OFF値', b.uncheckedVal, 'narrow', 'expr') +
-                     `<label>初期<select data-key="defaultChecked">
+                     `<label>${esc(trFieldLabel('初期'))}<select data-key="defaultChecked">
                         <option value="true" ${b.defaultChecked ? 'selected' : ''}>ON</option>
                         <option value="false" ${!b.defaultChecked ? 'selected' : ''}>OFF</option>
                       </select></label>` +
@@ -2971,14 +3369,14 @@
             break;
           case 'select': {
             fields = fld('expr', '対象式', b.expr, '', 'expr') +
-                     `<button type="button" class="small-action-btn" data-act="add-case">＋ CASE追加</button>`;
+                     `<button type="button" class="small-action-btn" data-act="add-case">${esc(t('btnAddCase'))}</button>`;
             const casesHtml = (b.cases || []).map((c, idx) => `
               <div class="case-card">
                 <div class="case-card-head">
-                  <label>CASE ${idx + 1} 値/式
+                  <label>${esc(t('caseLabel'))} ${idx + 1} ${esc(t('caseValLabel'))}
                     <input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="変数リストから挿入">𝑥▾</button>
                   </label>
-                  <button type="button" class="small-action-btn" data-act="del-case" data-case-id="${c.id}">✕ 削除</button>
+                  <button type="button" class="small-action-btn" data-act="del-case" data-case-id="${c.id}">${esc(t('btnDelCase'))}</button>
                 </div>
                 <div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'case' && selectedSlot.caseId === c.id ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="case" data-case-id="${c.id}">${renderBlocksHtml(c.body)}</div>
               </div>
@@ -3007,10 +3405,10 @@
 
         return `
           <div class="block-node ${blockColorClass(b.type)} ${b.collapsed ? 'collapsed' : ''} ${selectedBlockId === b.id ? 'is-selected' : ''}" data-id="${b.id}">
-            <div class="left-drag-tab" draggable="true" title="ドラッグして移動・挿入">⋮⋮</div>
+            <div class="left-drag-tab" draggable="true" title="${esc(t('dragTabTitle'))}">⋮⋮</div>
             <div class="block-main">
               <div class="block-title-bar">
-                <button type="button" class="summary-toggle-btn" title="簡易表示の切り替え">${b.collapsed ? '▸' : '▾'}</button>
+                <button type="button" class="summary-toggle-btn" title="${esc(t('summaryToggleTitle'))}">${b.collapsed ? '▸' : '▾'}</button>
                 <span>${esc(blockTitle(b.type))}</span>
                 <span class="block-summary-text">${esc(blockSummary(b))}</span>
               </div>
@@ -3019,7 +3417,7 @@
               <div class="block-footer-tools">
                 <button type="button" data-act="up">↑</button>
                 <button type="button" data-act="down">↓</button>
-                <button type="button" data-act="del">削除</button>
+                <button type="button" data-act="del">${esc(t('btnDel'))}</button>
               </div>
             </div>
           </div>
@@ -3031,9 +3429,9 @@
       const compactList = setupVars.map(v => `${v.name}=${v.value}`).join(', ');
       const rows = setupVars.map(v => `
         <div class="setup-var-row" data-vid="${v.id}">
-          <input type="text" data-vkey="name" value="${esc(v.name)}" placeholder="変数名" style="width:105px;">
+          <input type="text" data-vkey="name" value="${esc(v.name)}" placeholder="${esc(t('varNamePh'))}" style="width:105px;">
           <span>=</span>
-          <input type="text" data-vkey="value" value="${esc(v.value)}" placeholder="初期値または計算式" style="width:165px;">
+          <input type="text" data-vkey="value" value="${esc(v.value)}" placeholder="${esc(t('varValPh'))}" style="width:165px;">
           <button type="button" class="small-action-btn" data-vdel="${v.id}">✕</button>
         </div>
       `).join('');
@@ -3043,11 +3441,11 @@
           <div class="setup-top">
             <div style="display:flex;align-items:center;gap:7px;">
               <button type="button" class="summary-toggle-btn" id="btnToggleSetup">${setupCollapsed ? '▸' : '▾'}</button>
-              <span>⚙ 初期設定（変数の定義）</span>
+              <span>${esc(t('setupTitle'))}</span>
             </div>
-            <button type="button" class="small-action-btn" id="btnAddVar">＋ 変数追加</button>
+            <button type="button" class="small-action-btn" id="btnAddVar">${esc(t('btnAddVar'))}</button>
           </div>
-          ${setupCollapsed ? `<div class="setup-compact-summary">${esc(compactList || '変数なし')}</div>` : ''}
+          ${setupCollapsed ? `<div class="setup-compact-summary">${esc(compactList || t('noVars'))}</div>` : ''}
           <div class="setup-vars">${rows}</div>
         </div>
       `;
@@ -3163,7 +3561,7 @@
       wsBodyEl.style.display = basicViewMode ? 'none' : '';
       const codeView=document.getElementById('basicCodeView'); codeView.style.display=basicViewMode?'flex':'none';
       const headTools=document.getElementById('btnToggleAllSummary').parentElement; headTools.style.display=basicViewMode?'none':'flex';
-      document.getElementById('btnBasicView').textContent=basicViewMode?'📋 ブロック表示':'💻 BASICコード';
+      document.getElementById('btnBasicView').textContent=basicViewMode?t('btnBasicViewBlock'):t('btnBasicViewCode');
       if(basicViewMode) document.getElementById('basicCodeText').value=buildBasicCode();
     }
     document.getElementById('btnBasicView').addEventListener('click',toggleBasicView);
@@ -3318,15 +3716,13 @@
       });
 
       const root = wsMode === 'main' ? program : subroutines;
-      blockCounterEl.textContent = `${countBlocks(root)}ブロック`;
-      btnToggleAllSummary.textContent = allCollapsed() ? '▾ すべて展開表示' : '▸ すべて簡易表示';
+      blockCounterEl.textContent = `${countBlocks(root)}${t('blocksSuffix')}`;
+      btnToggleAllSummary.textContent = allCollapsed() ? t('expandAll') : t('collapseAll');
 
       const setupPart = wsMode === 'main' ? renderSetupHtml() : '';
       const emptyPart = root.length === 0
         ? `<div style="text-align:center;padding:28px 12px;color:var(--text-muted);">
-            ${wsMode === 'main'
-              ? '左のパレットから「ルール：起動時」や各ブロックを追加・ドロップしてください'
-              : '左の「サブルーチン」から「SUB サブルーチン定義」を追加してください'}
+            ${esc(wsMode === 'main' ? t('emptyMain') : t('emptySub'))}
            </div>`
         : '';
 
@@ -4578,6 +4974,17 @@
         }
       });
 
+    document.getElementById('btnLanguage').addEventListener('click', () => {
+      currentLang = currentLang === 'ja' ? 'en' : 'ja';
+      try {
+        localStorage.setItem('blocky_basic_lang', currentLang);
+      } catch (e) {}
+      applyStaticTranslations();
+      renderPalette();
+      renderAll();
+    });
+
+    applyStaticTranslations();
     initDefaultDemo();
     clearScreenOnly();
     clearUiStripsAndOverlay();
