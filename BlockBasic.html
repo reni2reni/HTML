@@ -391,16 +391,35 @@
 
     .setup-vars {
       margin-top: 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 6px 10px;
     }
 
     .setup-var-row {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 5px;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.16);
+      padding: 4px 6px;
+      border-radius: 7px;
+    }
+
+    .setup-var-row input[data-vkey="name"] {
+      flex: 0 1 100px;
+      min-width: 80px;
+      width: auto !important;
+    }
+
+    .setup-var-row input[data-vkey="value"] {
+      flex: 1 1 60px;
+      min-width: 50px;
+      width: auto !important;
+    }
+
+    .setup-var-row button[data-vdel] {
+      flex: 0 0 auto;
     }
 
     .setup-var-row input {
