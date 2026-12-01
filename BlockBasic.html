@@ -1112,7 +1112,25 @@
         grid-column: auto;
       }
     }
-  </style>
+  
+    .block-fields:has(.multi-edit-list),.block-fields:has(.array-edit-list){display:grid;grid-template-columns:1fr;align-items:start;gap:3px 6px}\n    .multi-edit-head{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:11px;color:#334155;margin:0 0 3px;grid-column:1/-1}
+    .multi-edit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:3px 7px;width:100%}
+    .multi-edit-row{display:flex;align-items:center;gap:4px;min-width:0;width:100%;margin:1px 0}
+    .multi-edit-row input{min-width:0;height:25px;padding:2px 4px;font-size:11px;flex:1;width:1px}
+    .multi-edit-row input:first-child{max-width:95px}
+    .multi-edit-row .small-action-btn,.array-edit-row .small-action-btn{padding:2px 5px;min-width:22px;height:23px;color:#111827!important;background:#f8fafc!important}
+    .array-config{display:flex;align-items:center;gap:5px;grid-column:1/-1;flex-wrap:wrap}
+    .array-config input{width:85px;min-width:60px}
+    .array-config select{width:78px;min-width:70px}
+    .array-edit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 7px;width:100%;grid-column:1/-1}
+    .array-edit-row{display:flex;align-items:center;gap:4px;min-width:0;width:100%;margin:1px 0}
+    .array-edit-row input{min-width:0;height:25px;padding:2px 4px;font-size:11px;flex:1;width:1px}
+    .array-edit-row input[data-assignment-key="index1"],.array-edit-row input[data-assignment-key="index2"]{max-width:65px}
+    .array-edit-row input[data-assignment-key="value"]{max-width:95px}
+    .array-edit-row input:disabled{opacity:.35}
+    .multi-edit-head .small-action-btn,.array-config .small-action-btn{color:#111827!important;background:#f8fafc!important}
+
+</style>
 </head>
 
 <body>
@@ -1325,7 +1343,8 @@
         id: 'variable',
         title: '変数',
         blocks: [
-          { type: 'let', icon: '🔢', name: 'LET 変数代入', desc: '変数に値や計算式を代入' }
+          { type: 'let', icon: '🔢', name: 'LET 変数代入', desc: '1ブロックで複数の変数に代入' },
+          { type: 'array_set', icon: '▦', name: '配列 代入', desc: '1次元・2次元配列に値を代入' }
         ]
       },
       {
@@ -1494,7 +1513,8 @@
       while: { cond: '1' },
       loop_count: { count: '4' },
       select: { expr: 'n' },
-      let: { variable: 'n', value: 'n + 1' },
+      let: { variable: 'n', value: 'n + 1', assignments: [{ id: 1, variable: 'n', value: 'n + 1' }] },
+      array_set: { name: 'A', dimensions: '1', assignments: [{ id: 1, index1: '0', index2: '0', value: '0' }] },
       sub: { name: 'renderScene' },
       gosub: { target: 'renderScene' },
       goto: { target: 'MARK_1' },
@@ -2332,6 +2352,15 @@
               throw new Error(`関数 ${ident} の閉じカッコ ) がありません`);
             }
             next();
+            if (Object.prototype.hasOwnProperty.call(vars, ident) && Array.isArray(vars[ident])) {
+              const arr = vars[ident];
+              const i = Math.max(0, Math.floor(Number(args[0]) || 0));
+              if (args.length >= 2) {
+                const j = Math.max(0, Math.floor(Number(args[1]) || 0));
+                return Number((Array.isArray(arr[i]) ? arr[i][j] : 0) ?? 0) || 0;
+              }
+              return Number(arr[i] ?? 0) || 0;
+            }
             const fn = MATH_LIBRARY[ident];
             if (!fn) throw new Error(`未対応の関数: ${ident}`);
             return Number(fn(...args));
@@ -3210,6 +3239,7 @@
         loop_count: '🔂 LOOP 回数繰り返し',
         select: '🔀 SELECT 複数分岐',
         let: '🔢 LET 変数代入',
+        array_set: '▦ 配列 代入',
         gosub: '📞 GOSUB サブルーチン呼出',
         goto: '↪ GOTO ラベル移動',
         return: '↩ RETURN 戻る'
@@ -3248,7 +3278,11 @@
           const sum = (b.cases || []).reduce((s, c) => s + countBlocks(c.body), 0);
           return `(${b.expr}) [CASE:${(b.cases || []).length}(${sum}) / ELSE:${countBlocks(b.elseBody)}]`;
         }
-        case 'let': return `${b.variable} = ${b.value}`;
+        case 'let': {
+          const rows = Array.isArray(b.assignments) && b.assignments.length ? b.assignments : [{ variable: b.variable, value: b.value }];
+          return rows.map(a => `${a.variable}=${a.value}`).join(' / ');
+        }
+        case 'array_set': return `${b.name || 'A'} ${b.dimensions === '2' ? '2次元' : '1次元'}: ` + (b.assignments || []).map(a => `[${a.index1}${b.dimensions === '2' ? ',' + a.index2 : ''}]=${a.value}`).join(' / ');
         case 'gosub': return `→ ${b.target}`;
         case 'goto': return `→ ${b.target}`;
         case 'return': return '';
@@ -3284,6 +3318,7 @@
         while: 'blk-loop',
         loop_count: 'blk-loop',
         let: 'blk-variable',
+        array_set: 'blk-variable',
         gosub: 'blk-flow',
         goto: 'blk-flow',
         return: 'blk-flow',
@@ -3582,10 +3617,41 @@
             `;
             break;
           }
-          case 'let':
-            fields = fld('variable', '変数', b.variable, '', 'replace') +
-              fld('value', '値/式', b.value, 'wide', 'expr');
+          case 'let': {
+            const rows = Array.isArray(b.assignments) && b.assignments.length
+              ? b.assignments
+              : [{ id: 1, variable: b.variable || 'n', value: b.value ?? '0' }];
+            fields = `<div class="multi-edit-head"><span>変数と代入する値</span><button type="button" class="small-action-btn" data-act="add-let-row">＋追加</button></div>` +
+              `<div class="multi-edit-list">` + rows.map(a => `<div class="multi-edit-row">
+                <input type="text" data-assignment-id="${a.id}" data-assignment-key="variable" value="${esc(a.variable ?? '')}" placeholder="変数名" aria-label="変数名">
+                <span>=</span>
+                <input type="text" data-assignment-id="${a.id}" data-assignment-key="value" value="${esc(a.value ?? '0')}" placeholder="値/式" aria-label="値/式">
+                <button type="button" class="small-action-btn" data-act="del-let-row" data-assignment-id="${a.id}" title="削除">✕</button>
+              </div>`).join('') + `</div>`;
             break;
+          }
+          case 'array_set': {
+            const rows = Array.isArray(b.assignments) && b.assignments.length ? b.assignments : [{ id: 1, index1: '0', index2: '0', value: '0' }];
+            fields = `<div class="array-config">
+                <strong>配列</strong>
+                <input type="text" data-array-config="name" value="${esc(b.name ?? 'A')}" placeholder="配列名" aria-label="配列名">
+                <select data-array-config="dimensions" aria-label="配列の次元">
+                  <option value="1" ${b.dimensions !== '2' ? 'selected' : ''}>1次元</option>
+                  <option value="2" ${b.dimensions === '2' ? 'selected' : ''}>2次元</option>
+                </select>
+                <button type="button" class="small-action-btn" data-act="add-array-row">＋追加</button>
+              </div>` +
+              `<div class="array-edit-list">` + rows.map(a => `<div class="array-edit-row">
+                <span>[</span>
+                <input type="text" data-assignment-id="${a.id}" data-assignment-key="index1" value="${esc(a.index1 ?? '0')}" placeholder="A" aria-label="配列番号A">
+                <span class="array-index2" ${b.dimensions === '2' ? '' : 'hidden'}>,</span>
+                <input type="text" data-assignment-id="${a.id}" data-assignment-key="index2" value="${esc(a.index2 ?? '0')}" placeholder="B" aria-label="配列番号B" ${b.dimensions === '2' ? '' : 'hidden'}>
+                <span>]</span><span>=</span>
+                <input type="text" data-assignment-id="${a.id}" data-assignment-key="value" value="${esc(a.value ?? '0')}" placeholder="入れる数" aria-label="入れる数">
+                <button type="button" class="small-action-btn" data-act="del-array-row" data-assignment-id="${a.id}" title="削除">✕</button>
+              </div>`).join('') + `</div>`;
+            break;
+          }
           case 'gosub':
             fields = fld('target', 'SUB名', b.target, 'wide');
             break;
@@ -3726,8 +3792,18 @@
           case 'color':
             out.push(`${pad}COLOR ${formatColorExpr(b)}`);
             break;
-          case 'let':
-            out.push(`${pad}LET ${b.variable || 'X'} = ${b.value ?? 0}`);
+          case 'let': {
+            const rows = Array.isArray(b.assignments) && b.assignments.length
+              ? b.assignments : [{ variable: b.variable || 'X', value: b.value ?? 0 }];
+            for (const row of rows) out.push(`${pad}LET ${row.variable || 'X'} = ${row.value ?? 0}`);
+            break;
+          }
+          case 'array_set':
+            for (const row of (b.assignments || [])) {
+              const dims = b.dimensions || row.dimensions;
+              const ix = dims === '2' ? `${row.index1 ?? 0},${row.index2 ?? 0}` : `${row.index1 ?? 0}`;
+              out.push(`${pad}LET ${b.name || row.name || 'A'}(${ix}) = ${row.value ?? 0}`);
+            }
             break;
           case 'wait':
             out.push(`${pad}WAIT ${b.ms ?? 500}`);
@@ -4455,6 +4531,91 @@
           });
         });
 
+        // LET / 配列の複数行編集
+        nodeEl.querySelectorAll('[data-assignment-id][data-assignment-key]').forEach(ctrl => {
+          if (ctrl.closest('.block-node') !== nodeEl) return;
+          const rowId = Number(ctrl.dataset.assignmentId);
+          const key = ctrl.dataset.assignmentKey;
+          const rows = blk.assignments || [];
+          const row = rows.find(r => Number(r.id) === rowId);
+          if (!row) return;
+          const apply = () => {
+            row[key] = ctrl.value;
+            if (blk.type === 'array_set' && key === 'dimensions') {
+              const rowEl = ctrl.closest('.array-edit-row');
+              const idx2 = rowEl && rowEl.querySelector('[data-assignment-key="index2"]');
+              if (idx2) idx2.disabled = ctrl.value !== '2';
+            }
+            const sumEl = nodeEl.querySelector(':scope > .block-main > .block-title-bar .block-summary-text');
+            if (sumEl) sumEl.textContent = blockSummary(blk);
+          };
+          ctrl.addEventListener('focus', () => {
+            if (ctrl.tagName === 'INPUT') focusedTextInput = ctrl;
+            if (editStartSnapshot === null) editStartSnapshot = snapshotState();
+          });
+          ctrl.addEventListener('input', apply);
+          ctrl.addEventListener('change', () => {
+            apply();
+            const prev = editStartSnapshot || snapshotState();
+            const next = snapshotState();
+            if (prev !== next) recordUndo(prev);
+            editStartSnapshot = null;
+          });
+        });
+
+        nodeEl.querySelectorAll('[data-array-config]').forEach(ctrl => {
+          const key = ctrl.dataset.arrayConfig;
+          const applyConfig = () => {
+            blk[key] = ctrl.value;
+            if (key === 'dimensions') {
+              nodeEl.querySelectorAll('.array-index2,.array-edit-row [data-assignment-key="index2"]').forEach(el => {
+                el.hidden = ctrl.value !== '2';
+              });
+            }
+            const sumEl = nodeEl.querySelector(':scope > .block-main > .block-title-bar .block-summary-text');
+            if (sumEl) sumEl.textContent = blockSummary(blk);
+          };
+          ctrl.addEventListener('focus', () => { if (editStartSnapshot === null) editStartSnapshot = snapshotState(); });
+          ctrl.addEventListener('input', applyConfig);
+          ctrl.addEventListener('change', () => {
+            applyConfig();
+            const prev = editStartSnapshot || snapshotState(), next = snapshotState();
+            if (prev !== next) recordUndo(prev);
+            editStartSnapshot = null;
+          });
+        });
+
+        const bindMultiRowAction = (selector, action) => {
+          nodeEl.querySelectorAll(selector).forEach(btn => {
+            if (btn.closest('.block-node') !== nodeEl) return;
+            btn.addEventListener('click', e => {
+              e.stopPropagation();
+              const rid = Number(btn.dataset.assignmentId);
+              mutateWithUndo(() => {
+                if (!Array.isArray(blk.assignments) || !blk.assignments.length) {
+                  if (blk.type === 'let') {
+                    blk.assignments = [{ id: idCounter++, variable: blk.variable || 'n', value: blk.value ?? '0' }];
+                  } else {
+                    blk.assignments = [{ id: idCounter++, index1: '0', index2: '0', value: '0' }];
+                  }
+                }
+                if (action === 'add-let-row') {
+                  blk.assignments.push({ id: idCounter++, variable: 'n' + (blk.assignments.length + 1), value: '0' });
+                } else if (action === 'del-let-row' || action === 'del-array-row') {
+                  if (blk.assignments.length > 1) blk.assignments = blk.assignments.filter(r => Number(r.id) !== rid);
+                } else if (action === 'add-array-row') {
+                  blk.assignments.push({ id: idCounter++, index1: '0', index2: '0', value: '0' });
+                }
+              });
+              renderAll();
+            });
+          });
+        };
+        bindMultiRowAction('[data-act="add-let-row"]', 'add-let-row');
+        bindMultiRowAction('[data-act="del-let-row"]', 'del-let-row');
+        bindMultiRowAction('[data-act="add-array-row"]', 'add-array-row');
+        bindMultiRowAction('[data-act="del-array-row"]', 'del-array-row');
+
         nodeEl.querySelectorAll('[data-act="add-case"]').forEach(addBtn => {
           if (addBtn.closest('.block-node') !== nodeEl) return;
           addBtn.addEventListener('click', e => {
@@ -4942,8 +5103,31 @@
           }
 
           case 'let': {
-            const vName = String(b.variable || '').trim();
-            if (vName) vars[vName] = evalExpr(b.value, vars);
+            const rows = Array.isArray(b.assignments) && b.assignments.length
+              ? b.assignments
+              : [{ variable: b.variable, value: b.value }];
+            for (const row of rows) {
+              const vName = String(row.variable || '').trim();
+              if (vName) vars[vName] = evalExpr(row.value, vars);
+            }
+            break;
+          }
+
+          case 'array_set': {
+            for (const row of (b.assignments || [])) {
+              const name = String(b.name || row.name || 'A').trim();
+              if (!name) continue;
+              if (!Array.isArray(vars[name])) vars[name] = [];
+              const i = Math.max(0, Math.floor(Number(evalExpr(row.index1 ?? '0', vars)) || 0));
+              const value = evalExpr(row.value ?? '0', vars);
+              if ((b.dimensions || row.dimensions) === '2') {
+                const j = Math.max(0, Math.floor(Number(evalExpr(row.index2 ?? '0', vars)) || 0));
+                if (!Array.isArray(vars[name][i])) vars[name][i] = [];
+                vars[name][i][j] = value;
+              } else {
+                vars[name][i] = value;
+              }
+            }
             break;
           }
 
