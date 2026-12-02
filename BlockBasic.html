@@ -262,10 +262,32 @@
     }
 
     .execution-head-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .capture-btn {
+      width: 32px;
+      height: 30px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #64748b;
+      border-radius: 6px;
+      background: #25364a;
+      color: #f8fafc;
+      font-size: 19px;
+      line-height: 1;
+    }
+
+    .capture-btn svg { width: 19px; height: 19px; display: block; }
+    #btnRecordExecution.recording { background: #7f1d1d; border-color: #ef4444; }
+    #btnRecordExecution.recording .record-icon { display: none; }
+    #btnRecordExecution:not(.recording) .stop-icon { display: none; }
+    #btnRecordExecution .record-dot { fill: #ef4444; }
+    #btnRecordExecution .stop-square { fill: #f8fafc; }
 
 #btnCloseExecution {
   width: 28px;
@@ -1326,6 +1348,16 @@
         <span>実行結果</span>
         <div class="execution-head-right">
           <span id="execStatus" style="font-size:12px;color:#6ee7b7;">待機中</span>
+          <button type="button" class="capture-btn" id="btnSaveExecutionPng" title="実行画面をPNG画像で保存" aria-label="PNG画像を保存">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 7h3l1.5-2h5L16 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/>
+              <circle cx="12" cy="13" r="3.5"/>
+            </svg>
+          </button>
+          <button type="button" class="capture-btn" id="btnRecordExecution" title="MP4動画の録画を開始" aria-label="動画録画を開始">
+            <svg class="record-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="record-dot" cx="12" cy="12" r="8"/></svg>
+            <svg class="stop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="stop-square" x="5" y="5" width="14" height="14" rx="1"/></svg>
+          </button>
           <button type="button" id="btnCloseExecution" title="実行画面を閉じる">×</button>
         </div>
       </div>
@@ -5715,6 +5747,110 @@
       if (runSessionId) dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'UP');
     });
     mainCanvasEl.addEventListener('contextmenu', e => e.preventDefault());
+
+    // 実行キャンバスのPNG保存とMP4録画
+    const btnSaveExecutionPng = document.getElementById('btnSaveExecutionPng');
+    const btnRecordExecution = document.getElementById('btnRecordExecution');
+    let executionRecorder = null;
+    let executionRecordChunks = [];
+
+    function makeCaptureFileName(ext) {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `BlockBasic_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
+    }
+
+    function downloadCaptureBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    btnSaveExecutionPng.addEventListener('click', () => {
+      try {
+        mainCanvasEl.toBlob(blob => {
+          if (!blob) {
+            execStatusEl.textContent = 'PNG画像を保存できませんでした';
+            return;
+          }
+          downloadCaptureBlob(blob, makeCaptureFileName('png'));
+          execStatusEl.textContent = 'PNG画像を保存しました';
+        }, 'image/png');
+      } catch (err) {
+        execStatusEl.textContent = 'PNG画像を保存できませんでした';
+      }
+    });
+
+    function setRecordingUi(recording) {
+      btnRecordExecution.classList.toggle('recording', recording);
+      btnRecordExecution.title = recording ? 'MP4動画の録画を停止して保存' : 'MP4動画の録画を開始';
+      btnRecordExecution.setAttribute('aria-label', recording ? '動画録画を停止して保存' : '動画録画を開始');
+    }
+
+    function startExecutionRecording() {
+      if (!mainCanvasEl.captureStream || typeof MediaRecorder === 'undefined') {
+        execStatusEl.textContent = 'このブラウザは動画録画に対応していません';
+        return;
+      }
+      const mp4Types = [
+        'video/mp4;codecs="avc1.42E01E"',
+        'video/mp4;codecs="avc1.64001F"',
+        'video/mp4'
+      ];
+      const mimeType = mp4Types.find(type => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(type));
+      if (!mimeType) {
+        execStatusEl.textContent = 'このブラウザはMP4形式の録画に対応していません';
+        return;
+      }
+      try {
+        const stream = mainCanvasEl.captureStream(30);
+        executionRecordChunks = [];
+        executionRecorder = new MediaRecorder(stream, { mimeType });
+        executionRecorder.addEventListener('dataavailable', event => {
+          if (event.data && event.data.size > 0) executionRecordChunks.push(event.data);
+        });
+        executionRecorder.addEventListener('stop', () => {
+          stream.getTracks().forEach(track => track.stop());
+          const blob = new Blob(executionRecordChunks, { type: 'video/mp4' });
+          executionRecordChunks = [];
+          executionRecorder = null;
+          setRecordingUi(false);
+          if (blob.size > 0) {
+            downloadCaptureBlob(blob, makeCaptureFileName('mp4'));
+            execStatusEl.textContent = 'MP4動画を保存しました';
+          } else {
+            execStatusEl.textContent = '動画データがありません';
+          }
+        }, { once: true });
+        executionRecorder.addEventListener('error', () => {
+          stream.getTracks().forEach(track => track.stop());
+          executionRecorder = null;
+          executionRecordChunks = [];
+          setRecordingUi(false);
+          execStatusEl.textContent = '動画録画中にエラーが発生しました';
+        }, { once: true });
+        executionRecorder.start(250);
+        setRecordingUi(true);
+        execStatusEl.textContent = '● 録画中';
+      } catch (err) {
+        executionRecorder = null;
+        setRecordingUi(false);
+        execStatusEl.textContent = 'MP4録画を開始できませんでした';
+      }
+    }
+
+    btnRecordExecution.addEventListener('click', () => {
+      if (executionRecorder && executionRecorder.state !== 'inactive') {
+        executionRecorder.stop();
+      } else {
+        startExecutionRecording();
+      }
+    });
     executionEventPanel?.addEventListener('wheel', e => {
       if (runSessionId) dispatchUiEvent('mouse', e.deltaY < 0 ? 'wheel_up' : 'wheel_down', runSessionId);
     }, { passive: true });
