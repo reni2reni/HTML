@@ -4270,7 +4270,7 @@
         }
         else if ((m = line.match(/^LET\s+([A-Za-z_][\w$]*)(?:\s*\((.*)\))?\s*=\s*(.+)$/i))) {
           if (m[2] !== undefined) { const ix = parseBasicArgs(m[2]); b = { type: 'array_set', name: m[1], dimensions: ix.length > 1 ? '2' : '1', assignments: [{ index1: ix[0] ?? '0', index2: ix[1] ?? '0', value: m[3] }] }; }
-          else b = { type: 'let', variable: m[1], value: m[3] };
+          else b = { type: 'let', assignments: [{ id: idCounter++, variable: m[1], value: m[3] }], variable: m[1], value: m[3] };
         }
         else if ((m = line.match(/^INPUT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 2) b = { type: 'input', prompt: a[0], variable: a[1] }; }
         else if (/^CLS$/i.test(line)) b = { type: 'clear' };
@@ -4870,7 +4870,17 @@
           if (ctrl.closest('.block-node') !== nodeEl) return;
           const rowId = Number(ctrl.dataset.assignmentId);
           const key = ctrl.dataset.assignmentKey;
-          const rows = blk.assignments || [];
+
+          // BASIC読込由来の旧形式LET（variable/value）を、
+          // 入力欄のイベントを結び付ける前に複数行形式へ正規化する。
+          if (blk.type === 'let' && (!Array.isArray(blk.assignments) || blk.assignments.length === 0)) {
+            blk.assignments = [{
+              id: rowId || 1,
+              variable: blk.variable ?? '',
+              value: blk.value ?? '0'
+            }];
+          }
+          const rows = Array.isArray(blk.assignments) ? blk.assignments : [];
           const row = rows.find(r => Number(r.id) === rowId);
           if (!row) return;
           const apply = () => {
