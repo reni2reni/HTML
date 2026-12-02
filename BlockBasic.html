@@ -1226,6 +1226,14 @@
     background: #fff !important;
     flex-shrink: 0;
 }
+
+    .multi-item-list{display:flex;flex-direction:column;gap:7px;width:100%}
+    .multi-item{display:flex;align-items:flex-start;gap:6px;padding:7px;border:1px solid var(--line);border-radius:8px;background:rgba(127,127,127,.035)}
+    .multi-item-fields{display:flex;flex:1;flex-wrap:wrap;gap:6px;min-width:0}
+    .multi-item-fields label{min-width:72px}
+    .multi-item-fields label.wide{min-width:180px}
+    .multi-item>.small-action-btn{flex:0 0 auto;margin-top:3px}
+
 </style>
 </head>
 
@@ -2780,9 +2788,31 @@
 
       let inserted = false;
       mutateWithUndo(() => {
+        // 明示的に選択されたスロットがあれば、そのスロットの末尾へ追加
         if (selectedSlot && canPlaceInSlot(type, selectedSlot, targetRoot)) {
           inserted = insertBlockAtSelectedSlot(blk);
         }
+
+        if (!inserted && selectedBlockId != null) {
+          const selected = findBlock(targetRoot, selectedBlockId);
+          if (selected) {
+            // 選択ブロックに配置スロットがあれば、その body の末尾へ追加
+            if (CONTAINER_TYPES.has(selected.type) && !ROOT_TYPES.has(type)) {
+              if (!Array.isArray(selected.body)) selected.body = [];
+              selected.collapsed = false;
+              selected.body.push(blk);
+              inserted = true;
+            } else {
+              // スロットへ入れられない場合は、選択ブロックの直下（同じ階層）へ追加
+              const owner = findOwnerList(targetRoot, selected.id);
+              if (owner) {
+                owner.splice(owner.findIndex(b => b.id === selected.id) + 1, 0, blk);
+                inserted = true;
+              }
+            }
+          }
+        }
+
         if (!inserted) {
           if (ROOT_TYPES.has(type)) {
             targetRoot.push(blk);
@@ -3545,6 +3575,58 @@
     return [...names];
   }
 
+    const MULTI_BLOCK_TYPES = new Set(['print', 'point', 'point_get', 'rect', 'circle', 'line', 'button', 'textbox', 'number_input', 'radio', 'checkbox', 'slider']);
+    function multiRowsForBlock(b) {
+      if (Array.isArray(b.items) && b.items.length) return b.items;
+      return [{ id: 0, ...Object.fromEntries(Object.keys(b).filter(k => k !== 'items' && k !== 'id' && k !== 'type' && k !== 'collapsed' && k !== 'body' && k !== 'elseBody' && k !== 'cases').map(k => [k, b[k]])) }];
+    }
+    // すべてのブロックを横断して、イベント名の未使用連番を取得する
+    function nextGlobalEventName(baseName) {
+      const base = String(baseName || '').trim();
+      if (!base) return baseName;
+      const used = new Set();
+      function scan(list) {
+        if (!Array.isArray(list)) return;
+        for (const b of list) {
+          if (b.eventName) used.add(String(b.eventName).trim());
+          if (Array.isArray(b.items)) {
+            for (const item of b.items) if (item.eventName) used.add(String(item.eventName).trim());
+          }
+          scan(b.body);
+          scan(b.elseBody);
+          if (Array.isArray(b.cases)) for (const c of b.cases) scan(c.body);
+        }
+      }
+      scan(program);
+      scan(subroutines);
+      let n = 2;
+      while (used.has(`${base}${n}`)) n++;
+      return `${base}${n}`;
+    }
+    function renderMultiItemFields(type, item) {
+      let h = '';
+      const c = (key, label, cls='narrow') => fld(key, label, item[key], cls, 'expr');
+      switch (type) {
+        case 'print': h = fld('text','文字',item.text,'wide') + c('x','X') + c('y','Y') + c('size','サイズ') + colorControls({...item,type}); break;
+        case 'point': h = c('x','X') + c('y','Y') + c('size','半径') + colorControls({...item,type}); break;
+        case 'point_get': h = c('x','X') + c('y','Y') + fld('rVar','R格納変数',item.rVar,'','replace') + fld('gVar','G格納変数',item.gVar,'','replace') + fld('bVar','B格納変数',item.bVar,'','replace'); break;
+        case 'rect': h = c('x','X') + c('y','Y') + c('w','幅W') + c('h','高H') + c('fill','塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({...item,type}); break;
+        case 'circle': h = c('x','中心X') + c('y','中心Y') + c('r','半径R') + c('fill','塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({...item,type}); break;
+        case 'line': h = c('x1','X1') + c('y1','Y1') + c('x2','X2') + c('y2','Y2') + c('width','太さ') + colorControls({...item,type}); break;
+        case 'button': h = fld('label','表示文字',item.label) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
+        case 'textbox': h = fld('variable','変数',item.variable,'','replace') + fld('placeholder','案内',item.placeholder) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
+        case 'number_input': h = fld('variable','変数',item.variable,'','replace') + c('min','最小') + c('max','最大') + c('step','刻み') + c('initialVal','初期値') + fld('placeholder','案内',item.placeholder) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
+        case 'radio': h = fld('groupName','グループ名',item.groupName) + fld('options','選択肢ラベル(,区切)',item.options,'wide') + fld('optionValues','内部数値(,区切)',item.optionValues || '1,2,3','wide') + fld('variable','変数',item.variable,'','replace') + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
+        case 'checkbox': h = fld('label','ラベル',item.label) + fld('variable','変数',item.variable,'','replace') + c('checkedVal','ON値') + c('uncheckedVal','OFF値') + `<label>初期<select data-key="defaultChecked"><option value="true" ${item.defaultChecked?'selected':''}>ON</option><option value="false" ${!item.defaultChecked?'selected':''}>OFF</option></select></label>` + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
+        case 'slider': h = fld('variable','変数',item.variable,'','replace') + c('min','最小') + c('max','最大') + c('step','刻み') + c('initialVal','初期値') + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
+      }
+      return h.replace(/data-key="([^"]+)"/g, 'data-item-key="$1" data-item-id="'+item.id+'"');
+    }
+    function renderMultiBlockFields(b) {
+      const rows = multiRowsForBlock(b);
+      return `<div class="multi-item-list">${rows.map((item,i)=>`<div class="multi-item" data-multi-item="${item.id}"><div class="multi-item-fields">${renderMultiItemFields(b.type,item)}</div><button type="button" class="small-action-btn" data-act="del-multi-item" data-item-id="${item.id}" title="この項目を削除">✕</button></div>`).join('')}</div>`;
+    }
+
     function renderBlocksHtml(list) {
       if (!Array.isArray(list)) return '';
       return list.map(b => {
@@ -3605,114 +3687,9 @@
           case 'label':
             fields = fld('name', 'ラベル名', b.name, 'wide');
             break;
-          case 'print':
-            fields = fld('text', '文字', b.text, 'wide') +
-              fld('x', 'X', b.x, 'narrow', 'expr') +
-              fld('y', 'Y', b.y, 'narrow', 'expr') +
-              fld('size', 'サイズ', b.size, 'narrow', 'expr') +
-              colorControls(b);
-            break;
-          case 'input':
-            fields = fld('prompt', '案内', b.prompt, 'wide') +
-              fld('variable', '変数', b.variable, '', 'replace');
-            break;
-          case 'clear':
-            break;
-          case 'screen':
-            fields = `<label>${esc(trFieldLabel('画面解像度'))}<select data-key="resolution"><option value="0" ${String(b.resolution)==='0'?'selected':''}>0：320×240（2×2倍表示）</option><option value="1" ${String(b.resolution)!=='0'?'selected':''}>1：640×480</option></select></label>` +
-              `<label>${esc(trFieldLabel('表示モード'))}<select data-key="display"><option value="0" ${String(b.display)==='0'?'selected':''}>0：TEXTのみ</option><option value="1" ${String(b.display)==='1'?'selected':''}>1：TEXT＋グラフィック</option><option value="3" ${String(b.display)==='3'?'selected':''}>3：TEXT＋グラフィック＋スプライト（未実装）</option></select></label>` +
-              screenColorControls(b, 'text', 'TEXT文字色') + screenColorControls(b, 'bg', 'BG背景色');
-            break;
-          case 'point_get':
-            fields = fld('x', 'X', b.x, 'narrow', 'expr') +
-              fld('y', 'Y', b.y, 'narrow', 'expr') +
-              fld('rVar', 'R格納変数', b.rVar, '', 'replace') +
-              fld('gVar', 'G格納変数', b.gVar, '', 'replace') +
-              fld('bVar', 'B格納変数', b.bVar, '', 'replace');
-            break;
-          case 'point':
-            fields = fld('x', 'X', b.x, 'narrow', 'expr') +
-              fld('y', 'Y', b.y, 'narrow', 'expr') +
-              fld('size', '半径', b.size, 'narrow', 'expr') +
-              colorControls(b);
-            break;
-          case 'rect':
-            fields = fld('x', 'X', b.x, 'narrow', 'expr') +
-              fld('y', 'Y', b.y, 'narrow', 'expr') +
-              fld('w', '幅W', b.w, 'narrow', 'expr') +
-              fld('h', '高H', b.h, 'narrow', 'expr') +
-              fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
-                b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'), 'narrow', 'expr') +
-              colorControls(b);
-            break;
-          case 'circle':
-            fields = fld('x', '中心X', b.x, 'narrow', 'expr') +
-              fld('y', '中心Y', b.y, 'narrow', 'expr') +
-              fld('r', '半径R', b.r, 'narrow', 'expr') +
-              fld('fill', '塗り指定（枠=0 / 塗る=1・変数可）',
-                b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'), 'narrow', 'expr') +
-              colorControls(b);
-            break;
-          case 'line':
-            fields = fld('x1', 'X1', b.x1, 'narrow', 'expr') +
-              fld('y1', 'Y1', b.y1, 'narrow', 'expr') +
-              fld('x2', 'X2', b.x2, 'narrow', 'expr') +
-              fld('y2', 'Y2', b.y2, 'narrow', 'expr') +
-              fld('width', '太さ', b.width, 'narrow', 'expr') +
-              colorControls(b);
-            break;
-          case 'color':
-            fields = colorControls(b);
-            break;
-          case 'button':
-            fields = fld('label', '表示文字', b.label) +
-              fld('eventName', 'イベント名', b.eventName) +
-              uiPlacementFields(b);
-            break;
-          case 'textbox':
-            fields = fld('variable', '変数', b.variable, '', 'replace') +
-              fld('placeholder', '案内', b.placeholder) +
-              fld('eventName', 'イベント名', b.eventName) +
-              uiPlacementFields(b);
-            break;
-          case 'number_input':
-            fields = fld('variable', '変数', b.variable, '', 'replace') +
-              fld('min', '最小', b.min, 'narrow', 'expr') +
-              fld('max', '最大', b.max, 'narrow', 'expr') +
-              fld('step', '刻み', b.step, 'narrow', 'expr') +
-              fld('initialVal', '初期値', b.initialVal, 'narrow', 'expr') +
-              fld('placeholder', '案内', b.placeholder) +
-              fld('eventName', 'イベント名', b.eventName) +
-              uiPlacementFields(b);
-            break;  
-          case 'radio':
-            fields = fld('groupName', 'グループ名', b.groupName) +
-              fld('options', '選択肢ラベル(,区切)', b.options, 'wide') +
-              fld('optionValues', '内部数値(,区切)', b.optionValues || '1,2,3', 'wide') +
-              fld('variable', '変数', b.variable, '', 'replace') +
-              fld('eventName', 'イベント名', b.eventName) +
-              uiPlacementFields(b);
-            break;
-          case 'checkbox':
-            fields = fld('label', 'ラベル', b.label) +
-              fld('variable', '変数', b.variable, '', 'replace') +
-              fld('checkedVal', 'ON値', b.checkedVal, 'narrow', 'expr') +
-              fld('uncheckedVal', 'OFF値', b.uncheckedVal, 'narrow', 'expr') +
-              `<label>${esc(trFieldLabel('初期'))}<select data-key="defaultChecked">
-                        <option value="true" ${b.defaultChecked ? 'selected' : ''}>ON</option>
-                        <option value="false" ${!b.defaultChecked ? 'selected' : ''}>OFF</option>
-                      </select></label>` +
-              fld('eventName', 'イベント名', b.eventName) +
-              uiPlacementFields(b);
-            break;
-          case 'slider':
-            fields = fld('variable', '変数', b.variable, '', 'replace') +
-              fld('min', '最小', b.min, 'narrow', 'expr') +
-              fld('max', '最大', b.max, 'narrow', 'expr') +
-              fld('step', '刻み', b.step, 'narrow', 'expr') +
-              fld('initialVal', '初期値', b.initialVal, 'narrow', 'expr') +
-              fld('eventName', 'イベント名', b.eventName) +
-              uiPlacementFields(b);
+          case 'print': case 'point': case 'point_get': case 'rect': case 'circle': case 'line':
+          case 'button': case 'textbox': case 'number_input': case 'radio': case 'checkbox': case 'slider':
+            fields = renderMultiBlockFields(b);
             break;
           case 'if':
             fields = fld('leftExpr', '左辺', b.leftExpr, '', 'expr') +
@@ -3822,7 +3799,7 @@
 
     ${b.type === 'let'
             ? '<button type="button" class="small-action-btn let-add-top" data-act="add-let-row">＋追加</button>'
-            : ''}
+            : MULTI_BLOCK_TYPES.has(b.type) ? '<button type="button" class="small-action-btn let-add-top" data-act="add-multi-item">＋追加</button>' : ''}
 
     <span>${esc(blockTitle(b.type))}</span>
     <span class="block-summary-text">${esc(blockSummary(b))}</span>
@@ -3931,7 +3908,7 @@
             out.push(`${pad}REM --- END EVENT ---`);
             break;
           case 'print':
-            out.push(`${pad}PRINT "${String(b.text ?? '').replace(/"/g, '""')}", ${b.x ?? 0}, ${b.y ?? 0}, ${b.size ?? 24}, ${formatColorExpr(b)}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}PRINT "${String(item.text ?? '').replace(/"/g, '""')}", ${item.x ?? 0}, ${item.y ?? 0}, ${item.size ?? 24}, ${formatColorExpr({ ...b, ...item })}`);
             break;
           case 'input':
             out.push(`${pad}INPUT "${String(b.prompt ?? '').replace(/"/g, '""')}", ${b.variable || 'A$'}`);
@@ -3940,19 +3917,19 @@
             out.push(`${pad}CLS`);
             break;
           case 'point':
-            out.push(`${pad}PSET (${b.x ?? 0}, ${b.y ?? 0}), ${b.size ?? 4}, ${formatColorExpr(b)}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}PSET (${item.x ?? 0}, ${item.y ?? 0}), ${item.size ?? 4}, ${formatColorExpr({ ...b, ...item })}`);
             break;
           case 'point_get':
-            out.push(`${pad}POINT (${b.x ?? 0}, ${b.y ?? 0}) -> ${b.rVar || 'R'}, ${b.gVar || 'G'}, ${b.bVar || 'B'}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}POINT (${item.x ?? 0}, ${item.y ?? 0}) -> ${item.rVar || 'R'}, ${item.gVar || 'G'}, ${item.bVar || 'B'}`);
             break;
           case 'rect':
-            out.push(`${pad}RECT (${b.x ?? 0}, ${b.y ?? 0})-(${b.rawX2 !== undefined ? b.rawX2 : `${b.x ?? 0}+${b.w ?? 0}`}, ${b.rawY2 !== undefined ? b.rawY2 : `${b.y ?? 0}+${b.h ?? 0}`}), ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}RECT (${item.x ?? 0}, ${item.y ?? 0})-(${item.rawX2 !== undefined ? item.rawX2 : `${item.x ?? 0}+${item.w ?? 0}`}, ${item.rawY2 !== undefined ? item.rawY2 : `${item.y ?? 0}+${item.h ?? 0}`}), ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
             break;
           case 'circle':
-            out.push(`${pad}CIRCLE (${b.x ?? 0}, ${b.y ?? 0}), ${b.r ?? 20}, ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}CIRCLE (${item.x ?? 0}, ${item.y ?? 0}), ${item.r ?? 20}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
             break;
           case 'line':
-            out.push(`${pad}DRAWLINE (${b.x1 ?? 0}, ${b.y1 ?? 0})-(${b.x2 ?? 0}, ${b.y2 ?? 0}), ${formatColorExpr(b)}, ${b.width ?? 1}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}DRAWLINE (${item.x1 ?? 0}, ${item.y1 ?? 0})-(${item.x2 ?? 0}, ${item.y2 ?? 0}), ${formatColorExpr({ ...b, ...item })}, ${item.width ?? 1}`);
             break;
           case 'color':
             out.push(`${pad}COLOR TEXT=${formatColorExpr(b)}, BG=#ffffff`);
@@ -4031,24 +4008,22 @@
             out.push(`${pad}END SELECT`);
             break;
           case 'button':
-            out.push(`${pad}UI BUTTON "${b.eventName || 'btn1'}", "${b.label || 'ボタン'}", ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI BUTTON "${item.eventName || 'btn1'}", "${item.label || 'ボタン'}", ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'textbox':
-            out.push(`${pad}UI TEXTBOX "${b.eventName || 'txt1'}", ${b.variable || 'IN$'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI TEXTBOX "${item.eventName || 'txt1'}", ${item.variable || 'IN$'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'number_input':
-            out.push(
-              `${pad}UI NUMINPUT "${b.eventName || 'numEvent'}", ${b.variable || 'numVal'}, ${b.min ?? 0}, ${b.max ?? 100}, ${b.step ?? 1}, ${b.initialVal ?? 0}, "${b.placeholder || ''}", ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 100}`
-            );
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI NUMINPUT "${item.eventName || 'numEvent'}", ${item.variable || 'numVal'}, ${item.min ?? 0}, ${item.max ?? 100}, ${item.step ?? 1}, ${item.initialVal ?? 0}, "${item.placeholder || ''}", ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 100}`);
             break;
           case 'radio':
-            out.push(`${pad}UI RADIO "${b.eventName || 'rad1'}", "${b.groupName || 'grp1'}", "${b.options || ''}", "${b.optionValues || '1,2,3'}", ${b.variable || 'SEL'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI RADIO "${item.eventName || 'rad1'}", "${item.groupName || 'grp1'}", "${item.options || ''}", "${item.optionValues || '1,2,3'}", ${item.variable || 'SEL'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'checkbox':
-            out.push(`${pad}UI CHECKBOX "${b.eventName || 'chk1'}", "${b.label || 'チェック'}", ${b.variable || 'CHK'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 80}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI CHECKBOX "${item.eventName || 'chk1'}", "${item.label || 'チェック'}", ${item.variable || 'CHK'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'slider':
-            out.push(`${pad}UI SLIDER "${b.eventName || 'sld1'}", ${b.min ?? 0}, ${b.max ?? 100}, ${b.step ?? 1}, ${b.variable || 'VAL'}, ${b.placement || 'top'}, ${b.row || 1}, ${b.x ?? 0}, ${b.width ?? 140}`);
+            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI SLIDER "${item.eventName || 'sld1'}", ${item.min ?? 0}, ${item.max ?? 100}, ${item.step ?? 1}, ${item.variable || 'VAL'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 140}`);
             break;
           default:
             out.push(`${pad}REM ${String(b.type || '').toUpperCase()}`);
@@ -4813,6 +4788,68 @@
           });
         });
 
+        // PRINT / 描画 / UI の複数項目編集
+        nodeEl.querySelectorAll('[data-item-id][data-item-key]').forEach(ctrl => {
+          if (ctrl.closest('.block-node') !== nodeEl) return;
+          const itemId = Number(ctrl.dataset.itemId), key = ctrl.dataset.itemKey;
+          const item = itemId === 0 ? blk : (blk.items || []).find(r => Number(r.id) === itemId);
+          if (!item) return;
+          const apply = () => { item[key] = key === 'defaultChecked' ? ctrl.value === 'true' : ctrl.value; };
+          ctrl.addEventListener('focus', () => { if (editStartSnapshot === null) editStartSnapshot = snapshotState(); });
+          ctrl.addEventListener('input', apply);
+          ctrl.addEventListener('change', () => {
+            const prev = editStartSnapshot || snapshotState(); apply();
+            const next = snapshotState(); if (prev !== next) recordUndo(prev);
+            editStartSnapshot = null;
+            if (['colorMode','placement','row','align'].includes(key)) renderAll();
+          });
+        });
+        nodeEl.querySelectorAll('[data-act="add-multi-item"],[data-act="del-multi-item"]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            mutateWithUndo(() => {
+              if (!Array.isArray(blk.items) || !blk.items.length) {
+                const first = multiRowsForBlock(blk)[0];
+                blk.items = [{ ...first, id: idCounter++ }];
+              }
+              if (btn.dataset.act === 'add-multi-item') {
+                const defaults = makeBlock(blk.type);
+                const fresh = { ...defaults, id: idCounter++ };
+                delete fresh.type; delete fresh.collapsed; delete fresh.body; delete fresh.elseBody; delete fresh.cases; delete fresh.items;
+                // ＋追加で作成した項目は、数値入力欄を空白にする。
+                // select系の設定（配置・行・整列・色指定など）はDEFAULTSの値を維持する。
+                const numericFieldsByType = {
+                  print: ['x', 'y', 'size', 'r', 'g', 'b', 'paletteIndex'],
+                  point: ['x', 'y', 'size', 'r', 'g', 'b', 'paletteIndex'],
+                  point_get: ['x', 'y'],
+                  rect: ['x', 'y', 'w', 'h', 'fill', 'r', 'g', 'b', 'paletteIndex'],
+                  circle: ['x', 'y', 'r', 'fill', 'cr', 'cg', 'cb', 'paletteIndex'],
+                  line: ['x1', 'y1', 'x2', 'y2', 'width', 'r', 'g', 'b', 'paletteIndex'],
+                  button: ['x', 'width', 'canvasY'],
+                  textbox: ['x', 'width', 'canvasY'],
+                  number_input: ['min', 'max', 'step', 'initialVal', 'x', 'width', 'canvasY'],
+                  radio: ['x', 'width', 'canvasY'],
+                  checkbox: ['checkedVal', 'uncheckedVal', 'x', 'width', 'canvasY'],
+                  slider: ['min', 'max', 'step', 'initialVal', 'x', 'width', 'canvasY']
+                };
+                for (const key of (numericFieldsByType[blk.type] || [])) {
+                  if (Object.prototype.hasOwnProperty.call(fresh, key)) fresh[key] = '';
+                }
+                const suffix = String(blk.items.length + 1);
+                if (MULTI_BLOCK_TYPES.has(blk.type) && ['button','textbox','number_input','radio','checkbox','slider'].includes(blk.type)) {
+                  if (fresh.eventName) fresh.eventName = nextGlobalEventName(fresh.eventName);
+                  if (fresh.variable) fresh.variable = `${fresh.variable}${suffix}`;
+                  if (fresh.groupName) fresh.groupName = `${fresh.groupName}_${suffix}`;
+                }
+                blk.items.push(fresh);
+              } else if (blk.items.length > 1) {
+                blk.items = blk.items.filter(r => Number(r.id) !== Number(btn.dataset.itemId));
+              }
+            });
+            renderAll();
+          });
+        });
+
         // LET / 配列の複数行編集
         nodeEl.querySelectorAll('[data-assignment-id][data-assignment-key]').forEach(ctrl => {
           if (ctrl.closest('.block-node') !== nodeEl) return;
@@ -5417,13 +5454,12 @@
           }
 
           case 'print': {
-            const txt = renderTemplate(b.text, vars);
-            const x = Number(evalExpr(b.x, vars)) || 0;
-            const y = Number(evalExpr(b.y, vars)) || 0;
-            const sz = Math.max(8, Number(evalExpr(b.size, vars)) || 24);
-            ctx.fillStyle = resolveBlockColor(b, vars);
-            ctx.font = `bold ${sz}px sans-serif`;
-            ctx.fillText(txt, x, y);
+            for (const item of multiRowsForBlock(b)) {
+              const txt = renderTemplate(item.text, vars);
+              const x = Number(evalExpr(item.x, vars)) || 0, y = Number(evalExpr(item.y, vars)) || 0;
+              const sz = Math.max(8, Number(evalExpr(item.size, vars)) || 24);
+              ctx.fillStyle = resolveBlockColor({ ...b, ...item }, vars); ctx.font = `bold ${sz}px sans-serif`; ctx.fillText(txt, x, y);
+            }
             break;
           }
 
@@ -5450,91 +5486,36 @@
 
           case 'point_get': {
             if (!screenGraphicsEnabled) break;
-            const x = Math.round(Number(evalExpr(b.x, vars)) || 0);
-            const y = Math.round(Number(evalExpr(b.y, vars)) || 0);
-            const scale = mainCanvasEl.width / (screenGraphicsEnabled && ctx.getTransform ? (ctx.getTransform().a === 2 ? 320 : 640) : 640);
-            const sx = Math.max(0, Math.min(mainCanvasEl.width - 1, Math.round(x * scale)));
-            const sy = Math.max(0, Math.min(mainCanvasEl.height - 1, Math.round(y * scale)));
-            const pix = ctx.getImageData(sx, sy, 1, 1).data;
-            if (b.rVar) vars[String(b.rVar).trim()] = pix[0];
-            if (b.gVar) vars[String(b.gVar).trim()] = pix[1];
-            if (b.bVar) vars[String(b.bVar).trim()] = pix[2];
+            for (const item of multiRowsForBlock(b)) { const x=Math.round(Number(evalExpr(item.x,vars))||0),y=Math.round(Number(evalExpr(item.y,vars))||0);const scale=mainCanvasEl.width/(ctx.getTransform&&ctx.getTransform().a===2?320:640);const sx=Math.max(0,Math.min(mainCanvasEl.width-1,Math.round(x*scale))),sy=Math.max(0,Math.min(mainCanvasEl.height-1,Math.round(y*scale)));const pix=ctx.getImageData(sx,sy,1,1).data;if(item.rVar)vars[String(item.rVar).trim()]=pix[0];if(item.gVar)vars[String(item.gVar).trim()]=pix[1];if(item.bVar)vars[String(item.bVar).trim()]=pix[2]; }
             break;
           }
 
           case 'point': {
             if (!screenGraphicsEnabled) break;
-            const x = Number(evalExpr(b.x, vars)) || 0;
-            const y = Number(evalExpr(b.y, vars)) || 0;
-            const rad = Math.max(1, Number(evalExpr(b.size, vars)) || 4);
-            ctx.fillStyle = resolveBlockColor(b, vars);
-            ctx.beginPath();
-            ctx.arc(x, y, rad, 0, Math.PI * 2);
-            ctx.fill();
+            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0, y=Number(evalExpr(item.y,vars))||0, rad=Math.max(1,Number(evalExpr(item.size,vars))||4); ctx.fillStyle=resolveBlockColor({...b,...item},vars); ctx.beginPath(); ctx.arc(x,y,rad,0,Math.PI*2); ctx.fill(); }
             break;
           }
 
           case 'rect': {
             if (!screenGraphicsEnabled) break;
-            const x = Number(evalExpr(b.x, vars)) || 0;
-            const y = Number(evalExpr(b.y, vars)) || 0;
-            const w = Number(evalExpr(b.w, vars)) || 0;
-            const h = Number(evalExpr(b.h, vars)) || 0;
-            const col = resolveBlockColor(b, vars);
-            ctx.fillStyle = col;
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 2;
-            const fillMode = Number(evalExpr(
-              b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'),
-              vars
-            ));
-            if (fillMode === 1) ctx.fillRect(x, y, w, h);
-            else ctx.strokeRect(x, y, w, h);
+            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,w=Number(evalExpr(item.w,vars))||0,h=Number(evalExpr(item.h,vars))||0,col=resolveBlockColor({...b,...item},vars); ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=2;const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)ctx.fillRect(x,y,w,h);else ctx.strokeRect(x,y,w,h); }
             break;
           }
 
           case 'circle': {
             if (!screenGraphicsEnabled) break;
-            const x = Number(evalExpr(b.x, vars)) || 0;
-            const y = Number(evalExpr(b.y, vars)) || 0;
-            const rad = Math.max(0, Number(evalExpr(b.r, vars)) || 0);
-            const col = resolveBlockColor(b, vars);
-            ctx.fillStyle = col;
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(x, y, rad, 0, Math.PI * 2);
-            const fillMode = Number(evalExpr(
-              b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0'),
-              vars
-            ));
-            if (fillMode === 1) ctx.fill();
-            else ctx.stroke();
+            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,rad=Math.max(0,Number(evalExpr(item.r,vars))||0),col=resolveBlockColor({...b,...item},vars);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)ctx.fill();else ctx.stroke(); }
             break;
           }
 
           case 'line': {
             if (!screenGraphicsEnabled) break;
-            const x1 = Number(evalExpr(b.x1, vars)) || 0;
-            const y1 = Number(evalExpr(b.y1, vars)) || 0;
-            const x2 = Number(evalExpr(b.x2, vars)) || 0;
-            const y2 = Number(evalExpr(b.y2, vars)) || 0;
-            ctx.strokeStyle = resolveBlockColor(b, vars);
-            ctx.lineWidth = Math.max(1, Number(evalExpr(b.width, vars)) || 2);
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
+            for (const item of multiRowsForBlock(b)) { const x1=Number(evalExpr(item.x1,vars))||0,y1=Number(evalExpr(item.y1,vars))||0,x2=Number(evalExpr(item.x2,vars))||0,y2=Number(evalExpr(item.y2,vars))||0;ctx.strokeStyle=resolveBlockColor({...b,...item},vars);ctx.lineWidth=Math.max(1,Number(evalExpr(item.width,vars))||2);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); }
             break;
           }
 
-          case 'button':
-          case 'textbox':
-          case 'number_input':
-          case 'radio':
-          case 'checkbox':
-          case 'slider':
-            createRuntimeUiElement(b, vars, sessionId);
+          case 'button': case 'textbox': case 'number_input': case 'radio': case 'checkbox': case 'slider':
+            for (const item of multiRowsForBlock(b)) createRuntimeUiElement({ ...b, ...item, type: b.type }, vars, sessionId);
             break;
 
           case 'event_if': {
