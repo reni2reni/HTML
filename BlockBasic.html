@@ -294,6 +294,8 @@
     }
 
     /* Left Panel: Palette */
+    .screen-color-group { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:rgba(127,127,127,.06); }
+    .screen-color-group > strong { font-size:13px; margin-right:4px; }
     .palette-list {
       padding: 9px;
       display: flex;
@@ -485,31 +487,37 @@
 
     .setup-vars {
       margin-top: 9px;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
       gap: 6px 10px;
     }
 
     .setup-var-row {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 5px;
       min-width: 0;
+      width: max-content;
+      max-width: 100%;
+      flex: 0 1 auto;
       background: rgba(0, 0, 0, 0.2);
       padding: 4px 6px;
       border-radius: 7px;
     }
 
     .setup-var-row input[data-vkey="name"] {
-      flex: 0 1 88px;
-      min-width: 60px;
-      width: auto !important;
+      flex: 0 1 auto;
+      min-width: 24px;
+      max-width: 200px;
+      width: 24px;
     }
 
     .setup-var-row input[data-vkey="value"] {
-      flex: 1 1 100px;
-      min-width: 70px;
-      width: auto !important;
+      flex: 0 1 auto;
+      min-width: 24px;
+      max-width: 200px;
+      width: 24px;
     }
 
     .setup-var-row button[data-vdel] {
@@ -522,8 +530,9 @@
       border: 1px solid #49607c;
       border-radius: 6px;
       padding: 6px 8px;
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 600;
+      box-sizing: border-box;
     }
 
     .setup-card.collapsed .setup-vars {
@@ -695,6 +704,17 @@
       min-width: 46px;
       height: 28px;
       padding: 1px 2px;
+    }
+    /* パラメーター欄は内容に合わせてJSで幅を調整し、最大200pxに制限 */
+    .block-fields input:not([type="color"]),
+    .block-fields select,
+    .multi-edit-row input,
+    .array-edit-row input,
+    .array-config input,
+    .array-config select,
+    .case-card input[data-case-key] {
+      box-sizing: border-box;
+      max-width: 200px !important;
     }
 
     .small-action-btn {
@@ -1160,6 +1180,16 @@
     .array-edit-row input[data-assignment-key="value"]{max-width:95px}
     .array-edit-row input:disabled{opacity:.35}
     .multi-edit-head .small-action-btn,.array-config .small-action-btn{color:#111827!important;background:#f8fafc!important}
+    /* 変数設定行の削除ボタンは3つの配色モードで常に赤く表示 */
+    .multi-edit-row .small-action-btn[data-act="del-let-row"] {
+      background: #dc2626 !important;
+      border-color: #b91c1c !important;
+      color: #ffffff !important;
+    }
+    .multi-edit-row .small-action-btn[data-act="del-let-row"]:hover:not(:disabled) {
+      background: #b91c1c !important;
+      filter: brightness(1.08);
+    }
 
 
     /* ブロック配色モード */
@@ -1190,7 +1220,12 @@
     .multi-edit-row input, .array-edit-row input,
     .multi-edit-head, .array-config input, .array-config select { font-size:14px !important; }
     .block-fields input, .block-fields select { min-height:30px; }
-
+    .let-add-top {
+    margin-left: 3px;
+    color: #111 !important;
+    background: #fff !important;
+    flex-shrink: 0;
+}
 </style>
 </head>
 
@@ -1200,8 +1235,8 @@
       <h1>BLOCKY BASIC v12</h1>
       <small>イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・完全Undo/Redo</small>
     </div>
-    <div class="toolbar">      
-      <button class="btn-run" id="btnRun">▶ 実行</button>      
+    <div class="toolbar">
+      <button class="btn-run" id="btnRun">▶ 実行</button>
       <button class="btn-stop" id="btnStop" disabled>■ 停止</button>
       <button id="btnToggleExecution">実行画面 OFF</button>
       <label class="auto-yield-control theme-control" title="ブロック配色を切り替えます">配色
@@ -1383,7 +1418,7 @@
           { type: 'rect', icon: '▰', name: 'RECT 四角形', desc: '四角形を描画（塗り/枠）' },
           { type: 'circle', icon: '◯', name: 'CIRCLE 円', desc: '円を描画（塗り/枠）' },
           { type: 'line', icon: '／', name: 'LINE 線', desc: '線分を描画' },
-          { type: 'color', icon: '🎨', name: 'COLOR 色設定', desc: '標準描画色を設定' }
+          { type: 'screen', icon: '🖥️', name: 'SCREEN MODE 画面設定', desc: '解像度・表示モード・文字色・背景色を設定' }
         ]
       },
       {
@@ -1440,7 +1475,7 @@
         x: '36',
         y: '64',
         size: '26',
-        colorMode: 'picker',
+        colorMode: 'screen',
         color: '#0f172a',
         r: '15',
         g: '23',
@@ -1494,12 +1529,10 @@
         g: '158',
         b: '11'
       },
-      color: {
-        colorMode: 'picker',
-        color: '#0f172a',
-        r: '15',
-        g: '23',
-        b: '42'
+      screen: {
+        resolution: '1', display: '1',
+        textColorMode: 'picker', textColor: '#0f172a', textR: '15', textG: '23', textB: '42',
+        bgColorMode: 'picker', bgColor: '#ffffff', bgR: '255', bgG: '255', bgB: '255'
       },
       button: {
         label: '実行トリガ',
@@ -1583,7 +1616,7 @@
       while: { cond: '1' },
       loop_count: { count: '4' },
       select: { expr: 'n' },
-      let: { variable: 'n', value: 'n + 1', assignments: [{ id: 1, variable: 'n', value: 'n + 1' }] },
+      let: { variable: '', value: '', assignments: [{ id: 1, variable: '', value: '' }] },
       array_set: { name: 'A', dimensions: '1', assignments: [{ id: 1, index1: '0', index2: '0', value: '0' }] },
       sub: { name: 'renderScene' },
       gosub: { target: 'renderScene' },
@@ -1751,7 +1784,7 @@
       rect: { name: 'RECT Rectangle', desc: 'Draw rectangle (fill/outline)' },
       circle: { name: 'CIRCLE', desc: 'Draw circle (fill/outline)' },
       line: { name: 'LINE', desc: 'Draw line segment' },
-      color: { name: 'COLOR Set Color', desc: 'Set default drawing color' },
+      screen: { name: 'SCREEN MODE Screen Settings', desc: 'Set resolution, display mode, text and background colors' },
       button: { name: 'BUTTON', desc: 'Fire event when clicked' },
       textbox: { name: 'TEXTBOX', desc: 'Update variable & fire event' },
       radio: { name: 'RADIO Group', desc: 'Exclusive selection & set variable' },
@@ -1784,7 +1817,7 @@
       rect: '▰ RECT Rectangle',
       circle: '◯ CIRCLE',
       line: '／ LINE',
-      color: '🎨 COLOR Set Color',
+      screen: '🖥️ SCREEN MODE Screen Settings',
       button: '🔘 BUTTON',
       textbox: '🔤 TEXTBOX',
       radio: '🔘 RADIO Group',
@@ -2504,6 +2537,7 @@
     }
 
     function resolveBlockColor(block, vars) {
+      if (block.colorMode === 'screen') return vars.__textColor || '#0f172a';
       if (block.colorMode === 'expr') {
         return evalColorValue(block.colorExpr, vars) || evalColorValue(block.color, vars) || vars.__color || '#0f172a';
       }
@@ -3222,11 +3256,13 @@
       const gk = b.type === 'circle' ? 'cg' : 'g';
       const bk = b.type === 'circle' ? 'cb' : 'b';
       const modeSel = `<label>${esc(trFieldLabel('色指定'))}<select data-key="colorMode">
+        <option value="screen" ${mode === 'screen' ? 'selected' : ''}>SCREEN TEXT色</option>
         <option value="picker" ${mode === 'picker' ? 'selected' : ''}>Picker</option>
         <option value="rgb" ${mode === 'rgb' ? 'selected' : ''}>${esc(trOptionText('RGB(変数可)'))}</option>
         <option value="palette" ${mode === 'palette' ? 'selected' : ''}>256色パレット(0〜255)</option>
         <option value="expr" ${mode === 'expr' ? 'selected' : ''}>${esc(trOptionText('式を保持'))}</option>
       </select></label>`;
+      if (mode === 'screen') return modeSel;
       if (mode === 'expr') return modeSel + fld('colorExpr', '色の式', b.colorExpr ?? 'RGB(0, 0, 0)', '', 'expr');
       if (mode === 'palette') {
         const idx = b.paletteIndex ?? '0';
@@ -3242,7 +3278,36 @@
       return modeSel + `<label>${esc(trFieldLabel('色'))}<input type="color" data-key="color" value="${esc(hexOrDefault(b.color))}"></label>`;
     }
 
+    function screenColorControls(b, prefix, caption) {
+      const cap = prefix === 'text' ? 'text' : 'bg';
+      const modeKey = `${cap}ColorMode`, colorKey = `${cap}Color`, exprKey = `${cap}ColorExpr`, palKey = `${cap}PaletteIndex`;
+      const mode = b[modeKey] || 'picker';
+      let html = `<div class="screen-color-group"><strong>${esc(trFieldLabel(caption))}</strong><label>${esc(trFieldLabel('色指定'))}<select data-key="${modeKey}"><option value="picker" ${mode==='picker'?'selected':''}>Picker</option><option value="rgb" ${mode==='rgb'?'selected':''}>RGB(変数可)</option><option value="palette" ${mode==='palette'?'selected':''}>256色パレット</option><option value="expr" ${mode==='expr'?'selected':''}>式を保持</option></select></label>`;
+      if (mode === 'rgb') html += fld(`${cap}R`, 'R', b[`${cap}R`] ?? '0', 'narrow', 'expr') + fld(`${cap}G`, 'G', b[`${cap}G`] ?? '0', 'narrow', 'expr') + fld(`${cap}B`, 'B', b[`${cap}B`] ?? '0', 'narrow', 'expr');
+      else if (mode === 'palette') html += fld(palKey, 'パレット番号', b[palKey] ?? '0', 'narrow', 'expr');
+      else if (mode === 'expr') html += fld(exprKey, '色の式', b[exprKey] ?? '#ffffff', '', 'expr');
+      else html += `<label>${esc(trFieldLabel('色'))}<input type="color" data-key="${colorKey}" value="${esc(hexOrDefault(b[colorKey] || (prefix==='text'?'#0f172a':'#ffffff')))}"></label>`;
+      return html + '</div>';
+    }
+
+    function resolveScreenColor(block, vars, prefix) {
+      const mode = block[`${prefix}ColorMode`] || 'picker';
+      if (mode === 'rgb') {
+        const r = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[`${prefix}R`] ?? 0, vars)) || 0)));
+        const g = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[`${prefix}G`] ?? 0, vars)) || 0)));
+        const b = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[`${prefix}B`] ?? 0, vars)) || 0)));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+      if (mode === 'palette') {
+        const n = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block[`${prefix}PaletteIndex`] ?? 0, vars)) || 0)));
+        return palette256Color(n);
+      }
+      if (mode === 'expr') return evalColorValue(block[`${prefix}ColorExpr`], vars) || (prefix==='text'?'#0f172a':'#ffffff');
+      return evalColorValue(block[`${prefix}Color`], vars) || (prefix==='text'?'#0f172a':'#ffffff');
+    }
+
     function colorDesc(b) {
+      if (b.colorMode === 'screen') return 'SCREEN TEXT色';
       if (b.colorMode === 'expr') return b.colorExpr || '色の式';
       if (b.colorMode === 'palette') return `PAL(${b.paletteIndex ?? '0'})`;
       if (b.colorMode === 'rgb') {
@@ -3304,7 +3369,7 @@
         rect: '▰ RECT 四角形',
         circle: '◯ CIRCLE 円',
         line: '／ LINE 線',
-        color: '🎨 COLOR 色設定',
+        screen: '🖥️ SCREEN MODE 画面設定',
         button: '🔘 BUTTON ボタン',
         textbox: '🔤 TEXTBOX テキスト欄',
         number_input: '🔢 NUMINPUT 数値入力',
@@ -3340,7 +3405,7 @@
         case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'circle': return `(${b.x},${b.y}) r:${b.r} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
-        case 'color': return colorDesc(b);
+        case 'screen': return `解像度:${b.resolution} 表示:${b.display} TEXT:${b.textColorMode} BG:${b.bgColorMode}`;
         case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
         case 'textbox': return `var:${b.variable} [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
         case 'number_input':
@@ -3553,6 +3618,11 @@
             break;
           case 'clear':
             break;
+          case 'screen':
+            fields = `<label>${esc(trFieldLabel('画面解像度'))}<select data-key="resolution"><option value="0" ${String(b.resolution)==='0'?'selected':''}>0：320×240（2×2倍表示）</option><option value="1" ${String(b.resolution)!=='0'?'selected':''}>1：640×480</option></select></label>` +
+              `<label>${esc(trFieldLabel('表示モード'))}<select data-key="display"><option value="0" ${String(b.display)==='0'?'selected':''}>0：TEXTのみ</option><option value="1" ${String(b.display)==='1'?'selected':''}>1：TEXT＋グラフィック</option><option value="3" ${String(b.display)==='3'?'selected':''}>3：TEXT＋グラフィック＋スプライト（未実装）</option></select></label>` +
+              screenColorControls(b, 'text', 'TEXT文字色') + screenColorControls(b, 'bg', 'BG背景色');
+            break;
           case 'point_get':
             fields = fld('x', 'X', b.x, 'narrow', 'expr') +
               fld('y', 'Y', b.y, 'narrow', 'expr') +
@@ -3699,7 +3769,7 @@
             const rows = Array.isArray(b.assignments) && b.assignments.length
               ? b.assignments
               : [{ id: 1, variable: b.variable || 'n', value: b.value ?? '0' }];
-            fields = `<div class="multi-edit-head"><span>変数と代入する値</span><button type="button" class="small-action-btn" data-act="add-let-row">＋追加</button></div>` +
+            fields = `<div class="multi-edit-head"></div>` +
               `<div class="multi-edit-list">` + rows.map(a => `<div class="multi-edit-row">
                 <input type="text" data-assignment-id="${a.id}" data-assignment-key="variable" value="${esc(a.variable ?? '')}" placeholder="変数名" aria-label="変数名">
                 <span>=</span>
@@ -3745,10 +3815,18 @@
             <div class="left-drag-tab" draggable="true" title="${esc(t('dragTabTitle'))}">⋮⋮</div>
             <div class="block-main">
               <div class="block-title-bar">
-                <button type="button" class="summary-toggle-btn" title="${esc(t('summaryToggleTitle'))}">${b.collapsed ? '▸' : '▾'}</button>
-                <span>${esc(blockTitle(b.type))}</span>
-                <span class="block-summary-text">${esc(blockSummary(b))}</span>
-              </div>
+    <button type="button" class="summary-toggle-btn"
+        title="${esc(t('summaryToggleTitle'))}">
+        ${b.collapsed ? '▸' : '▾'}
+    </button>
+
+    ${b.type === 'let'
+            ? '<button type="button" class="small-action-btn let-add-top" data-act="add-let-row">＋追加</button>'
+            : ''}
+
+    <span>${esc(blockTitle(b.type))}</span>
+    <span class="block-summary-text">${esc(blockSummary(b))}</span>
+</div>
               ${fields ? `<div class="block-fields">${fields}</div>` : ''}
               ${nested}
               <div class="block-footer-tools">
@@ -3766,9 +3844,9 @@
       const compactList = setupVars.map(v => `${v.name}=${v.value}`).join(', ');
       const rows = setupVars.map(v => `
         <div class="setup-var-row" data-vid="${v.id}">
-          <input type="text" data-vkey="name" value="${esc(v.name)}" placeholder="${esc(t('varNamePh'))}" style="width:105px;">
+          <input type="text" data-vkey="name" value="${esc(v.name)}" placeholder="${esc(t('varNamePh'))}">
           <span>=</span>
-          <input type="text" data-vkey="value" value="${esc(v.value)}" placeholder="${esc(t('varValPh'))}" style="width:165px;">
+          <input type="text" data-vkey="value" value="${esc(v.value)}" placeholder="${esc(t('varValPh'))}">
           <button type="button" class="small-action-btn" data-vdel="${v.id}">✕</button>
         </div>
       `).join('');
@@ -3811,7 +3889,16 @@
       }
     }
 
+    function formatScreenColorExpr(b, prefix) {
+      const mode = b[`${prefix}ColorMode`] || 'picker';
+      if (mode === 'rgb') return `RGB(${b[`${prefix}R`] ?? 0}, ${b[`${prefix}G`] ?? 0}, ${b[`${prefix}B`] ?? 0})`;
+      if (mode === 'palette') return `PAL(${b[`${prefix}PaletteIndex`] ?? 0})`;
+      if (mode === 'expr') return String(b[`${prefix}ColorExpr`] ?? (prefix === 'text' ? '#0f172a' : '#ffffff'));
+      return String(b[`${prefix}Color`] ?? (prefix === 'text' ? '#0f172a' : '#ffffff'));
+    }
+
     function formatColorExpr(b, fallback = '#222222') {
+      if (b.colorMode === 'screen') return 'TEXT';
       if (b.colorMode === 'expr') return b.colorExpr || fallback;
       if (b.colorMode === 'palette') return `PAL(${b.paletteIndex ?? '0'})`;
       if (b.colorMode === 'rgb') {
@@ -3868,7 +3955,11 @@
             out.push(`${pad}DRAWLINE (${b.x1 ?? 0}, ${b.y1 ?? 0})-(${b.x2 ?? 0}, ${b.y2 ?? 0}), ${formatColorExpr(b)}, ${b.width ?? 1}`);
             break;
           case 'color':
-            out.push(`${pad}COLOR ${formatColorExpr(b)}`);
+            out.push(`${pad}COLOR TEXT=${formatColorExpr(b)}, BG=#ffffff`);
+            break;
+          case 'screen':
+            out.push(`${pad}SCREEN MODE, ${b.resolution ?? 1}, ${b.display ?? 1}`);
+            out.push(`${pad}COLOR TEXT=${formatScreenColorExpr(b, 'text')}, BG=${formatScreenColorExpr(b, 'bg')}`);
             break;
           case 'let': {
             const rows = Array.isArray(b.assignments) && b.assignments.length
@@ -4089,6 +4180,7 @@
     function applyParsedColor(block, colorExpr, circle = false) {
       const c = String(colorExpr ?? '#222222').trim();
       block.color = c;
+      if (/^TEXT$/i.test(c)) { block.colorMode = 'screen'; return; }
       const rgb = c.match(/^RGB\s*\((.*)\)$/i);
       if (rgb) {
         const a = parseBasicArgs(rgb[1]);
@@ -4197,7 +4289,14 @@
         else if ((m = line.match(/^GOSUB\s+(\S+)$/i))) b = { type: 'gosub', target: m[1] };
         else if (/^RETURN$/i.test(line)) b = { type: 'return' };
         else if ((m = line.match(/^([\w]+):$/))) b = { type: 'label', name: m[1] };
-        else if ((m = line.match(/^COLOR\s+(.+)$/i))) { b = { type: 'color' }; applyParsedColor(b, m[1]); }
+        else if ((m = line.match(/^SCREEN\s+MODE\s*,?\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'screen', resolution: a[0] ?? '1', display: a[1] ?? '1', textColorMode: 'picker', textColor: '#0f172a', bgColorMode: 'picker', bgColor: '#ffffff' }; }
+        else if ((m = line.match(/^COLOR\s+TEXT\s*=\s*(.+?)\s*,?\s*BG\s*=\s*(.+)$/i))) {
+          let target = stack[stack.length - 1].list; let prev = target.length ? target[target.length - 1] : null;
+          if (!prev || prev.type !== 'screen') { b = { type: 'screen', resolution: '1', display: '1' }; add(b); prev = b; }
+          const applyPref = (block, prefix, value) => { const tmp = { type: 'screen' }; applyParsedColor(tmp, value); block[`${prefix}ColorMode`] = tmp.colorMode || 'picker'; if (tmp.colorMode === 'rgb') { block[`${prefix}R`] = tmp.r; block[`${prefix}G`] = tmp.g; block[`${prefix}B`] = tmp.b; } else if (tmp.colorMode === 'palette') block[`${prefix}PaletteIndex`] = tmp.paletteIndex; else if (tmp.colorMode === 'expr') block[`${prefix}ColorExpr`] = tmp.colorExpr; else block[`${prefix}Color`] = tmp.color; };
+          applyPref(prev, 'text', m[1]); applyPref(prev, 'bg', m[2]); continue;
+        }
+        else if ((m = line.match(/^COLOR\s+(.+)$/i))) { /* Legacy COLOR is retained as a no-op compatibility command. */ continue; }
         else if ((m = line.match(/^PRINT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 5) { b = { type: 'print', text: a[0], x: a[1], y: a[2], size: a[3] }; applyParsedColor(b, a.slice(4).join(', ')); } }
         else if (/^(?:RECT|LINE)\s*\(/i.test(line)) {
           const keyword = /^RECT/i.test(line) ? 'RECT' : 'LINE';
@@ -4413,6 +4512,33 @@
       r.readAsText(f);
     });
 
+    function fitBlockParameterWidths(root = wsBodyEl) {
+      if (!root) return;
+      const canvas = fitBlockParameterWidths.canvas || (fitBlockParameterWidths.canvas = document.createElement('canvas'));
+      const ctx = canvas.getContext('2d');
+      const controls = root.querySelectorAll(
+        '.block-fields input:not([type="color"]), .block-fields select, .multi-edit-row input, .array-edit-row input, .array-config input, .array-config select, .case-card input[data-case-key], .setup-var-row input[data-vkey]'
+      );
+      controls.forEach(el => {
+        const style = getComputedStyle(el);
+        ctx.font = style.font || `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        let value;
+        if (el.tagName === 'SELECT') {
+          const option = el.options[el.selectedIndex];
+          value = option ? option.text : el.value;
+        } else {
+          value = el.value || ''; // 空欄時にplaceholder文字列で幅が広がらないようにする
+        }
+        const extra = el.tagName === 'SELECT' ? 34 : 22;
+        const min = el.dataset.vkey ? 24 :
+                    el.classList.contains('narrow') ? 54 : 64;
+        const measured = Math.ceil(ctx.measureText(String(value)).width + extra);
+        const width = Math.max(min, Math.min(200, measured));
+        el.style.width = `${width}px`;
+        el.style.maxWidth = '200px';
+      });
+    }
+
     function renderAll() {
       tabMain.classList.toggle('active', !basicViewMode && wsMode === 'main');
       tabSub.classList.toggle('active', !basicViewMode && wsMode === 'sub');
@@ -4429,6 +4555,14 @@
         : '';
 
       wsBodyEl.innerHTML = setupPart + renderBlocksHtml(root) + emptyPart;
+      fitBlockParameterWidths(wsBodyEl);
+      // 入力中も文字列の長さに応じて即時に幅を追従させる
+      wsBodyEl.querySelectorAll('input:not([type="color"])').forEach(inp => {
+        inp.addEventListener('input', () => fitBlockParameterWidths(inp.closest('.block-node') || wsBodyEl));
+      });
+      wsBodyEl.querySelectorAll('select').forEach(sel => {
+        sel.addEventListener('change', () => fitBlockParameterWidths(sel.closest('.block-node') || wsBodyEl));
+      });
       bindAllWorkspaceHandlers();
       const codeTextarea = document.getElementById('basicCodeText');
       if (basicViewMode && document.activeElement !== codeTextarea) {
@@ -4748,7 +4882,7 @@
                   }
                 }
                 if (action === 'add-let-row') {
-                  blk.assignments.push({ id: idCounter++, variable: 'n' + (blk.assignments.length + 1), value: '0' });
+                  blk.assignments.push({ id: idCounter++, variable: '', value: '' });
                 } else if (action === 'del-let-row' || action === 'del-array-row') {
                   if (blk.assignments.length > 1) blk.assignments = blk.assignments.filter(r => Number(r.id) !== rid);
                 } else if (action === 'add-array-row') {
@@ -4819,6 +4953,8 @@
     // 8. UI Strip Layout & Runtime Execution
     // =========================================================
     let rtVars = {};
+    let screenGraphicsEnabled = true;
+    let screenBackgroundColor = '#ffffff';
     let stripPlacements = { top: [], bottom: [] };
     const activeSleepCancels = new Set();
 
@@ -4828,7 +4964,7 @@
     }
 
     function clearScreenOnly() {
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = screenBackgroundColor;
       ctx.fillRect(0, 0, mainCanvasEl.width, mainCanvasEl.height);
     }
 
@@ -5296,14 +5432,29 @@
             break;
 
           case 'color':
-            vars.__color = resolveBlockColor(b, vars);
+            vars.__textColor = resolveBlockColor(b, vars);
             break;
 
+          case 'screen': {
+            const res = Number(evalExpr(b.resolution ?? 1, vars)) === 0 ? 0 : 1;
+            const mode = Number(evalExpr(b.display ?? 1, vars));
+            screenGraphicsEnabled = mode !== 0;
+            screenBackgroundColor = resolveScreenColor(b, vars, 'bg');
+            vars.__textColor = resolveScreenColor(b, vars, 'text');
+            vars.__bgColor = screenBackgroundColor;
+            const scale = res === 0 ? 2 : 1;
+            ctx.setTransform(scale, 0, 0, scale, 0, 0);
+            clearScreenOnly();
+            break;
+          }
+
           case 'point_get': {
+            if (!screenGraphicsEnabled) break;
             const x = Math.round(Number(evalExpr(b.x, vars)) || 0);
             const y = Math.round(Number(evalExpr(b.y, vars)) || 0);
-            const sx = Math.max(0, Math.min(mainCanvasEl.width - 1, x));
-            const sy = Math.max(0, Math.min(mainCanvasEl.height - 1, y));
+            const scale = mainCanvasEl.width / (screenGraphicsEnabled && ctx.getTransform ? (ctx.getTransform().a === 2 ? 320 : 640) : 640);
+            const sx = Math.max(0, Math.min(mainCanvasEl.width - 1, Math.round(x * scale)));
+            const sy = Math.max(0, Math.min(mainCanvasEl.height - 1, Math.round(y * scale)));
             const pix = ctx.getImageData(sx, sy, 1, 1).data;
             if (b.rVar) vars[String(b.rVar).trim()] = pix[0];
             if (b.gVar) vars[String(b.gVar).trim()] = pix[1];
@@ -5312,6 +5463,7 @@
           }
 
           case 'point': {
+            if (!screenGraphicsEnabled) break;
             const x = Number(evalExpr(b.x, vars)) || 0;
             const y = Number(evalExpr(b.y, vars)) || 0;
             const rad = Math.max(1, Number(evalExpr(b.size, vars)) || 4);
@@ -5323,6 +5475,7 @@
           }
 
           case 'rect': {
+            if (!screenGraphicsEnabled) break;
             const x = Number(evalExpr(b.x, vars)) || 0;
             const y = Number(evalExpr(b.y, vars)) || 0;
             const w = Number(evalExpr(b.w, vars)) || 0;
@@ -5341,6 +5494,7 @@
           }
 
           case 'circle': {
+            if (!screenGraphicsEnabled) break;
             const x = Number(evalExpr(b.x, vars)) || 0;
             const y = Number(evalExpr(b.y, vars)) || 0;
             const rad = Math.max(0, Number(evalExpr(b.r, vars)) || 0);
@@ -5360,6 +5514,7 @@
           }
 
           case 'line': {
+            if (!screenGraphicsEnabled) break;
             const x1 = Number(evalExpr(b.x1, vars)) || 0;
             const y1 = Number(evalExpr(b.y1, vars)) || 0;
             const x2 = Number(evalExpr(b.x2, vars)) || 0;
@@ -5519,10 +5674,17 @@
       'ArrowRight': 'RIGHT'
     }[e.key] || e.key.toUpperCase());
 
+    // 入力イベントは実行画面の上にポインターがある間だけ受け付ける。
+    // ワークスペースやパレット上でのクリック・キー入力はBASIC側へ伝播させない。
+    const executionEventPanel = document.querySelector('.right-panel');
+    let pointerInsideExecutionPanel = false;
+    executionEventPanel?.addEventListener('pointerenter', () => { pointerInsideExecutionPanel = true; });
+    executionEventPanel?.addEventListener('pointerleave', () => { pointerInsideExecutionPanel = false; });
+
     document.addEventListener('keydown', e => {
-      if (e.repeat || !runSessionId) return;
+      if (!pointerInsideExecutionPanel || e.repeat || !runSessionId) return;
       const ae = document.activeElement;
-      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
       const keyName = normalizeEventKey(e);
       if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName || '').toUpperCase() === keyName)) {
         dispatchUiEvent('key', keyName, runSessionId, 'DOWN');
@@ -5530,9 +5692,9 @@
     });
 
     document.addEventListener('keyup', e => {
-      if (!runSessionId) return;
+      if (!pointerInsideExecutionPanel || !runSessionId) return;
       const ae = document.activeElement;
-      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
       const keyName = normalizeEventKey(e);
       if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName || '').toUpperCase() === keyName)) {
         dispatchUiEvent('key', keyName, runSessionId, 'UP');
@@ -5540,14 +5702,14 @@
     });
 
     const mouseButtonName = e => e.button === 0 ? 'left' : e.button === 1 ? 'middle' : e.button === 2 ? 'right' : `button${e.button}`;
-    mainCanvasEl.addEventListener('mousedown', e => {
+    executionEventPanel?.addEventListener('mousedown', e => {
       if (runSessionId) dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'DOWN');
     });
-    document.addEventListener('mouseup', e => {
+    executionEventPanel?.addEventListener('mouseup', e => {
       if (runSessionId) dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'UP');
     });
     mainCanvasEl.addEventListener('contextmenu', e => e.preventDefault());
-    mainCanvasEl.addEventListener('wheel', e => {
+    executionEventPanel?.addEventListener('wheel', e => {
       if (runSessionId) dispatchUiEvent('mouse', e.deltaY < 0 ? 'wheel_up' : 'wheel_down', runSessionId);
     }, { passive: true });
 
@@ -5619,7 +5781,10 @@
       const sid = ++runSessionId;
       btnStop.disabled = false;
       execStatusEl.textContent = t('statusRunning');
-      rtVars = { __color: '#0f172a' };
+      rtVars = { __color: '#0f172a', __textColor: '#0f172a' };
+      screenGraphicsEnabled = true;
+      screenBackgroundColor = '#ffffff';
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
 
       clearScreenOnly();
       clearUiStripsAndOverlay();
