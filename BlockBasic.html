@@ -211,8 +211,31 @@
     }
 
     main.execution-visible {
-      grid-template-columns: 285px minmax(380px, 1fr) minmax(340px, 40%);
+      grid-template-columns: 285px minmax(380px, 1fr);
     }
+
+    /* 実行結果は中央に浮かぶ独立パネル */
+    main .right-panel {
+      position: fixed;
+      z-index: 1200;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 662px;
+      height: 760px;
+      min-width: 662px;
+      min-height: 760px;
+      box-shadow: 0 18px 55px rgba(0,0,0,.55);
+      border: 1px solid #64748b;
+    }
+
+    main .right-panel .panel-head {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    main .right-panel .panel-head:active { cursor: grabbing; }
+    main .right-panel-body { min-height: 0; }
 
     .panel {
       background: var(--bg-panel);
@@ -237,6 +260,30 @@
       font-weight: 800;
       font-size: 14.5px;
     }
+
+    .execution-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#btnCloseExecution {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #64748b;
+  border-radius: 5px;
+  background: #334155;
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#btnCloseExecution:hover {
+  background: #dc2626;
+  border-color: #ef4444;
+}
 
     .panel-scroll {
       flex: 1 1 auto;
@@ -827,6 +874,7 @@
 
     /* Right Panel */
     .right-panel-body {
+      overflow: hidden;
       padding: 10px;
       display: flex;
       flex-direction: column;
@@ -836,6 +884,7 @@
     .ui-strip {
       position: relative;
       width: 100%;
+      flex: 0 0 auto;
       height: var(--row-height);
       background: #101824;
       border: 1px solid #35475e;
@@ -880,7 +929,10 @@
 
     .canvas-box {
       position: relative;
-      width: 100%;
+      flex: 0 0 482px;
+      width: 640px;
+      min-width: 640px;
+      height: 482px;
       background: #0b111a;
       border: 1px solid #35475e;
       border-radius: 8px;
@@ -889,9 +941,9 @@
 
     .canvas-box canvas {
       display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 4 / 3;
+      width: 640px;
+      height: 480px;
+      aspect-ratio: auto;
       background: #ffffff;
     }
 
@@ -951,25 +1003,7 @@
       cursor: pointer;
       margin: 0;
     }
-
-    .log-panel-box {
-      flex: 0 0 auto;
-      height: 152px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      overscroll-behavior: contain;
-      background: #0b111a;
-      border: 1px solid #35475e;
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12.5px;
-      line-height: 1.48;
-      color: #cbd5e1;
-      white-space: pre-wrap;
-    }
-
-    .var-picker-btn {
+.var-picker-btn {
       padding: 4px 6px !important;
       font-size: 11.5px !important;
       font-weight: 800 !important;
@@ -1089,14 +1123,8 @@
     }
 
     @media (max-width: 1024px) {
-      main.execution-visible {
-        grid-template-columns: 240px 1fr;
-        grid-template-rows: 1fr 1fr;
-      }
-
-      main.execution-visible .right-panel {
-        grid-column: 1 / -1;
-      }
+      main.execution-visible { grid-template-columns: 240px minmax(0, 1fr); }
+      main .right-panel { width: 684px; height: 760px; min-width: 684px; min-height: 760px; }
     }
 
     @media (max-width: 680px) {
@@ -1108,8 +1136,11 @@
         grid-template-rows: 220px 1fr auto;
       }
 
-      .right-panel {
-        grid-column: auto;
+      main .right-panel {
+        width: 684px;
+        height: 760px;
+        min-width: 684px;
+        min-height: 760px;
       }
     }
   
@@ -1130,6 +1161,36 @@
     .array-edit-row input:disabled{opacity:.35}
     .multi-edit-head .small-action-btn,.array-config .small-action-btn{color:#111827!important;background:#f8fafc!important}
 
+
+    /* ブロック配色モード */
+    body[data-theme="night"] .blk-rule-start { background:#344d78; color:#edf3ff; }
+    body[data-theme="night"] .blk-rule-event { background:#75405f; color:#fff0f6; }
+    body[data-theme="night"] .blk-sub { background:#594778; color:#f4efff; }
+    body[data-theme="night"] .blk-statement { background:#426879; color:#f0fbff; }
+    body[data-theme="night"] .blk-drawing { background:#514477; color:#f5f0ff; }
+    body[data-theme="night"] .blk-ui { background:#805638; color:#fff6ed; }
+    body[data-theme="night"] .blk-condition { background:#79643b; color:#fff9e9; }
+    body[data-theme="night"] .blk-loop { background:#3d694d; color:#effff3; }
+    body[data-theme="night"] .blk-variable { background:#356d68; color:#effffc; }
+    body[data-theme="night"] .blk-flow { background:#4c5868; color:#f4f7fb; }
+    body[data-theme="mono"] .blk-rule-start,
+    body[data-theme="mono"] .blk-rule-event,
+    body[data-theme="mono"] .blk-sub,
+    body[data-theme="mono"] .blk-statement,
+    body[data-theme="mono"] .blk-drawing,
+    body[data-theme="mono"] .blk-ui,
+    body[data-theme="mono"] .blk-condition,
+    body[data-theme="mono"] .blk-loop,
+    body[data-theme="mono"] .blk-variable,
+    body[data-theme="mono"] .blk-flow { background:#555b63; color:#fff; }
+    body[data-theme="mono"] .block-node { filter:grayscale(1); }
+    /* ブロック内パラメーター文字サイズを統一 */
+    .block-fields, .block-fields label, .block-fields input, .block-fields select,
+    .case-card-head, .case-card-head input,
+    .multi-edit-row input, .array-edit-row input,
+    .multi-edit-head, .array-config input, .array-config select { font-size:14px !important; }
+    .block-fields input, .block-fields select { min-height:30px; }
+
 </style>
 </head>
 
@@ -1137,12 +1198,19 @@
   <header>
     <div class="brand">
       <h1>BLOCKY BASIC v12</h1>
-      <small>イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・固定ログスクロール・完全Undo/Redo</small>
+      <small>イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・完全Undo/Redo</small>
     </div>
-    <div class="toolbar">
-      <button class="btn-run" id="btnRun">▶ 実行</button>
-      <button id="btnToggleExecution">実行画面 OFF</button>
+    <div class="toolbar">      
+      <button class="btn-run" id="btnRun">▶ 実行</button>      
       <button class="btn-stop" id="btnStop" disabled>■ 停止</button>
+      <button id="btnToggleExecution">実行画面 OFF</button>
+      <label class="auto-yield-control theme-control" title="ブロック配色を切り替えます">配色
+        <select id="themeMode" aria-label="配色モード">
+          <option value="color">標準カラー</option>
+          <option value="night">夜間モード</option>
+          <option value="mono">モノクロ</option>
+        </select>
+      </label>
       <label class="auto-yield-control" title="ループ中に画面へ処理を譲る頻度です。高い段階ほど計算優先になります。BASICのWAIT命令には影響しません。">
         自動WAIT
         <select id="autoYieldLevel" aria-label="自動WAITレベル">
@@ -1213,16 +1281,18 @@
     <section class="panel right-panel">
       <div class="panel-head">
         <span>実行結果</span>
-        <span id="execStatus" style="font-size:12px;color:#6ee7b7;">待機中</span>
+        <div class="execution-head-right">
+          <span id="execStatus" style="font-size:12px;color:#6ee7b7;">待機中</span>
+          <button type="button" id="btnCloseExecution" title="実行画面を閉じる">×</button>
+        </div>
       </div>
-      <div class="panel-scroll right-panel-body" id="rightBody">
+      <div class="right-panel-body" id="rightBody">
         <div class="ui-strip" id="topUiStrip"></div>
         <div class="canvas-box" id="canvasBox">
-          <canvas id="mainCanvas" width="800" height="600"></canvas>
+          <canvas id="mainCanvas" width="640" height="480"></canvas>
           <div class="canvas-overlay-layer" id="canvasUiOverlay"></div>
         </div>
         <div class="ui-strip" id="bottomUiStrip"></div>
-        <div class="log-panel-box" id="logBox">準備完了。</div>
       </div>
     </section>
   </main>
@@ -1545,7 +1615,7 @@
 
     const I18N_STATIC = {
       ja: {
-        subtitle: 'イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・固定ログスクロール・完全Undo/Redo',
+        subtitle: 'イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・完全Undo/Redo',
         btnRun: '▶ 実行',
         btnStop: '■ 停止',
         btnClearScreen: '画面クリア',
@@ -1573,7 +1643,6 @@
         statusDone: '完了',
         statusStopped: '停止',
         statusError: 'エラー',
-        readyLog: '準備完了。',
         modalCancel: 'キャンセル',
         modalOk: '確定',
         modalPlaceholder: '値を入力',
@@ -1629,7 +1698,6 @@
         statusDone: 'Completed',
         statusStopped: 'Stopped',
         statusError: 'Error',
-        readyLog: 'Ready.',
         modalCancel: 'Cancel',
         modalOk: 'OK',
         modalPlaceholder: 'Enter value',
@@ -1909,10 +1977,6 @@
         execStatusEl.textContent = t('statusStopped');
       }
 
-      if (logBoxEl.textContent === '準備完了。' || logBoxEl.textContent === 'Ready.') {
-        logBoxEl.textContent = t('readyLog');
-      }
-
       let langStyleEl = document.getElementById('dynamicLangStyle');
       if (!langStyleEl) {
         langStyleEl = document.createElement('style');
@@ -1929,13 +1993,7 @@
     let openCatId = 'general';
     let wsMode = 'main';
     let setupCollapsed = false;
-    let setupVars = [
-      { id: 9001, name: 'n', value: '1' },
-      { id: 9002, name: 'val', value: '45' },
-      { id: 9003, name: 'msg', value: 'BASIC' },
-      { id: 9004, name: 'colorChoice', value: '1' },
-      { id: 9005, name: 'fillMode', value: '1' }
-    ];
+    let setupVars = [];
     let program = [];
     let subroutines = [];
 
@@ -1966,6 +2024,19 @@
     }
 
     const paletteListEl = document.getElementById('paletteList');
+
+    // 配色モードは次回起動時にも維持
+    const themeModeEl = document.getElementById('themeMode');
+    function applyThemeMode(mode) {
+      const valid = ['color', 'night', 'mono'].includes(mode) ? mode : 'color';
+      document.body.dataset.theme = valid;
+      if (themeModeEl) themeModeEl.value = valid;
+      try { localStorage.setItem('blockBasicThemeMode', valid); } catch (_) {}
+    }
+    let initialTheme = 'color';
+    try { initialTheme = localStorage.getItem('blockBasicThemeMode') || 'color'; } catch (_) {}
+    applyThemeMode(initialTheme);
+    themeModeEl?.addEventListener('change', () => applyThemeMode(themeModeEl.value));
     const wsBodyEl = document.getElementById('wsBody');
     const dragGhostEl = document.getElementById('dragGhost');
     const topUiStripEl = document.getElementById('topUiStrip');
@@ -1973,7 +2044,6 @@
     const canvasUiOverlayEl = document.getElementById('canvasUiOverlay');
     const mainCanvasEl = document.getElementById('mainCanvas');
     const ctx = mainCanvasEl.getContext('2d');
-    const logBoxEl = document.getElementById('logBox');
     const execStatusEl = document.getElementById('execStatus');
     const blockCounterEl = document.getElementById('blockCounter');
     const btnRun = document.getElementById('btnRun');
@@ -2005,7 +2075,6 @@
         reindexTreeIds(subroutines);
         renderAll();
       } catch (e) {
-        writeLog('状態復元エラー: ' + e.message);
       }
     }
 
@@ -2034,7 +2103,6 @@
       redoHistory.push(now);
       applySnapshot(prev);
       refreshHistoryButtons();
-      writeLog('↶ 元に戻しました');
     }
 
     function doRedo() {
@@ -2044,7 +2112,6 @@
       undoHistory.push(now);
       applySnapshot(next);
       refreshHistoryButtons();
-      writeLog('↷ やり直しました');
     }
 
     function refreshHistoryButtons() {
@@ -2171,25 +2238,28 @@
     // 4. Safe Math & Expression Evaluator
     // =========================================================
     // 256色パレット：HSVの色相を0〜255に均等配置した連続レインボー
-    function palette256Color(index) {
+    function palette256Rgb(index) {
       const n = Math.max(0, Math.min(255, Math.round(Number(index) || 0)));
       const h = n / 256 * 6;
       const sector = Math.floor(h);
       const f = h - sector;
       const q = Math.round(255 * (1 - f));
       const t = Math.round(255 * f);
-      const rgb = [
+      return [
         [255, t, 0], [q, 255, 0], [0, 255, t],
         [0, q, 255], [t, 0, 255], [255, 0, q]
       ][sector % 6];
-      return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
+    function palette256Color(index) {
+      const [r, g, b] = palette256Rgb(index);
+      return `rgb(${r}, ${g}, ${b})`;
     }
 
     const MATH_LIBRARY = {
       PAL: index => {
-        const color = palette256Color(index);
-        const m = color.match(/\\d+/g).map(Number);
-        return MATH_LIBRARY.RGBHEX(m[0], m[1], m[2]);
+        const [r, g, b] = palette256Rgb(index);
+        return (r << 16) | (g << 8) | b;
       },
       abs: x => Math.abs(x),
       floor: x => Math.floor(x),
@@ -2262,6 +2332,17 @@
       return out;
     }
 
+    // 同じ式をループ内で繰り返し評価するとき、字句解析結果を再利用する。
+    // 上限付きFIFOキャッシュで、動的な式入力によるメモリ増加を抑える。
+    const expressionTokenCache = new Map();
+    function getExpressionTokens(text) {
+      if (expressionTokenCache.has(text)) return expressionTokenCache.get(text);
+      const tokens = lexExpression(text);
+      if (expressionTokenCache.size >= 2048) expressionTokenCache.delete(expressionTokenCache.keys().next().value);
+      expressionTokenCache.set(text, tokens);
+      return tokens;
+    }
+
     function evalExpr(raw, vars) {
       if (typeof raw === 'number') return raw;
       const text = String(raw ?? '').trim();
@@ -2278,7 +2359,7 @@
         }
       }
 
-      const tokens = lexExpression(text);
+      const tokens = getExpressionTokens(text);
       if (!tokens || tokens.length === 0) return text;
 
       let cursor = 0;
@@ -2577,7 +2658,6 @@
         }
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
-        writeLog(`計算式 ${tpl} を挿入しました`);
         return;
       }
 
@@ -2589,9 +2669,7 @@
       helper.select();
       try {
         document.execCommand('copy');
-        writeLog(`計算式 ${tpl} をコピーしました（入力欄を選択中にクリックすると直接挿入されます）`);
       } catch {
-        writeLog(`計算関数: ${tpl}`);
       }
       document.body.removeChild(helper);
     }
@@ -3781,13 +3859,13 @@
             out.push(`${pad}POINT (${b.x ?? 0}, ${b.y ?? 0}) -> ${b.rVar || 'R'}, ${b.gVar || 'G'}, ${b.bVar || 'B'}`);
             break;
           case 'rect':
-            out.push(`${pad}LINE (${b.x ?? 0}, ${b.y ?? 0})-(${b.rawX2 !== undefined ? b.rawX2 : `${b.x ?? 0}+${b.w ?? 0}`}, ${b.rawY2 !== undefined ? b.rawY2 : `${b.y ?? 0}+${b.h ?? 0}`}), ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`);
+            out.push(`${pad}RECT (${b.x ?? 0}, ${b.y ?? 0})-(${b.rawX2 !== undefined ? b.rawX2 : `${b.x ?? 0}+${b.w ?? 0}`}, ${b.rawY2 !== undefined ? b.rawY2 : `${b.y ?? 0}+${b.h ?? 0}`}), ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`);
             break;
           case 'circle':
             out.push(`${pad}CIRCLE (${b.x ?? 0}, ${b.y ?? 0}), ${b.r ?? 20}, ${formatColorExpr(b)}, ${b.fill === true ? '1' : b.fill === false ? '0' : (b.fill ?? '0')}`);
             break;
           case 'line':
-            out.push(`${pad}LINE (${b.x1 ?? 0}, ${b.y1 ?? 0})-(${b.x2 ?? 0}, ${b.y2 ?? 0}), ${formatColorExpr(b)}, ${b.width ?? 1}`);
+            out.push(`${pad}DRAWLINE (${b.x1 ?? 0}, ${b.y1 ?? 0})-(${b.x2 ?? 0}, ${b.y2 ?? 0}), ${formatColorExpr(b)}, ${b.width ?? 1}`);
             break;
           case 'color':
             out.push(`${pad}COLOR ${formatColorExpr(b)}`);
@@ -3953,39 +4031,26 @@
           if (prevSnap !== nextSnap) recordUndo(prevSnap);
           renderAll();
         } catch (err) {
-          writeLog('コード解析エラー: ' + err.message);
         }
       }, 180);
     });
 
+    // BASIC引数を括弧・文字列の入れ子を考慮して分割する共通スキャナ。
     function parseBasicArgs(text) {
       const args = [];
       let cur = '', quoted = false, depth = 0;
       for (let i = 0; i < text.length; i++) {
         const ch = text[i];
-        if (ch === '\\' && quoted && i + 1 < text.length) {
-          cur += text[++i];
-          continue;
-        }
         if (ch === '"') {
+          cur += ch;
+          if (quoted && text[i + 1] === '"') { cur += text[++i]; continue; }
           quoted = !quoted;
-          cur += ch;
           continue;
         }
-        if (!quoted && ch === '(') {
-          depth++;
-          cur += ch;
-          continue;
-        }
-        if (!quoted && ch === ')') {
-          depth = Math.max(0, depth - 1);
-          cur += ch;
-          continue;
-        }
+        if (!quoted && ch === '(') depth++;
+        else if (!quoted && ch === ')') depth--;
         if (ch === ',' && !quoted && depth === 0) {
-          args.push(parseBasicArg(cur.trim()));
-          cur = '';
-          continue;
+          args.push(parseBasicArg(cur.trim())); cur = ''; continue;
         }
         cur += ch;
       }
@@ -3994,10 +4059,56 @@
     }
 
     function parseBasicArg(v) {
-      if (/^".*"$/s.test(v)) {
-        try { return JSON.parse(v); } catch (e) { return v.slice(1, -1).replace(/""/g, '"'); }
-      }
+      if (v.length >= 2 && v[0] === '"' && v[v.length - 1] === '"')
+        return v.slice(1, -1).replace(/""/g, '"');
       return v;
+    }
+
+    function parseBasicPair(text) {
+      const a = parseBasicArgs(text);
+      return a.length >= 2 ? [a[0], a[1]] : null;
+    }
+
+    // 先頭の括弧ペアと、その後ろの引数群を安全に切り出す。
+    function parseBasicCoordinateCommand(line, keyword) {
+      const m = line.match(new RegExp('^' + keyword + '\\s*\\(' , 'i'));
+      if (!m) return null;
+      let depth = 0, quoted = false, close = -1;
+      for (let i = m[0].length - 1; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (quoted && line[i + 1] === '"') { i++; continue; }
+          quoted = !quoted;
+        } else if (!quoted && ch === '(') depth++;
+        else if (!quoted && ch === ')' && --depth === 0) { close = i; break; }
+      }
+      if (close < 0) return null;
+      return { pair: parseBasicPair(line.slice(m[0].length, close)), tail: line.slice(close + 1).replace(/^\s*,?\s*/, '') };
+    }
+
+    function applyParsedColor(block, colorExpr, circle = false) {
+      const c = String(colorExpr ?? '#222222').trim();
+      block.color = c;
+      const rgb = c.match(/^RGB\s*\((.*)\)$/i);
+      if (rgb) {
+        const a = parseBasicArgs(rgb[1]);
+        if (a.length === 3) {
+          block.colorMode = 'rgb';
+          if (circle) { block.cr = a[0]; block.cg = a[1]; block.cb = a[2]; }
+          else { block.r = a[0]; block.g = a[1]; block.b = a[2]; }
+          return;
+        }
+      }
+      // PAL() は空白・大文字小文字を許容し、括弧の対応を確認して式を保持する。
+      const palMatch = c.match(/^\s*PAL\s*\(([\s\S]*)\)\s*$/i);
+      if (palMatch) {
+        block.colorMode = 'palette';
+        block.paletteIndex = palMatch[1].trim();
+        return;
+      }
+      const namedColors = new Set(['black','silver','gray','grey','white','maroon','red','purple','fuchsia','green','lime','olive','yellow','navy','blue','teal','aqua','orange','pink','cyan','magenta','transparent']);
+      if (/^#[0-9a-f]{3,8}$/i.test(c) || namedColors.has(c.toLowerCase())) block.colorMode = 'picker';
+      else { block.colorMode = 'expr'; block.colorExpr = c; }
     }
 
     function parseBasicLegacy(source) {
@@ -4075,71 +4186,105 @@
           }
           continue;
         }
-        else if ((m = line.match(/^LET\s+(\w+)\s*=\s*(.+)$/i))) b = { type: 'let', variable: m[1], value: m[2] };
-        else if ((m = line.match(/^INPUT\s+"(.*?)",\s*(\w+)$/i))) b = { type: 'input', prompt: m[1], variable: m[2] };
+        else if ((m = line.match(/^LET\s+([A-Za-z_][\w$]*)(?:\s*\((.*)\))?\s*=\s*(.+)$/i))) {
+          if (m[2] !== undefined) { const ix = parseBasicArgs(m[2]); b = { type: 'array_set', name: m[1], dimensions: ix.length > 1 ? '2' : '1', assignments: [{ index1: ix[0] ?? '0', index2: ix[1] ?? '0', value: m[3] }] }; }
+          else b = { type: 'let', variable: m[1], value: m[3] };
+        }
+        else if ((m = line.match(/^INPUT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 2) b = { type: 'input', prompt: a[0], variable: a[1] }; }
         else if (/^CLS$/i.test(line)) b = { type: 'clear' };
         else if ((m = line.match(/^WAIT\s+(.*)$/i))) b = { type: 'wait', ms: m[1] };
         else if ((m = line.match(/^GOTO\s+(\S+)$/i))) b = { type: 'goto', target: m[1] };
         else if ((m = line.match(/^GOSUB\s+(\S+)$/i))) b = { type: 'gosub', target: m[1] };
         else if (/^RETURN$/i.test(line)) b = { type: 'return' };
         else if ((m = line.match(/^([\w]+):$/))) b = { type: 'label', name: m[1] };
-        else if ((m = line.match(/^COLOR\s+(.+)$/i))) b = { type: 'color', color: m[1] };
-        else if ((m = line.match(/^PRINT\s+"(.*?)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(.+)$/i))) b = { type: 'print', text: m[1], x: m[2], y: m[3], size: m[4], color: m[5] };
-        else if ((m = line.match(/^LINE\s*\((.*?)\)-\((.*?)\),\s*(.+)$/i))) {
-          const xy1 = parseBasicArgs(m[1]), xy2 = parseBasicArgs(m[2]), tail = parseBasicArgs(m[3]);
-          if (xy1.length >= 2 && xy2.length >= 2 && tail.length >= 1) {
-            const x1 = xy1[0], y1 = xy1[1], x2 = xy2[0], y2 = xy2[1];
-            const style = String(tail[1] ?? '0').trim();
-            const fill = /^(BF|F)$/i.test(style) ? '1' : /^B$/i.test(style) ? '0' : style;
-            b = { type: 'rect', x: x1, y: y1, w: `(${x2})-(${x1})`, h: `(${y2})-(${y1})`, rawX2: x2, rawY2: y2, color: tail[0], fill };
-          }
-        }
-        else if ((m = line.match(/^PSET\s*\((.*?),\s*(.*?)\),\s*(.*?),\s*(.+)$/i))) {
-          const colRaw = String(m[4] ?? '#0f172a').trim();
-          b = { type: 'point', x: m[1], y: m[2], size: m[3], color: colRaw };
-          const rgbMatch = colRaw.match(/^RGB\s*\((.*)\)$/i);
-          if (rgbMatch) {
-            const rgbArgs = parseBasicArgs(rgbMatch[1]);
-            if (rgbArgs.length === 3) {
-              b.colorMode = 'rgb';
-              b.r = rgbArgs[0];
-              b.g = rgbArgs[1];
-              b.b = rgbArgs[2];
-            } else {
-              b.colorMode = 'expr';
-              b.colorExpr = colRaw;
+        else if ((m = line.match(/^COLOR\s+(.+)$/i))) { b = { type: 'color' }; applyParsedColor(b, m[1]); }
+        else if ((m = line.match(/^PRINT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 5) { b = { type: 'print', text: a[0], x: a[1], y: a[2], size: a[3] }; applyParsedColor(b, a.slice(4).join(', ')); } }
+        else if (/^(?:RECT|LINE)\s*\(/i.test(line)) {
+          const keyword = /^RECT/i.test(line) ? 'RECT' : 'LINE';
+          const coord = parseBasicCoordinateCommand(line, keyword);
+          if (coord) {
+            const sep = coord.tail.indexOf('-(');
+            let pair2 = null, tailText = '';
+            if (sep >= 0) {
+              const rest = coord.tail.slice(sep + 2);
+              let depth = 1, quoted = false, close = -1;
+              for (let i = 0; i < rest.length; i++) {
+                const ch = rest[i];
+                if (ch === '"') { if (quoted && rest[i + 1] === '"') { i++; continue; } quoted = !quoted; }
+                else if (!quoted && ch === '(') depth++;
+                else if (!quoted && ch === ')' && --depth === 0) { close = i; break; }
+              }
+              if (close >= 0) { pair2 = parseBasicPair(rest.slice(0, close)); tailText = rest.slice(close + 1).replace(/^\s*,\s*/, ''); }
+            }
+            const xy1 = coord.pair, tail = parseBasicArgs(tailText);
+            if (xy1 && pair2 && tail.length) {
+              if (keyword === 'RECT' || keyword === 'LINE') {
+                b = { type: 'rect', x: xy1[0], y: xy1[1], rawX2: pair2[0], rawY2: pair2[1], w: `((${pair2[0]}))-(${xy1[0]})`, h: `((${pair2[1]}))-(${xy1[1]})`, fill: tail[1] ?? '0' };
+                applyParsedColor(b, tail[0]);
+              }
             }
           }
         }
-        else if ((m = line.match(/^CIRCLE\s*\((.*?),\s*(.*?)\),\s*(.+)$/i))) {
-          const tail = parseBasicArgs(m[3]);
-          const radius = tail[0] ?? 20;
-          const colorExpr = String(tail[1] ?? '#222222').trim();
-          const fillRaw = String(tail[2] ?? '0').trim();
-          const fill = /^(F|BF)$/i.test(fillRaw) ? '1' : /^B$/i.test(fillRaw) ? '0' : fillRaw;
-          b = { type: 'circle', x: m[1], y: m[2], r: radius, color: '#222222', fill };
-          if (/^RGB\s*\(/i.test(colorExpr)) {
-            const rgbMatch = colorExpr.match(/^RGB\s*\((.*)\)$/i);
-            const rgbArgs = rgbMatch ? parseBasicArgs(rgbMatch[1]) : [];
-            if (rgbArgs.length === 3) {
-              b.colorMode = 'rgb';
-              b.cr = rgbArgs[0];
-              b.cg = rgbArgs[1];
-              b.cb = rgbArgs[2];
-            } else {
-              b.colorMode = 'expr';
-              b.colorExpr = colorExpr;
+        else if ((m = line.match(/^DRAWLINE\s*(.+)$/i))) {
+          const coord = parseBasicCoordinateCommand('DRAWLINE ' + m[1], 'DRAWLINE');
+          if (coord) {
+            const rest = coord.tail;
+            const sep = rest.indexOf('-(');
+            if (sep >= 0) {
+              const after = rest.slice(sep + 2);
+              let depth = 1, close = -1;
+              for (let i = 0; i < after.length; i++) { if (after[i] === '(') depth++; else if (after[i] === ')' && --depth === 0) { close = i; break; } }
+              if (close >= 0) {
+                const xy2 = parseBasicPair(after.slice(0, close));
+                const tail = parseBasicArgs(after.slice(close + 1).replace(/^\s*,\s*/, ''));
+                if (coord.pair && xy2 && tail.length >= 2) {
+                  b = { type: 'line', x1: coord.pair[0], y1: coord.pair[1], x2: xy2[0], y2: xy2[1], width: tail[1] };
+                  applyParsedColor(b, tail[0]);
+                }
+              }
             }
-          } else {
-            b.color = colorExpr;
-            b.colorMode = 'picker';
           }
         }
-        else if ((m = line.match(/^UI\s+(BUTTON|TEXTBOX|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))) {
+        else if ((m = line.match(/^POINT\s*(.+)$/i))) {
+          const coord = parseBasicCoordinateCommand('POINT ' + m[1], 'POINT');
+          const outMatch = coord?.tail.match(/^->\s*(.+)$/);
+          if (coord?.pair && outMatch) {
+            const vars = parseBasicArgs(outMatch[1]);
+            if (vars.length >= 3) b = { type: 'point_get', x: coord.pair[0], y: coord.pair[1], rVar: vars[0], gVar: vars[1], bVar: vars[2] };
+          }
+        }
+        else if ((m = line.match(/^PSET\s*(.+)$/i))) {
+          const coord = parseBasicCoordinateCommand('PSET ' + m[1], 'PSET');
+          if (coord && coord.pair) {
+            const a = parseBasicArgs(coord.tail);
+            if (a.length >= 2) {
+              // 旧形式/逆順形式の両方を受け付ける: PSET (x,y), size, color または color, size
+              const colorAt = a.findIndex(v => /^\s*(?:PAL|RGB)\s*\(/i.test(String(v)) || /^\s*#[0-9a-f]{3,8}\s*$/i.test(String(v)) || /^(?:black|silver|gray|grey|white|maroon|red|purple|fuchsia|green|lime|olive|yellow|navy|blue|teal|aqua|orange|pink|cyan|magenta|transparent)$/i.test(String(v).trim()));
+              const colorIndex = colorAt >= 0 ? colorAt : a.length - 1;
+              const colorValue = a[colorIndex];
+              const sizeValue = a.find((_, i) => i !== colorIndex) ?? '4';
+              b = { type: 'point', x: coord.pair[0], y: coord.pair[1], size: sizeValue };
+              applyParsedColor(b, colorValue);
+            }
+          }
+        }
+        else if ((m = line.match(/^CIRCLE\s*(.+)$/i))) {
+          const coord = parseBasicCoordinateCommand('CIRCLE ' + m[1], 'CIRCLE');
+          if (coord && coord.pair) {
+            const a = parseBasicArgs(coord.tail);
+            if (a.length >= 2) {
+              const fillRaw = String(a[2] ?? '0').trim();
+              b = { type: 'circle', x: coord.pair[0], y: coord.pair[1], r: a[0], fill: /^(F|BF)$/i.test(fillRaw) ? '1' : /^B$/i.test(fillRaw) ? '0' : fillRaw };
+              applyParsedColor(b, a[1], true);
+            }
+          }
+        }
+        else if ((m = line.match(/^UI\s+(BUTTON|TEXTBOX|NUMINPUT|RADIO|CHECKBOX|SLIDER)\s+(.+)$/i))) {
           const kind = m[1].toUpperCase(), args = parseBasicArgs(m[2]);
           const val = i => args[i] ?? '';
           if (kind === 'BUTTON' && args.length >= 6) b = { type: 'button', eventName: val(0), label: val(1), placement: val(2) || 'top', row: val(3) || 1, x: val(4) || 0, width: val(5) || '80' };
           else if (kind === 'TEXTBOX' && args.length >= 6) b = { type: 'textbox', eventName: val(0), variable: val(1), placement: val(2) || 'top', row: val(3) || 1, x: val(4) || 0, width: val(5) || '80' };
+          else if (kind === 'NUMINPUT' && args.length >= 11) b = { type: 'number_input', eventName: val(0), variable: val(1), min: val(2), max: val(3), step: val(4), initialVal: val(5), placeholder: val(6), placement: val(7), row: val(8), x: val(9), width: val(10) };
           else if (kind === 'RADIO' && args.length >= 8) {
             const hasVals = args.length >= 9;
             b = {
@@ -4166,6 +4311,8 @@
       return root;
     }
 
+    function safeDecodeBasicName(value) { try { return decodeURIComponent(value); } catch (e) { return value; } }
+
     function parseBasicToBlocks(source) {
       const raw = source.split(/\r?\n/);
       let inInit = false;
@@ -4181,12 +4328,12 @@
           continue;
         }
         let m;
-        if ((m = trimLine.match(/^ONSTART\s*(.*)$/i))) { converted.push(`SUB __ONSTART__${m[1] || 'START'}`); continue; }
+        if ((m = trimLine.match(/^ONSTART\s*(.*)$/i))) { converted.push(`SUB __ONSTART__${encodeURIComponent(m[1] || 'START')}`); continue; }
         if (/^ENDONSTART$/i.test(trimLine)) { converted.push('END SUB'); continue; }
         if ((m = trimLine.match(/^RULE\s+(\S+)\s+(.*)$/i))) {
           let target = '';
           try { target = JSON.parse(m[2]); } catch (e) { target = m[2].replace(/^['"]|['"]$/g, ''); }
-          converted.push(`SUB __RULE__${m[1]}__${target}`);
+          converted.push(`SUB __RULE__${m[1]}__${encodeURIComponent(target)}`);
           continue;
         }
         if (/^ENDRULE$/i.test(trimLine) || /^ENDSUB$/i.test(trimLine)) { converted.push('END SUB'); continue; }
@@ -4196,14 +4343,14 @@
       const main = [], subs = [];
       for (const b of parsed || []) {
         if (b.type === 'sub' && b.name.startsWith('__ONSTART__')) {
-          main.push({ id: idCounter++, type: 'rule_start', name: b.name.slice('__ONSTART__'.length), body: b.body || [] });
+          main.push({ id: idCounter++, type: 'rule_start', name: safeDecodeBasicName(b.name.slice('__ONSTART__'.length)), body: b.body || [] });
         } else if (b.type === 'sub' && b.name.startsWith('__RULE__')) {
           const v = b.name.slice('__RULE__'.length), ix = v.indexOf('__');
           main.push({
             id: idCounter++,
             type: 'rule_event',
             eventType: ix >= 0 ? v.slice(0, ix) : 'CLICK',
-            targetName: ix >= 0 ? v.slice(ix + 2) : '',
+            targetName: ix >= 0 ? safeDecodeBasicName(v.slice(ix + 2)) : '',
             body: b.body || []
           });
         } else if (b.type === 'sub') {
@@ -4212,10 +4359,8 @@
           main.push(b);
         }
       }
-      if (initVars.length > 0) {
-        setupVars = initVars;
-        setupCollapsed = false;
-      }
+      setupVars = initVars;
+      setupCollapsed = false;
       return { __structured: true, program: main, subroutines: subs };
     }
 
@@ -4261,9 +4406,7 @@
             reindexTreeIds(subroutines);
           });
           renderAll();
-          writeLog('BASファイルをブロックに変換しました');
         } catch (err) {
-          writeLog('BAS読み込みエラー: ' + err.message);
         }
         e.target.value = '';
       };
@@ -4480,6 +4623,11 @@
             } else {
               blk[k] = ctrl.value;
             }
+            // 読み込み時に保持した矩形の終点式は、対応する寸法を編集したら無効化する。
+            if (blk.type === 'rect') {
+              if (k === 'x' || k === 'w') delete blk.rawX2;
+              if (k === 'y' || k === 'h') delete blk.rawY2;
+            }
           };
 
           ctrl.addEventListener('input', () => {
@@ -4671,20 +4819,12 @@
     // 8. UI Strip Layout & Runtime Execution
     // =========================================================
     let rtVars = {};
-    let rtLogs = [];
     let stripPlacements = { top: [], bottom: [] };
     const activeSleepCancels = new Set();
 
     function cancelAllSleeps() {
       for (const fn of activeSleepCancels) fn();
       activeSleepCancels.clear();
-    }
-
-    function writeLog(msg) {
-      rtLogs.push(msg);
-      if (rtLogs.length > 200) rtLogs.shift();
-      logBoxEl.textContent = rtLogs.join('\n');
-      logBoxEl.scrollTop = logBoxEl.scrollHeight;
     }
 
     function clearScreenOnly() {
@@ -5097,7 +5237,6 @@
 
           case 'wait': {
             const ms = Number(evalExpr(b.ms, vars)) || 0;
-            writeLog(`WAIT ${ms}ms`);
             await sleepMs(ms, sessionId);
             break;
           }
@@ -5138,7 +5277,6 @@
             if (vName) {
               vars[vName] = ans !== '' && !Number.isNaN(Number(ans)) ? Number(ans) : ans;
             }
-            writeLog(`INPUT ${vName} = ${vars[vName]}`);
             break;
           }
 
@@ -5150,13 +5288,11 @@
             ctx.fillStyle = resolveBlockColor(b, vars);
             ctx.font = `bold ${sz}px sans-serif`;
             ctx.fillText(txt, x, y);
-            writeLog(`PRINT "${txt}"`);
             break;
           }
 
           case 'clear':
             clearScreenOnly();
-            writeLog('CLS');
             break;
 
           case 'color':
@@ -5172,7 +5308,6 @@
             if (b.rVar) vars[String(b.rVar).trim()] = pix[0];
             if (b.gVar) vars[String(b.gVar).trim()] = pix[1];
             if (b.bVar) vars[String(b.bVar).trim()] = pix[2];
-            writeLog(`POINT (${sx},${sy}) RGB(${pix[0]},${pix[1]},${pix[2]})`);
             break;
           }
 
@@ -5361,10 +5496,8 @@
         }
       } catch (err) {
         if (err.message === '__ABORTED__') {
-          writeLog('■ 実行を停止しました');
           execStatusEl.textContent = t('statusStopped');
         } else {
-          writeLog('エラー: ' + err.message);
           execStatusEl.textContent = t('statusError');
         }
       } finally {
@@ -5435,7 +5568,6 @@
         if (!pad || pad.connected === false) continue;
         if (!gamepadConnectedLogged.has(pad.index)) {
           gamepadConnectedLogged.add(pad.index);
-          writeLog('GAMEPAD接続: ' + (pad.id || 'コントローラー'));
         }
         pad.buttons.forEach((btn, i) => {
           const key = `${pad.index}:button${i}`;
@@ -5465,7 +5597,6 @@
     window.addEventListener('gamepadconnected', e => {
       gamepadPrevious = {};
       gamepadConnectedLogged.add(e.gamepad.index);
-      writeLog('GAMEPAD接続: ' + (e.gamepad.id || 'コントローラー'));
       pollGamepads();
       startGamepadPolling();
     });
@@ -5475,7 +5606,6 @@
       Object.keys(gamepadPrevious).forEach(key => {
         if (key.startsWith(`${e.gamepad.index}:`)) delete gamepadPrevious[key];
       });
-      writeLog('GAMEPAD切断: ' + (e.gamepad.id || 'コントローラー'));
     });
 
     window.addEventListener('focus', pollGamepads);
@@ -5489,7 +5619,6 @@
       const sid = ++runSessionId;
       btnStop.disabled = false;
       execStatusEl.textContent = t('statusRunning');
-      rtLogs = [];
       rtVars = { __color: '#0f172a' };
 
       clearScreenOnly();
@@ -5504,7 +5633,6 @@
       startGamepadPolling();
       const startRules = program.filter(b => b.type === 'rule_start');
       if (startRules.length === 0) {
-        writeLog('「▶ ルール：起動時」ブロックがありません。');
         btnStop.disabled = true;
         execStatusEl.textContent = t('statusIdle');
         return;
@@ -5517,14 +5645,11 @@
         if (sid === runSessionId) {
           const hasEvents = program.some(b => b.type === 'rule_event');
           execStatusEl.textContent = hasEvents ? t('statusEventWait') : t('statusDone');
-          writeLog(hasEvents ? '起動時ルール完了（UI操作待機中）' : '実行完了');
         }
       } catch (err) {
         if (err.message === '__ABORTED__') {
-          writeLog('■ 実行を停止しました');
           execStatusEl.textContent = t('statusStopped');
         } else {
-          writeLog('エラー: ' + err.message);
           execStatusEl.textContent = t('statusError');
         }
       } finally {
@@ -5534,11 +5659,71 @@
 
     const mainLayout = document.querySelector('main');
       const btnToggleExecution = document.getElementById('btnToggleExecution');
+      const rightPanelEl = document.querySelector('.right-panel');
+      const EXEC_PANEL_POS_KEY = 'blockbasic.executionPanel.position.v1';
+
+      function saveExecutionPanelPosition() {
+        if (!rightPanelEl) return;
+        const r = rightPanelEl.getBoundingClientRect();
+        try { localStorage.setItem(EXEC_PANEL_POS_KEY, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) })); } catch (e) {}
+      }
+
+      function restoreExecutionPanelPosition() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(EXEC_PANEL_POS_KEY) || 'null');
+          if (!saved || !Number.isFinite(saved.left) || !Number.isFinite(saved.top)) return;
+          const maxLeft = Math.max(8, window.innerWidth - rightPanelEl.offsetWidth - 8);
+          const maxTop = Math.max(8, window.innerHeight - rightPanelEl.offsetHeight - 8);
+          rightPanelEl.style.left = Math.max(8, Math.min(saved.left, maxLeft)) + 'px';
+          rightPanelEl.style.top = Math.max(8, Math.min(saved.top, maxTop)) + 'px';
+          rightPanelEl.style.transform = 'none';
+        } catch (e) {}
+      }
+
+      // タイトルバーをドラッグして移動。位置はブラウザ内に保存。
+      const executionPanelHead = rightPanelEl && rightPanelEl.querySelector('.panel-head');
+      if (executionPanelHead) {
+        executionPanelHead.addEventListener('pointerdown', e => {
+          if (e.button !== 0) return;
+          if (e.target.closest('button, input, select, a')) return;
+          const rect = rightPanelEl.getBoundingClientRect();
+          const offsetX = e.clientX - rect.left;
+          const offsetY = e.clientY - rect.top;
+          rightPanelEl.style.left = rect.left + 'px';
+          rightPanelEl.style.top = rect.top + 'px';
+          rightPanelEl.style.transform = 'none';
+          executionPanelHead.setPointerCapture(e.pointerId);
+          const move = ev => {
+            const left = Math.max(0, Math.min(window.innerWidth - rightPanelEl.offsetWidth, ev.clientX - offsetX));
+            const top = Math.max(0, Math.min(window.innerHeight - 48, ev.clientY - offsetY));
+            rightPanelEl.style.left = left + 'px';
+            rightPanelEl.style.top = top + 'px';
+          };
+          const finish = () => {
+            executionPanelHead.removeEventListener('pointermove', move);
+            executionPanelHead.removeEventListener('pointerup', finish);
+            executionPanelHead.removeEventListener('pointercancel', finish);
+            saveExecutionPanelPosition();
+          };
+          executionPanelHead.addEventListener('pointermove', move);
+          executionPanelHead.addEventListener('pointerup', finish);
+          executionPanelHead.addEventListener('pointercancel', finish);
+          e.preventDefault();
+        });
+      }
+      window.addEventListener('resize', () => {
+        if (!rightPanelEl || mainLayout.classList.contains('execution-hidden')) return;
+        const r = rightPanelEl.getBoundingClientRect();
+        rightPanelEl.style.left = Math.max(0, Math.min(r.left, window.innerWidth - rightPanelEl.offsetWidth)) + 'px';
+        rightPanelEl.style.top = Math.max(0, Math.min(r.top, window.innerHeight - 48)) + 'px';
+        saveExecutionPanelPosition();
+      });
 
       function setExecutionPanelVisible(visible) {
         mainLayout.classList.toggle('execution-visible', visible);
         mainLayout.classList.toggle('execution-hidden', !visible);
         btnToggleExecution.textContent = visible ? '実行画面 ON' : '実行画面 OFF';
+        if (visible) restoreExecutionPanelPosition();
 
         requestAnimationFrame(() => {
           relayoutStrip(topUiStripEl, stripPlacements.top);
@@ -5546,6 +5731,13 @@
         });
       }
 
+      const btnCloseExecution =
+          document.getElementById('btnCloseExecution');
+
+        btnCloseExecution.addEventListener('click', () => {
+          setExecutionPanelVisible(false);
+        });
+        
       btnToggleExecution.addEventListener('click', () => {
         const visible = mainLayout.classList.contains('execution-hidden');
         setExecutionPanelVisible(visible);
@@ -5569,7 +5761,6 @@
         document.getElementById('btnClearScreen').addEventListener('click', () => {
           clearScreenOnly();
           clearUiStripsAndOverlay();
-          writeLog('画面をクリアしました');
         });
 
         btnUndo.addEventListener('click', doUndo);
@@ -5625,7 +5816,6 @@
           a.download = 'blocky-basic-v12.json';
           a.click();
           URL.revokeObjectURL(url);
-          writeLog('保存しました');
         });
 
         const fileInput = document.getElementById('fileInput');
@@ -5646,9 +5836,7 @@
                 reindexTreeIds(subroutines);
               });
               renderAll();
-              writeLog('読み込みました');
             } catch (err) {
-              writeLog('読み込みエラー: ' + err.message);
             }
           };
           reader.readAsText(f);
@@ -5666,7 +5854,6 @@
           clearScreenOnly();
           clearUiStripsAndOverlay();
           renderAll();
-          writeLog('全消去しました（Ctrl+Zで復元可能）');
         });
 
         window.addEventListener('resize', () => {
@@ -5844,7 +6031,6 @@
 
         installHalfWidthInputAttrs();
         applyStaticTranslations();
-        initDefaultDemo();
         clearScreenOnly();
         clearUiStripsAndOverlay();
         renderPalette();
