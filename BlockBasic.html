@@ -2278,18 +2278,15 @@
     // =========================================================
     // 4. Safe Math & Expression Evaluator
     // =========================================================
-    // 256色パレット：HSVの色相を0〜255に均等配置した連続レインボー
+    // BMPから抽出した256色パレット（インデックス0〜255）
+    const BMP_PALETTE = [
+      "#000000", "#000000", "#5FC000", "#80FF80", "#FFFF00", "#FFFFBF", "#0100FF", "#007FFF", "#00FFFF", "#FF0000", "#FF4040", "#F97291", "#FF40FF", "#C000C0", "#A9A9A9", "#FEFEFE", "#010101", "#111111", "#222222", "#333333", "#444444", "#555555", "#666666", "#777777", "#878787", "#989898", "#A9A9A9", "#BABABA", "#CBCBCB", "#DCDCDC", "#EDEDED", "#FEFEFE", "#EEDFDA", "#F0CDBD", "#F2BBA0", "#F4A883", "#EBB0AA", "#E99B93", "#E7867C", "#E47165", "#FFE7E5", "#D5A8A7", "#AB6969", "#812A2A", "#CF798A", "#B75467", "#9E2E44", "#850820", "#F3948A", "#E9636A", "#DF324A", "#D50129", "#F97291", "#C34C63", "#8D2635", "#560007", "#EA6E67", "#E04744", "#D62020", "#AB0219", "#FF0039", "#F5030F", "#810309", "#4E000F", "#FFBFBF", "#FF8080", "#FF4040", "#FF0000", "#C80000", "#900000", "#580000", "#200000", "#FFCFBF", "#FFA080", "#FF7040", "#FF4000", "#C03000", "#8B2300", "#561600", "#200800", "#FFDFBF", "#FFBF80", "#FF9F40", "#FF7F00", "#C05F00", "#8B4500", "#562A00", "#200F00", "#FFEFBF", "#FFE080", "#FFD040", "#FFC000", "#C09000", "#8B6800", "#564000", "#201800", "#FFFFBF", "#FFFF80", "#FFFF40", "#FFFF00", "#C0C000", "#8B8B00", "#565600", "#202000", "#EFFFBF", "#E0FF80", "#D0FF40", "#C0FF00", "#90C000", "#688B00", "#405600", "#182000", "#DFFFBF", "#BFFF80", "#9FFF40", "#7FFF00", "#5FC000", "#458B00", "#2A5600", "#0F2000", "#CFFFBF", "#A0FF80", "#70FF40", "#40FF00", "#30C000", "#258B00", "#1A5600", "#082000", "#BFFFBF", "#80FF80", "#40FF40", "#00FF00", "#00C000", "#008B00", "#005600", "#002000", "#BFFFBF", "#80FFA0", "#40FF70", "#00FF40", "#00C030", "#008B23", "#005616", "#002008", "#BFFFD7", "#80FFBF", "#40FF9F", "#00FF7F", "#00C05F", "#008B45", "#00562A", "#00200F", "#BFFFEF", "#80FFF0", "#40FFD0", "#00FFC0", "#00C090", "#008B68", "#005640", "#002018", "#BFFFFF", "#80FFF0", "#40FFFF", "#00FFFF", "#00C0C0", "#008B8B", "#005656", "#002020", "#BFEFFF", "#80DFFF", "#40CFFF", "#00BFFF", "#008FC0", "#00688B", "#004056", "#001820", "#BFEFFF", "#80B0FF", "#409FFF", "#007FFF", "#005FC0", "#00458B", "#002A56", "#000F20", "#BFBFFF", "#80B0FF", "#4070FF", "#0040FF", "#0030C0", "#00238B", "#001656", "#000820", "#BFBFFF", "#8080FF", "#4140FF", "#0100FF", "#0000C0", "#00008B", "#000056", "#000020", "#BFBFFF", "#A080FF", "#7040FF", "#4000FF", "#3000C0", "#23008B", "#160056", "#080020", "#D7BFFF", "#BF80FF", "#9F40FF", "#7F00FF", "#5F00C0", "#45008B", "#2A0056", "#0F0020", "#EFBFFF", "#F080FF", "#D040FF", "#C000FF", "#9000C0", "#68008B", "#400056", "#180020", "#FFBFFF", "#F080FF", "#FF40FF", "#FF00FF", "#C000C0", "#8B008B", "#560056", "#200020", "#FFBFEF", "#FF80DF", "#FF40CF", "#FF00BF", "#C0008F", "#8B0067", "#56003F", "#200017", "#FFBFD7", "#FF80BF", "#FF409F", "#FF007F", "#C0005F", "#8B0045", "#56002A", "#20000F", "#FFBFBF", "#FF80A0", "#FF4070", "#FF0040", "#C00030", "#8B0023", "#560016", "#000000"
+    ];
+
     function palette256Rgb(index) {
       const n = Math.max(0, Math.min(255, Math.round(Number(index) || 0)));
-      const h = n / 256 * 6;
-      const sector = Math.floor(h);
-      const f = h - sector;
-      const q = Math.round(255 * (1 - f));
-      const t = Math.round(255 * f);
-      return [
-        [255, t, 0], [q, 255, 0], [0, 255, t],
-        [0, q, 255], [t, 0, 255], [255, 0, q]
-      ][sector % 6];
+      const hex = BMP_PALETTE[n];
+      return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     }
 
     function palette256Color(index) {
@@ -3691,6 +3688,24 @@
           case 'button': case 'textbox': case 'number_input': case 'radio': case 'checkbox': case 'slider':
             fields = renderMultiBlockFields(b);
             break;
+          case 'screen': {
+            const resolution = String(b.resolution ?? '1');
+            const display = String(b.display ?? '1');
+            fields = `
+              <label>${esc(trFieldLabel('解像度'))}<select data-key="resolution">
+                <option value="0" ${resolution === '0' ? 'selected' : ''}>320×240（2倍表示）</option>
+                <option value="1" ${resolution === '1' ? 'selected' : ''}>640×480</option>
+              </select></label>
+              <label>${esc(trFieldLabel('表示モード'))}<select data-key="display">
+                <option value="0" ${display === '0' ? 'selected' : ''}>TEXTのみ</option>
+                <option value="1" ${display === '1' ? 'selected' : ''}>TEXT＋グラフィック</option>
+                <option value="3" ${display === '3' ? 'selected' : ''}>TEXT＋グラフィック＋スプライト</option>
+              </select></label>
+              ${screenColorControls(b, 'text', 'TEXT色')}
+              ${screenColorControls(b, 'bg', '背景色')}
+            `;
+            break;
+          }
           case 'if':
             fields = fld('leftExpr', '左辺', b.leftExpr, '', 'expr') +
               `<label>${esc(trFieldLabel('比較'))}<select data-key="op">
@@ -5177,11 +5192,11 @@
         const vName = String(block.variable || '').trim();
         const startVal = Number.isFinite(initN) ? initN : 0;
 
-        inp.value = String(
-          vName && vars[vName] !== undefined ? vars[vName] : startVal
-        );
+        // NUMINPUT の initialVal を初期表示値として優先する。
+        // setup などで同じ変数に値が入っていても、指定された初期値で初期化する。
+        inp.value = String(startVal);
 
-        if (vName) vars[vName] = Number(inp.value);
+        if (vName) vars[vName] = startVal;
 
         inp.addEventListener('input', () => {
           if (vName && inp.value !== '') {
