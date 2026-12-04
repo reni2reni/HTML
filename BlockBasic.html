@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BlockBasic V12</title>
+  <title>Block Basic V1</title>
   <style>
     /* =========================================================
        Design Tokens & Independent Panel Scrolling Layout
@@ -1297,7 +1297,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>BLOCKY BASIC v12</h1>
+      <h1>BLOCK BASIC v1</h1>
       <small>イベント駆動・UI拡張(Radio/Checkbox/Slider)・上下UI整列・完全Undo/Redo</small>
     </div>
     <div class="toolbar">
@@ -1613,6 +1613,9 @@
         y: '140',
         w: '160',
         h: '110',
+        cx: '80',    // 追加 (左上からの相対X: 半分の80で中心)
+        cy: '55',    // 追加 (左上からの相対Y: 半分の55で中心)
+        deg: '0',    // 追加 (回転θ)
         fill: true,
         colorMode: 'picker',
         color: '#3b82f6',
@@ -1624,6 +1627,9 @@
         x: '420',
         y: '310',
         r: '75',
+        ex: '1',     // 追加
+        ey: '1',     // 追加
+        deg: '0',    // 追加 (0=12時、90=3時)
         fill: true,
         colorMode: 'rgb',
         color: '#10b981',
@@ -1762,7 +1768,7 @@
     // =========================================================
     let currentLang = 'ja';
     try {
-      const savedLang = localStorage.getItem('blocky_basic_lang');
+      const savedLang = localStorage.getItem('block_basic_lang');
       if (savedLang === 'en' || savedLang === 'ja') currentLang = savedLang;
     } catch (e) { }
 
@@ -2027,10 +2033,16 @@
       '半径': 'Radius',
       '幅W': 'Width W',
       '高H': 'Height H',
+      '中心基準(0=左上/1=中心)': 'Center Mode(0=TL/1=Center)',
       '塗り指定（枠=0 / 塗る=1・変数可）': 'Fill (0=Stroke / 1=Fill)',
       '中心X': 'Center X',
       '中心Y': 'Center Y',
+      '中心X(cx)': 'Pivot X(cx)',
+      '中心Y(cy)': 'Pivot Y(cy)',
       '半径R': 'Radius R',
+      '比率X(ex)': 'Ratio X',
+      '比率Y(ey)': 'Ratio Y',
+      '回転θ(度)': 'Angle θ',
       '太さ': 'Width',
       '表示文字': 'Label',
       'グループ名': 'Group Name',
@@ -2229,11 +2241,11 @@
 
     const autoYieldLevelEl = document.getElementById('autoYieldLevel');
     try {
-      const savedYieldLevel = Number(localStorage.getItem('blocky_basic_auto_yield_level'));
+      const savedYieldLevel = Number(localStorage.getItem('Block_basic_auto_yield_level'));
       if (savedYieldLevel >= 1 && savedYieldLevel <= 5) autoYieldLevelEl.value = String(savedYieldLevel);
     } catch (e) { }
     autoYieldLevelEl.addEventListener('change', () => {
-      try { localStorage.setItem('blocky_basic_auto_yield_level', autoYieldLevelEl.value); } catch (e) { }
+      try { localStorage.setItem('Block_basic_auto_yield_level', autoYieldLevelEl.value); } catch (e) { }
     });
 
     function getAutoYieldInterval(baseInterval) {
@@ -3895,8 +3907,8 @@
         case 'clear': return '';
         case 'point': return `(${b.x},${b.y}) r:${b.size} ${colorDesc(b)}`;
         case 'point_get': return `(${b.x},${b.y}) → R:${b.rVar} G:${b.gVar} B:${b.bVar}`;
-        case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
-        case 'circle': return `(${b.x},${b.y}) r:${b.r} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
+        case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} 中心:(${b.cx ?? 0},${b.cy ?? 0}) θ:${b.deg ?? 0}° 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
+        case 'circle': return `(${b.x},${b.y}) r:${b.r} 比率:${b.ex ?? 1}:${b.ey ?? 1} θ:${b.deg ?? 0}° 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
         case 'screen': return `解像度:${b.resolution} 表示:${b.display} スプライト:${b.spriteSize ?? 0}`;
         case 'sprite_register': return `番号:${b.number} / ${ (b.body || []).length }スロット`;
@@ -4090,8 +4102,8 @@
         case 'print': h = fld('text','文字',item.text,'wide') + c('x','X') + c('y','Y') + c('size','サイズ') + colorControls({...item,type}); break;
         case 'point': h = c('x','X') + c('y','Y') + c('size','半径') + colorControls({...item,type}); break;
         case 'point_get': h = c('x','X') + c('y','Y') + fld('rVar','R格納変数',item.rVar,'','replace') + fld('gVar','G格納変数',item.gVar,'','replace') + fld('bVar','B格納変数',item.bVar,'','replace'); break;
-        case 'rect': h = c('x','X') + c('y','Y') + c('w','幅W') + c('h','高H') + c('fill','塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({...item,type}); break;
-        case 'circle': h = c('x','中心X') + c('y','中心Y') + c('r','半径R') + c('fill','塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({...item,type}); break;
+        case 'rect': h = c('x', 'X') + c('y', 'Y') + c('w', '幅W') + c('h', '高H') + c('cx', '中心X(cx)') + c('cy', '中心Y(cy)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({ ...item, type }); break;
+        case 'circle': h = c('x', '中心X') + c('y', '中心Y') + c('r', '半径R') + c('ex', '比率X(ex)') + c('ey', '比率Y(ey)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({ ...item, type }); break;
         case 'line': h = c('x1','X1') + c('y1','Y1') + c('x2','X2') + c('y2','Y2') + c('width','太さ') + colorControls({...item,type}); break;
         case 'button': h = fld('label','表示文字',item.label) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
         case 'textbox': h = fld('variable','変数',item.variable,'','replace') + fld('placeholder','案内',trFieldValue(item.placeholder)) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
@@ -4458,10 +4470,10 @@
             emitGroupedRows(out, pad, 'POINT', multiRowsForBlock(b), item => `POINT (${item.x ?? 0}, ${item.y ?? 0}) -> ${item.rVar || 'R'}, ${item.gVar || 'G'}, ${item.bVar || 'B'}`);
             break;
           case 'rect':
-            emitGroupedRows(out, pad, 'RECT', multiRowsForBlock(b), item => `RECT (${item.x ?? 0}, ${item.y ?? 0})-(${item.rawX2 !== undefined ? item.rawX2 : `${item.x ?? 0}+${item.w ?? 0}`}, ${item.rawY2 !== undefined ? item.rawY2 : `${item.y ?? 0}+${item.h ?? 0}`}), ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
+            emitGroupedRows(out, pad, 'RECT', multiRowsForBlock(b), item => `RECT (${item.x ?? 0}, ${item.y ?? 0}), ${item.w ?? 0}, ${item.h ?? 0}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}, ${item.cx ?? 0}, ${item.cy ?? 0}, ${item.deg ?? 0}`);
             break;
           case 'circle':
-            emitGroupedRows(out, pad, 'CIRCLE', multiRowsForBlock(b), item => `CIRCLE (${item.x ?? 0}, ${item.y ?? 0}), ${item.r ?? 20}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
+            emitGroupedRows(out, pad, 'CIRCLE', multiRowsForBlock(b), item => `CIRCLE (${item.x ?? 0}, ${item.y ?? 0}), ${item.r ?? 20}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}, ${item.ex ?? 1}, ${item.ey ?? 1}, ${item.deg ?? 0}`);
             break;
           case 'line':
             emitGroupedRows(out, pad, 'LINE', multiRowsForBlock(b), item => `DRAWLINE (${item.x1 ?? 0}, ${item.y1 ?? 0})-(${item.x2 ?? 0}, ${item.y2 ?? 0}), ${formatColorExpr({ ...b, ...item })}, ${item.width ?? 1}`);
@@ -4595,7 +4607,7 @@
     }
 
     function buildBasicCode() {
-      const out = ['REM === BLOCKY BASIC (STRUCTURED) ===', 'INITIALIZE'];
+      const out = ['REM === Block BASIC (STRUCTURED) ===', 'INITIALIZE'];
       for (const v of setupVars || []) if (v.name) out.push(`  LET ${v.name} = ${v.value ?? 0}`);
       out.push('ENDINITIALIZE', '');
       for (const b of (program || [])) {
@@ -4741,12 +4753,12 @@
     }
 
     function parseBasicLegacy(source) {
-      const metaLine = source.split(/\r?\n/).map(x => x.trim()).find(x => /^REM BLOCKY_STATE_JSON:/i.test(x));
+      const metaLine = source.split(/\r?\n/).map(x => x.trim()).find(x => /^REM Block_STATE_JSON:/i.test(x));
       if (metaLine) {
         try {
           const state = JSON.parse(decodeURIComponent(escape(atob(metaLine.slice(metaLine.indexOf(':') + 1)))));
           if (state && Array.isArray(state.program) && Array.isArray(state.subroutines)) {
-            return { __blockyState: true, state };
+            return { __BlockState: true, state };
           }
         } catch (e) { }
       }
@@ -4869,29 +4881,45 @@
         }
         else if ((m = line.match(/^COLOR\s+(.+)$/i))) { /* Legacy COLOR is retained as a no-op compatibility command. */ continue; }
         else if ((m = line.match(/^PRINT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 5) { b = { type: 'print', text: a[0], x: a[1], y: a[2], size: a[3] }; applyParsedColor(b, a.slice(4).join(', ')); } }
-        else if (/^(?:RECT|LINE)\s*\(/i.test(line)) {
-          const keyword = /^RECT/i.test(line) ? 'RECT' : 'LINE';
-          const coord = parseBasicCoordinateCommand(line, keyword);
-          if (coord) {
+        else if ((m = line.match(/^RECT\s*(.+)$/i))) {
+          const coord = parseBasicCoordinateCommand('RECT ' + m[1], 'RECT');
+          if (coord && coord.pair) {
             const sep = coord.tail.indexOf('-(');
-            let pair2 = null, tailText = '';
             if (sep >= 0) {
+              // 【旧形式 -(x2, y2) の互換読み込み】
               const rest = coord.tail.slice(sep + 2);
-              let depth = 1, quoted = false, close = -1;
-              for (let i = 0; i < rest.length; i++) {
-                const ch = rest[i];
-                if (ch === '"') { if (quoted && rest[i + 1] === '"') { i++; continue; } quoted = !quoted; }
-                else if (!quoted && ch === '(') depth++;
-                else if (!quoted && ch === ')' && --depth === 0) { close = i; break; }
-              }
-              if (close >= 0) { pair2 = parseBasicPair(rest.slice(0, close)); tailText = rest.slice(close + 1).replace(/^\s*,\s*/, ''); }
-            }
-            const xy1 = coord.pair, tail = parseBasicArgs(tailText);
-            if (xy1 && pair2 && tail.length) {
-              if (keyword === 'RECT' || keyword === 'LINE') {
-                b = { type: 'rect', x: xy1[0], y: xy1[1], rawX2: pair2[0], rawY2: pair2[1], w: `((${pair2[0]}))-(${xy1[0]})`, h: `((${pair2[1]}))-(${xy1[1]})`, fill: tail[1] ?? '0' };
-                applyParsedColor(b, tail[0]);
-              }
+              const close = rest.indexOf(')');
+              const xy2 = parseBasicPair(rest.slice(0, close));
+              const tail = parseBasicArgs(rest.slice(close + 1).replace(/^\s*,\s*/, ''));
+              const n1x = Number(coord.pair[0]), n2x = Number(xy2[0]);
+              const n1y = Number(coord.pair[1]), n2y = Number(xy2[1]);
+              b = {
+                type: 'rect',
+                x: coord.pair[0],
+                y: coord.pair[1],
+                w: (!Number.isNaN(n1x) && !Number.isNaN(n2x)) ? String(n2x - n1x) : `${xy2[0]}-(${coord.pair[0]})`,
+                h: (!Number.isNaN(n1y) && !Number.isNaN(n2y)) ? String(n2y - n1y) : `${xy2[1]}-(${coord.pair[1]})`,
+                fill: tail[1] ?? '0',
+                cx: tail[2] ?? '0',
+                cy: tail[3] ?? '0',
+                deg: tail[4] ?? '0'
+              };
+              applyParsedColor(b, tail[0]);
+            } else {
+              // 【新形式】RECT (x, y), w, h, color, fill, cx, cy, deg
+              const a = parseBasicArgs(coord.tail);
+              b = {
+                type: 'rect',
+                x: coord.pair[0],
+                y: coord.pair[1],
+                w: a[0] ?? '0',
+                h: a[1] ?? '0',
+                fill: a[3] ?? '0',
+                cx: a[4] ?? '0',
+                cy: a[5] ?? '0',
+                deg: a[6] ?? '0'
+              };
+              applyParsedColor(b, a[2]);
             }
           }
         }
@@ -4944,7 +4972,16 @@
             const a = parseBasicArgs(coord.tail);
             if (a.length >= 2) {
               const fillRaw = String(a[2] ?? '0').trim();
-              b = { type: 'circle', x: coord.pair[0], y: coord.pair[1], r: a[0], fill: /^(F|BF)$/i.test(fillRaw) ? '1' : /^B$/i.test(fillRaw) ? '0' : fillRaw };
+              b = {
+                type: 'circle',
+                x: coord.pair[0],
+                y: coord.pair[1],
+                r: a[0],
+                fill: /^(F|BF)$/i.test(fillRaw) ? '1' : /^B$/i.test(fillRaw) ? '0' : fillRaw,
+                ex: a[3] ?? '1',
+                ey: a[4] ?? '1',
+                deg: a[5] ?? '0'
+              };
               applyParsedColor(b, a[1], true);
             }
           }
@@ -5073,7 +5110,7 @@
               program = parsed.program;
               subroutines = parsed.subroutines;
               wsMode = 'main';
-            } else if (parsed?.__blockyState) {
+            } else if (parsed?.__BlockState) {
               const st = parsed.state;
               setupCollapsed = !!st.setupCollapsed;
               setupVars = Array.isArray(st.setupVars) ? st.setupVars : [];
@@ -5437,8 +5474,8 @@
                   print: ['x', 'y', 'size', 'r', 'g', 'b', 'paletteIndex'],
                   point: ['x', 'y', 'size', 'r', 'g', 'b', 'paletteIndex'],
                   point_get: ['x', 'y'],
-                  rect: ['x', 'y', 'w', 'h', 'fill', 'r', 'g', 'b', 'paletteIndex'],
-                  circle: ['x', 'y', 'r', 'fill', 'cr', 'cg', 'cb', 'paletteIndex'],
+                  rect: ['x', 'y', 'w', 'h', 'cx', 'cy', 'deg', 'fill', 'r', 'g', 'b', 'paletteIndex'],
+                  circle: ['x', 'y', 'r', 'ex', 'ey', 'deg', 'fill', 'cr', 'cg', 'cb', 'paletteIndex'],
                   line: ['x1', 'y1', 'x2', 'y2', 'width', 'r', 'g', 'b', 'paletteIndex'],
                   button: ['x', 'width', 'canvasY'],
                   textbox: ['x', 'width', 'canvasY'],
@@ -6349,13 +6386,66 @@
 
           case 'rect': {
             if (!screenGraphicsEnabled) break;
-            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,w=Number(evalExpr(item.w,vars))||0,h=Number(evalExpr(item.h,vars))||0,col=resolveBlockColor({...b,...item},vars); activeDrawCtx.fillStyle=col;activeDrawCtx.strokeStyle=col;activeDrawCtx.lineWidth=2;const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)activeDrawCtx.fillRect(x,y,w,h);else activeDrawCtx.strokeRect(x,y,w,h); } markScreenDirty();
+            for (const item of multiRowsForBlock(b)) {
+              const x = Number(evalExpr(item.x, vars)) || 0;
+              const y = Number(evalExpr(item.y, vars)) || 0;
+              const w = Number(evalExpr(item.w, vars)) || 0;
+              const h = Number(evalExpr(item.h, vars)) || 0;
+              const cx = Number(evalExpr(item.cx ?? 0, vars)) || 0;
+              const cy = Number(evalExpr(item.cy ?? 0, vars)) || 0;
+              const deg = Number(evalExpr(item.deg ?? 0, vars)) || 0;
+              const col = resolveBlockColor({ ...b, ...item }, vars);
+
+              activeDrawCtx.save();
+              // 左上(x, y)からの相対位置(cx, cy)を絶対回転軸とする
+              activeDrawCtx.translate(x + cx, y + cy);
+              if (deg !== 0) {
+                activeDrawCtx.rotate((deg * Math.PI) / 180);
+              }
+
+              activeDrawCtx.fillStyle = col;
+              activeDrawCtx.strokeStyle = col;
+              activeDrawCtx.lineWidth = 2;
+
+              const fm = Number(evalExpr(item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0'), vars));
+              // 回転軸から見て左上(-cx, -cy)を基準に幅w・高hを描画
+              if (fm === 1) {
+                activeDrawCtx.fillRect(-cx, -cy, w, h);
+              } else {
+                activeDrawCtx.strokeRect(-cx, -cy, w, h);
+              }
+              activeDrawCtx.restore();
+            }
+            markScreenDirty();
             break;
           }
 
           case 'circle': {
             if (!screenGraphicsEnabled) break;
-            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,rad=Math.max(0,Number(evalExpr(item.r,vars))||0),col=resolveBlockColor({...b,...item},vars);activeDrawCtx.fillStyle=col;activeDrawCtx.strokeStyle=col;activeDrawCtx.lineWidth=2;activeDrawCtx.beginPath();activeDrawCtx.arc(x,y,rad,0,Math.PI*2);const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)activeDrawCtx.fill();else activeDrawCtx.stroke(); } markScreenDirty();
+            for (const item of multiRowsForBlock(b)) {
+              const x = Number(evalExpr(item.x, vars)) || 0;
+              const y = Number(evalExpr(item.y, vars)) || 0;
+              const rad = Math.max(0, Number(evalExpr(item.r, vars)) || 0);
+              const ex = Math.max(0.001, Number(evalExpr(item.ex ?? 1, vars)) || 1);
+              const ey = Math.max(0.001, Number(evalExpr(item.ey ?? 1, vars)) || 1);
+              const deg = Number(evalExpr(item.deg ?? 0, vars)) || 0;
+              const rotation = (deg * Math.PI) / 180; // 時計回り (0°=回転なし/真上基準、90°=3時)
+
+              const rx = rad * ex;
+              const ry = rad * ey;
+              const col = resolveBlockColor({ ...b, ...item }, vars);
+
+              activeDrawCtx.fillStyle = col;
+              activeDrawCtx.strokeStyle = col;
+              activeDrawCtx.lineWidth = 2;
+              activeDrawCtx.beginPath();
+              activeDrawCtx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+
+              const fm = Number(evalExpr(item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0'), vars));
+              if (fm === 1) activeDrawCtx.fill();
+              else activeDrawCtx.stroke();
+            }
+            markScreenDirty();
             break;
           }
 
@@ -7145,7 +7235,7 @@
         document.getElementById('btnLanguage').addEventListener('click', () => {
           currentLang = currentLang === 'ja' ? 'en' : 'ja';
           try {
-            localStorage.setItem('blocky_basic_lang', currentLang);
+            localStorage.setItem('Block_basic_lang', currentLang);
           } catch (e) { }
           applyStaticTranslations();
           renderPalette();
