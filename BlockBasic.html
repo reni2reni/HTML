@@ -554,7 +554,17 @@
     }
 
     .setup-var-row button[data-vdel] {
-      flex: 0 0 auto;
+      flex: 0 0 17px;
+      width: 17px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0;
+      font-size: 9px;
+      line-height: 15px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .setup-var-row input {
@@ -665,10 +675,21 @@
     .block-title-bar {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-weight: 800;
       font-size: 14px;
       margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .block-title-bar .block-title-text { flex: 0 1 auto; min-width: 0; }
+    .block-title-bar .block-summary-text { flex: 1 1 100px; min-width: 0; }
+    .block-title-bar .block-title-spacer { flex: 1 1 auto; }
+    .block-title-bar button[data-act="up"],
+    .block-title-bar button[data-act="down"] { min-width: 28px; padding: 3px 7px; }
+    .block-title-bar button[data-act="del"] {
+      margin-left: auto; padding: 3px 9px; border-radius: 6px;
+      background: rgba(185, 28, 28, 0.9); color: #fff;
+      border: 1px solid rgba(255,255,255,.35); font-size: 12px;
     }
 
     .summary-toggle-btn {
@@ -726,6 +747,9 @@
       min-width: 125px;
       max-width: 230px;
     }
+
+    .block-fields label.mml-field { display:flex; flex-direction:column; align-items:stretch; flex:1 1 100%; width:100%; min-width:100%; box-sizing:border-box; gap:6px; }
+    .block-fields label.mml-field textarea { display:block; width:100%; max-width:none !important; min-width:0; min-height:150px; box-sizing:border-box; resize:vertical; font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace; background:rgba(255,255,255,.97); color:#0f172a; border:1px solid rgba(0,0,0,.28); border-radius:6px; padding:8px; }
 
     .block-fields input.narrow {
       width: 70px;
@@ -816,38 +840,11 @@
       width: 125px;
     }
 
-    .block-footer-tools {
-      margin-top: 8px;
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .block-footer-tools button {
-      padding: 4px 9px;
-      font-size: 12px;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: inherit;
-    }
-
-    .block-footer-tools button[data-act="del"] {
-      background: rgba(185, 28, 28, 0.85);
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.35);
-    }
-
     .block-node.collapsed .block-fields,
     .block-node.collapsed .nested-label,
     .block-node.collapsed .nested-dropzone,
-    .block-node.collapsed .case-card,
-    .block-node.collapsed .block-footer-tools {
+    .block-node.collapsed .case-card {
       display: none !important;
-    }
-
-    .block-node.collapsed .block-title-bar {
-      margin-bottom: 0;
     }
 
     /* Block Category Colors */
@@ -1199,7 +1196,7 @@
   
     .block-fields:has(.multi-edit-list),.block-fields:has(.array-edit-list){display:grid;grid-template-columns:1fr;align-items:start;gap:3px 6px}\n    .multi-edit-head{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:11px;color:#334155;margin:0 0 3px;grid-column:1/-1}
     .multi-edit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:3px 7px;width:100%}
-    .multi-edit-row{display:flex;align-items:center;gap:4px;min-width:0;width:100%;margin:1px 0}
+    .multi-edit-row{display:flex;align-items:center;gap:4px;min-width:0;width:100%;margin:1px 0;padding:5px 6px;border:1px solid rgba(255,255,255,.30);border-radius:8px;background:rgba(255,255,255,.14);box-sizing:border-box}\n    .multi-edit-row .var-picker-btn{padding:4px 5px !important;min-width:28px;height:28px;font-size:12px !important}
     .multi-edit-row input{min-width:0;height:25px;padding:2px 4px;font-size:11px;flex:1;width:1px}
     .multi-edit-row input:first-child{max-width:95px}
     .multi-edit-row .small-action-btn,.array-edit-row .small-action-btn{padding:2px 5px;min-width:22px;height:23px;color:#111827!important;background:#f8fafc!important}
@@ -1213,16 +1210,41 @@
     .array-edit-row input[data-assignment-key="value"]{max-width:95px}
     .array-edit-row input:disabled{opacity:.35}
     .multi-edit-head .small-action-btn,.array-config .small-action-btn{color:#111827!important;background:#f8fafc!important}
-    /* 変数設定行の削除ボタンは3つの配色モードで常に赤く表示 */
+    /* LET行の削除ボタンは初期設定欄の✕と同じ小型表示 */
     .multi-edit-row .small-action-btn[data-act="del-let-row"] {
-      background: #dc2626 !important;
-      border-color: #b91c1c !important;
-      color: #ffffff !important;
+      flex: 0 0 17px;
+      width: 17px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0;
+      font-size: 9px;
+      line-height: 15px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .multi-edit-row .small-action-btn[data-act="del-let-row"]:hover:not(:disabled) {
-      background: #b91c1c !important;
-      filter: brightness(1.08);
+
+    /* 変数リストボタンを入力欄と一体化 */
+    .var-input-wrap {
+      display: inline-flex;
+      align-items: stretch;
+      min-width: 0;
+      max-width: 100%;
+      vertical-align: middle;
     }
+    .var-input-wrap > input {
+      min-width: 0;
+      border-top-right-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+    }
+    .var-input-wrap > .var-picker-btn {
+      margin-left: -1px;
+      border-top-left-radius: 0 !important;
+      border-bottom-left-radius: 0 !important;
+    }
+    .multi-edit-row .var-input-wrap { flex: 1 1 0; width: auto; }
+    .multi-edit-row .var-input-wrap > input { width: 100%; flex: 1 1 auto; }
 
 
     /* ブロック配色モード */
@@ -1235,6 +1257,7 @@
     body[data-theme="night"] .blk-condition { background:#79643b; color:#fff9e9; }
     body[data-theme="night"] .blk-loop { background:#3d694d; color:#effff3; }
     body[data-theme="night"] .blk-variable { background:#356d68; color:#effffc; }
+    body[data-theme="night"] .multi-edit-row { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.24); }
     body[data-theme="night"] .blk-flow { background:#4c5868; color:#f4f7fb; }
     body[data-theme="mono"] .blk-rule-start,
     body[data-theme="mono"] .blk-rule-event,
@@ -1247,6 +1270,7 @@
     body[data-theme="mono"] .blk-variable,
     body[data-theme="mono"] .blk-flow { background:#555b63; color:#fff; }
     body[data-theme="mono"] .block-node { filter:grayscale(1); }
+    body[data-theme="mono"] .multi-edit-row { background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.38); }
     /* ブロック内パラメーター文字サイズを統一 */
     .block-fields, .block-fields label, .block-fields input, .block-fields select,
     .case-card-head, .case-card-head input,
@@ -1350,7 +1374,7 @@
       <div id="basicCodeView"
         style="display:none;flex:1 1 auto;min-height:0;overflow:hidden;padding:12px;background:#0b111a;">
         <textarea id="basicCodeText" spellcheck="false"
-          style="width:100%;height:100%;min-height:0;box-sizing:border-box;resize:none;white-space:pre;font:13.5px/1.6 ui-monospace,monospace;color:#dbeafe;background:#0b111a;border:0;outline:none;margin:0;"></textarea>
+          style="width:100%;height:100%;min-height:0;box-sizing:border-box;resize:none;white-space:pre;font:18px/1.6 ui-monospace,monospace;color:#dbeafe;background:#0b111a;border:0;outline:none;margin:0;"></textarea>
       </div>
     </section>
 
@@ -1474,6 +1498,13 @@
         ]
       },
       {
+        id: 'sound', title: 'サウンド',
+        blocks: [
+          { type: 'play', icon: '🎵', name: 'PLAY 音楽再生（MML）', desc: 'MML形式のメロディを再生' },
+          { type: 'beep', icon: '🔔', name: 'BEEP 単音再生', desc: '周波数・音長・余音を指定して再生' }
+        ]
+      },
+      {
         id: 'string',
         title: '文字列',
         blocks: [
@@ -1492,6 +1523,14 @@
           { type: 'circle', icon: '◯', name: 'CIRCLE 円', desc: '円を描画（塗り/枠）' },
           { type: 'line', icon: '／', name: 'LINE 線', desc: '線分を描画' },
           { type: 'screen', icon: '🖥️', name: 'SCREEN MODE 画面設定', desc: '解像度・表示モード・文字色・背景色を設定' }
+        ]
+      },
+      {
+        id: 'sprite', title: 'スプライト', blocks: [
+          { type: 'sprite_register', icon: '🧩', name: 'SPRITE REGISTER スプライト登録', desc: 'スプライト画像を描画して登録' },
+          { type: 'sprite_show', icon: '👾', name: 'SPRITE SHOW スプライト表示', desc: '登録したスプライトを画面に表示' },
+          { type: 'bg_register', icon: '🧱', name: 'BG REGISTER BGタイル登録', desc: 'BGタイル画像を描画して登録' },
+          { type: 'bg_show', icon: '🌄', name: 'BG SHOW BGタイル表示', desc: '登録したBGタイルを画面に表示' }
         ]
       },
       {
@@ -1542,6 +1581,8 @@
       rule_event: { eventType: 'any', eventPhase: 'DOWN', targetName: '' },
       event_if: { eventType: 'mouse', targetName: 'left', eventPhase: 'DOWN' },
       wait: { ms: '300' },
+      play: { waveform: '0', tail: '120', mml: 't120 o4 l4 c d e f g a b > c' },
+      beep: { frequency: '440', duration: '200', tail: '120', waveform: '0' },
       label: { name: 'MARK_1' },
       print: {
         text: '値={n}, 範囲={val}',
@@ -1602,8 +1643,14 @@
         g: '158',
         b: '11'
       },
+      sprite_register: { number: '0' },
+      sprite_slot: { slot: '0' },
+      sprite_show: { number: '0', x: '0', y: '0', scale: '1', source: 'sprite' },
+      bg_register: { number: '0' },
+      bg_slot: { slot: '0' },
+      bg_show: { number: '0', x: '0', y: '0', source: 'bg' },
       screen: {
-        resolution: '1', display: '1',
+        resolution: '1', display: '1', spriteSize: '0',
         textColorMode: 'picker', textColor: '#0f172a', textR: '15', textG: '23', textB: '42',
         bgColorMode: 'picker', bgColor: '#ffffff', bgR: '255', bgG: '255', bgB: '255'
       },
@@ -1699,7 +1746,7 @@
 
     const ROOT_TYPES = new Set(['rule_start', 'rule_event', 'sub']);
     const CONTAINER_TYPES = new Set([
-      'rule_start', 'rule_event', 'sub', 'event_if', 'if', 'for', 'while', 'loop_count', 'select'
+      'rule_start', 'rule_event', 'sub', 'event_if', 'if', 'for', 'while', 'loop_count', 'select', 'sprite_register', 'sprite_slot'
     ]);
     const UI_TYPES = new Set([
         'button',
@@ -1761,6 +1808,7 @@
         ctxPaste: '貼り付け',
         setupTitle: '⚙ 初期設定（変数の定義）',
         btnAddVar: '＋ 変数追加',
+        btnAddItem: '＋追加',
         noVars: '変数なし',
         varNamePh: '変数名',
         varValPh: '初期値または計算式',
@@ -1820,6 +1868,7 @@
         ctxPaste: 'Paste',
         setupTitle: '⚙ Initial Setup (Variables)',
         btnAddVar: '+ Add Variable',
+        btnAddItem: '+ Add',
         noVars: 'No variables',
         varNamePh: 'Var name',
         varValPh: 'Initial value or expr',
@@ -1845,6 +1894,7 @@
       math: 'Math Functions',
       string: 'Text & Input',
       graphic: 'Graphics',
+      sprite: 'Sprites',
       ui: 'User Interface',
       condition: 'Control & Logic',
       variable: 'Variables',
@@ -1866,6 +1916,10 @@
       circle: { name: 'CIRCLE', desc: 'Draw circle (fill/outline)' },
       line: { name: 'LINE', desc: 'Draw line segment' },
       screen: { name: 'SCREEN MODE Screen Settings', desc: 'Set resolution, display mode, text and background colors' },
+      sprite_register: { name: 'SPRITE REGISTER', desc: 'Draw and register sprite images' },
+      sprite_show: { name: 'SPRITE SHOW', desc: 'Display a registered sprite' },
+      bg_register: { name: 'BG REGISTER', desc: 'Draw and register BG tiles' },
+      bg_show: { name: 'BG SHOW', desc: 'Display a registered BG tile' },
       button: { name: 'BUTTON', desc: 'Fire event when clicked' },
       textbox: { name: 'TEXTBOX', desc: 'Update variable & fire event' },
       radio: { name: 'RADIO Group', desc: 'Exclusive selection & set variable' },
@@ -1899,6 +1953,8 @@
       circle: '◯ CIRCLE',
       line: '／ LINE',
       screen: '🖥️ SCREEN MODE Screen Settings',
+      sprite_register: '🧩 SPRITE REGISTER', sprite_slot: '🧩 SPRITE SLOT', sprite_show: '👾 SPRITE SHOW',
+      bg_register: '🧱 BG REGISTER', bg_slot: '🧱 BG TILE SLOT', bg_show: '🌄 BG SHOW',
       button: '🔘 BUTTON',
       textbox: '🔤 TEXTBOX',
       radio: '🔘 RADIO Group',
@@ -2207,6 +2263,39 @@
     const canvasUiOverlayEl = document.getElementById('canvasUiOverlay');
     const mainCanvasEl = document.getElementById('mainCanvas');
     const ctx = mainCanvasEl.getContext('2d');
+    let activeDrawCtx = ctx;
+    let activeSpriteDrawing = false;
+    let screenSpritesEnabled = false;
+    // スプライト画面は裏Canvasへ描画し、表Canvasへ約60Hzで転送する
+    const screenBackCanvas = document.createElement('canvas');
+    screenBackCanvas.width = mainCanvasEl.width;
+    screenBackCanvas.height = mainCanvasEl.height;
+    const screenBackCtx = screenBackCanvas.getContext('2d');
+    let screenRefreshRaf = 0;
+    let screenRefreshLastTime = 0;
+    let screenRefreshRunning = false;
+    let screenBackDirty = false;
+    // ROBON方式を参考に、1フレーム分のスプライトを保持して毎フレーム描き直す
+    let screenScale = 1;
+    let screenSpriteInstances = [];
+    let screenSpriteFrameOpen = false;
+
+    function markScreenDirty() {
+      if (activeDrawCtx === screenBackCtx) screenBackDirty = true;
+    }
+    let spriteSizePixels = 8;
+    let spriteAtlasCanvas = document.createElement('canvas');
+    spriteAtlasCanvas.width = 256; spriteAtlasCanvas.height = 8;
+    let spriteAtlasCtx = spriteAtlasCanvas.getContext('2d');
+    let spriteRegistry = new Map();
+    let bgAtlasCanvas = document.createElement('canvas'); bgAtlasCanvas.width = 256; bgAtlasCanvas.height = 8;
+    let bgAtlasCtx = bgAtlasCanvas.getContext('2d');
+    let bgRegistry = new Map();
+    let screenBgInstances = [];
+    let screenBgFrameOpen = false;
+    function resetSpriteAtlas(size = spriteSizePixels) { spriteSizePixels = size === 16 ? 16 : 8; spriteAtlasCanvas = document.createElement('canvas'); spriteAtlasCanvas.width = 256; spriteAtlasCanvas.height = spriteSizePixels; spriteAtlasCtx = spriteAtlasCanvas.getContext('2d'); spriteRegistry = new Map(); bgAtlasCanvas = document.createElement('canvas'); bgAtlasCanvas.width = 256; bgAtlasCanvas.height = spriteSizePixels; bgAtlasCtx = bgAtlasCanvas.getContext('2d'); bgRegistry = new Map(); }
+    function ensureSpriteAtlasRow(row) { const h = (row + 1) * spriteSizePixels; if (spriteAtlasCanvas.height < h) { const old = spriteAtlasCanvas; const next = document.createElement('canvas'); next.width = 256; next.height = h; next.getContext('2d').drawImage(old, 0, 0); spriteAtlasCanvas = next; spriteAtlasCtx = next.getContext('2d'); } }
+    function ensureBgAtlasRow(row) { const h = (row + 1) * spriteSizePixels; if (bgAtlasCanvas.height < h) { const old = bgAtlasCanvas; const next = document.createElement('canvas'); next.width = 256; next.height = h; next.getContext('2d').drawImage(old, 0, 0); bgAtlasCanvas = next; bgAtlasCtx = next.getContext('2d'); } }
     const execStatusEl = document.getElementById('execStatus');
     const blockCounterEl = document.getElementById('blockCounter');
     const btnRun = document.getElementById('btnRun');
@@ -2535,6 +2624,8 @@
         ...(DEFAULTS[type] ? structuredClone(DEFAULTS[type]) : {})
       };
       if (CONTAINER_TYPES.has(type)) blk.body = [];
+      if (type === 'sprite_register') { const slot = makeBlock('sprite_slot'); slot.slot = '0'; blk.body = [slot]; }
+      if (type === 'bg_register') { const slot = makeBlock('bg_slot'); slot.slot = '0'; blk.body = [slot]; }
       if (type === 'if' || type === 'event_if' || type === 'select') blk.elseBody = [];
       if (type === 'select') {
         blk.cases = [
@@ -2912,6 +3003,7 @@
       }
       if (block.colorMode === 'palette') {
         const index = Math.max(0, Math.min(255, Math.round(Number(evalExpr(block.paletteIndex ?? '0', vars)) || 0)));
+        if (activeSpriteDrawing && index === 0) return 'rgba(0,0,0,0)';
         return palette256Color(index);
       }
       if (block.colorMode === 'rgb') {
@@ -3644,7 +3736,7 @@
       const btnHtml = varMode
         ? `<button type="button" class="var-picker-btn" data-var-mode="${varMode}" title="${esc(btnTitle)}">𝑥▾</button>`
         : '';
-      return `<label>${esc(dispLabel)}<input type="text" class="${cls}" data-key="${key}" value="${esc(value)}">${btnHtml}</label>`;
+      return `<label>${esc(dispLabel)}<span class="var-input-wrap"><input type="text" class="${cls}" data-key="${key}" value="${esc(value)}">${btnHtml}</span></label>`;
     }
 
     function colorControls(b) {
@@ -3756,7 +3848,7 @@
         rule_event: '⚡ ルール：イベント発生時',
         event_if: '⚡ EventIF イベント判定',
         sub: '🧩 SUB サブルーチン定義',
-        wait: '⏱ WAIT 待機',
+        wait: '⏱ WAIT 待機', play: '🎵 PLAY 音楽再生（MML）', beep: '🔔 BEEP 単音再生',
         label: '🏷 LABEL ラベル',
         print: '📝 PRINT 文字表示',
         input: '⌨ INPUT 入力取得',
@@ -3767,6 +3859,8 @@
         circle: '◯ CIRCLE 円',
         line: '／ LINE 線',
         screen: '🖥️ SCREEN MODE 画面設定',
+        sprite_register: '🧩 SPRITE REGISTER スプライト登録', sprite_slot: '🧩 スプライト画像スロット', sprite_show: '👾 SPRITE SHOW スプライト表示',
+        bg_register: '🧱 BG REGISTER BGタイル登録', bg_slot: '🧱 BGタイル画像スロット', bg_show: '🌄 BG SHOW BGタイル表示',
         button: '🔘 BUTTON ボタン',
         textbox: '🔤 TEXTBOX テキスト欄',
         number_input: '🔢 NUMINPUT 数値入力',
@@ -3793,6 +3887,8 @@
         case 'event_if': return `${b.eventType}:${b.targetName} ${b.eventPhase || 'DOWN'} [${countBlocks(b.body)}件]`;
         case 'sub': return `${b.name} [${countBlocks(b.body)}件]`;
         case 'wait': return `${b.ms} ms`;
+        case 'play': return `音色:${b.waveform ?? 0} / ${String(b.mml || '').slice(0, 36)}`;
+        case 'beep': return `${b.frequency}Hz / ${b.duration}ms`;
         case 'label': return `${b.name}`;
         case 'print': return `"${b.text}" (${b.x},${b.y}) ${colorDesc(b)}`;
         case 'input': return `"${b.prompt}" → ${b.variable}`;
@@ -3802,7 +3898,13 @@
         case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'circle': return `(${b.x},${b.y}) r:${b.r} 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
-        case 'screen': return `解像度:${b.resolution} 表示:${b.display} TEXT:${b.textColorMode} BG:${b.bgColorMode}`;
+        case 'screen': return `解像度:${b.resolution} 表示:${b.display} スプライト:${b.spriteSize ?? 0}`;
+        case 'sprite_register': return `番号:${b.number} / ${ (b.body || []).length }スロット`;
+        case 'sprite_slot': return `スロット ${b.slot ?? 0}`;
+        case 'sprite_show': return `番号:${b.number} X:${b.x} Y:${b.y} 倍率:${b.scale}`;
+        case 'bg_register': return `番号:${b.number} / ${(b.body || []).length}タイル`;
+        case 'bg_slot': return `BGタイル ${b.slot ?? 0}`;
+        case 'bg_show': return `番号:${b.number} X:${b.x} Y:${b.y}`;
         case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
         case 'textbox': return `var:${b.variable} [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
         case 'number_input':
@@ -3863,7 +3965,7 @@
         goto: 'blk-flow',
         return: 'blk-flow',
         label: 'blk-flow',
-        wait: 'blk-flow'
+        wait: 'blk-flow', play: 'blk-statement', beep: 'blk-statement'
       }[type] || 'blk-statement';
     }
 
@@ -4065,12 +4167,38 @@
           case 'wait':
             fields = fld('ms', '待機時間(ms)', b.ms, '', 'expr');
             break;
+          case 'play':
+            fields = `<label>音色<select data-key="waveform"><option value="0" ${String(b.waveform ?? 0)==='0'?'selected':''}>0 矩形波</option><option value="1" ${String(b.waveform)==='1'?'selected':''}>1 ノコギリ波</option><option value="2" ${String(b.waveform)==='2'?'selected':''}>2 三角波</option><option value="3" ${String(b.waveform)==='3'?'selected':''}>3 サイン波</option></select></label><label>余音(ms)<input type="number" data-key="tail" min="10" max="5000" step="1" value="${esc(b.tail ?? '120')}" class="narrow"></label><label class="mml-field">MML入力<textarea data-key="mml" spellcheck="false" placeholder="t120 o4 l4 c d e f g a b">${esc(b.mml ?? '')}</textarea></label>`;
+            break;
+          case 'beep':
+            fields = `<label>音色<select data-key="waveform"><option value="0" ${String(b.waveform ?? 0)==='0'?'selected':''}>0 矩形波</option><option value="1" ${String(b.waveform)==='1'?'selected':''}>1 ノコギリ波</option><option value="2" ${String(b.waveform)==='2'?'selected':''}>2 三角波</option><option value="3" ${String(b.waveform)==='3'?'selected':''}>3 サイン波</option></select></label>` + fld('frequency', '音の高さ(Hz)', b.frequency ?? '440', 'narrow', 'expr') + fld('duration', '音長(ms)', b.duration ?? '200', 'narrow', 'expr') + fld('tail', '余音(ms)', b.tail ?? '120', 'narrow', 'expr');
+            break;
           case 'label':
             fields = fld('name', 'ラベル名', b.name, 'wide');
             break;
           case 'print': case 'point': case 'point_get': case 'rect': case 'circle': case 'line':
           case 'button': case 'textbox': case 'number_input': case 'radio': case 'checkbox': case 'slider':
             fields = renderMultiBlockFields(b);
+            break;
+          case 'sprite_register':
+            fields = fld('number', '開始スプライト番号', b.number ?? '0', 'narrow', 'expr');
+            nested = `<div class="sprite-slot-list">${(b.body || []).map((slot, i) => `<div class="sprite-slot-wrap"><div class="nested-label">${esc(trFieldLabel('スロット'))} ${i + 1}（番号 ${esc(Number.isFinite(Number(b.number)) ? String(Number(b.number) + i) : `${b.number}+${i}`)}）</div>${renderBlocksHtml([slot])}</div>`).join('')}</div>`;
+            break;
+          case 'sprite_slot':
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            break;
+          case 'sprite_show':
+            fields = fld('number', 'スプライト番号', b.number ?? '0', 'narrow', 'expr') + fld('x', '表示X座標', b.x ?? '0', 'narrow', 'expr') + fld('y', '表示Y座標', b.y ?? '0', 'narrow', 'expr') + fld('scale', '表示倍率', b.scale ?? '1', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"sprite\" ${(b.source ?? 'sprite') === 'sprite' ? 'selected' : ''}>スプライト画像</option><option value=\"bg\" ${b.source === 'bg' ? 'selected' : ''}>BG画像</option></select></label>`;
+            break;
+          case 'bg_register':
+            fields = fld('number', '開始BG番号', b.number ?? '0', 'narrow', 'expr');
+            nested = `<div class="sprite-slot-list">${(b.body || []).map((slot, i) => `<div class="sprite-slot-wrap"><div class="nested-label">BGタイル ${i + 1}（番号 ${esc(Number.isFinite(Number(b.number)) ? String(Number(b.number) + i) : `${b.number}+${i}`)}）</div>${renderBlocksHtml([slot])}</div>`).join('')}</div>`;
+            break;
+          case 'bg_slot':
+            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+            break;
+          case 'bg_show':
+            fields = fld('number', 'BG番号', b.number ?? '0', 'narrow', 'expr') + fld('x', 'タイルX座標', b.x ?? '0', 'narrow', 'expr') + fld('y', 'タイルY座標', b.y ?? '0', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"bg\" ${(b.source ?? 'bg') === 'bg' ? 'selected' : ''}>BG画像</option><option value=\"sprite\" ${b.source === 'sprite' ? 'selected' : ''}>スプライト画像</option></select></label>`;
             break;
           case 'screen': {
             const resolution = String(b.resolution ?? '1');
@@ -4085,6 +4213,7 @@
                 <option value="1" ${display === '1' ? 'selected' : ''}>${esc(trOptionText('TEXT＋グラフィック'))}</option>
                 <option value="3" ${display === '3' ? 'selected' : ''}>${esc(trOptionText('TEXT＋グラフィック＋スプライト'))}</option>
               </select></label>
+              <label>${esc(trFieldLabel('スプライトサイズ'))}<select data-key="spriteSize"><option value="0" ${String(b.spriteSize ?? '0') === '0' ? 'selected' : ''}>0（8×8）</option><option value="1" ${String(b.spriteSize ?? '0') === '1' ? 'selected' : ''}>1（16×16）</option></select></label>
               ${screenColorControls(b, 'text', 'TEXT色')}
               ${screenColorControls(b, 'bg', '背景色')}
             `;
@@ -4120,13 +4249,12 @@
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END LOOP</div>`;
             break;
           case 'select': {
-            fields = fld('expr', '対象式', b.expr, '', 'expr') +
-              `<button type="button" class="small-action-btn" data-act="add-case">${esc(t('btnAddCase'))}</button>`;
+            fields = fld('expr', '対象式', b.expr, '', 'expr');
             const casesHtml = (b.cases || []).map((c, idx) => `
               <div class="case-card">
                 <div class="case-card-head">
                   <label>${esc(t('caseLabel'))} ${idx + 1} ${esc(t('caseValLabel'))}
-                    <input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="${esc(t('varPickInsert'))}">𝑥▾</button>
+                    <span class="var-input-wrap"><input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="${esc(t('varPickInsert'))}">𝑥▾</button></span>
                   </label>
                   <button type="button" class="small-action-btn" data-act="del-case" data-case-id="${c.id}">${esc(t('btnDelCase'))}</button>
                 </div>
@@ -4147,9 +4275,11 @@
               : [{ id: 1, variable: b.variable || 'n', value: b.value ?? '0' }];
             fields = `<div class="multi-edit-head"></div>` +
               `<div class="multi-edit-list">` + rows.map(a => `<div class="multi-edit-row">
-                <input type="text" data-assignment-id="${a.id}" data-assignment-key="variable" value="${esc(a.variable ?? '')}" placeholder="変数名" aria-label="変数名">
+                <span class="var-input-wrap"><input type="text" data-assignment-id="${a.id}" data-assignment-key="variable" value="${esc(a.variable ?? '')}" placeholder="変数名" aria-label="変数名">
+                <button type="button" class="var-picker-btn" data-var-mode="replace" data-var-target="variable" title="${esc(t('varPickSelect'))}">𝑥▾</button></span>
                 <span>=</span>
-                <input type="text" data-assignment-id="${a.id}" data-assignment-key="value" value="${esc(a.value ?? '0')}" placeholder="値/式" aria-label="値/式">
+                <span class="var-input-wrap"><input type="text" data-assignment-id="${a.id}" data-assignment-key="value" value="${esc(a.value ?? '0')}" placeholder="値/式" aria-label="値/式">
+                <button type="button" class="var-picker-btn" data-var-mode="expr" data-var-target="value" title="${esc(t('varPickInsert'))}">𝑥▾</button></span>
                 <button type="button" class="small-action-btn" data-act="del-let-row" data-assignment-id="${a.id}" title="削除">✕</button>
               </div>`).join('') + `</div>`;
             break;
@@ -4163,7 +4293,7 @@
                   <option value="1" ${b.dimensions !== '2' ? 'selected' : ''}>1次元</option>
                   <option value="2" ${b.dimensions === '2' ? 'selected' : ''}>2次元</option>
                 </select>
-                <button type="button" class="small-action-btn" data-act="add-array-row">＋追加</button>
+                <button type="button" class="small-action-btn" data-act="add-array-row">${esc(t('btnAddItem'))}</button>
               </div>` +
               `<div class="array-edit-list">` + rows.map(a => `<div class="array-edit-row">
                 <span>[</span>
@@ -4191,25 +4321,22 @@
             <div class="left-drag-tab" draggable="true" title="${esc(t('dragTabTitle'))}">⋮⋮</div>
             <div class="block-main">
               <div class="block-title-bar">
-    <button type="button" class="summary-toggle-btn"
-        title="${esc(t('summaryToggleTitle'))}">
-        ${b.collapsed ? '▸' : '▾'}
-    </button>
-
-    ${b.type === 'let'
-            ? '<button type="button" class="small-action-btn let-add-top" data-act="add-let-row">＋追加</button>'
-            : MULTI_BLOCK_TYPES.has(b.type) ? '<button type="button" class="small-action-btn let-add-top" data-act="add-multi-item">＋追加</button>' : ''}
-
-    <span>${esc(blockTitle(b.type))}</span>
-    <span class="block-summary-text">${esc(blockSummary(b))}</span>
-</div>
+              <button type="button" class="summary-toggle-btn" title="${esc(t('summaryToggleTitle'))}">${b.collapsed ? '▸' : '▾'}</button>
+              <button type="button" data-act="down" title="下へ">↓</button>
+              <button type="button" data-act="up" title="上へ">↑</button>
+              ${b.type === 'let'
+                ? `<button type="button" class="small-action-btn let-add-top" data-act="add-let-row">＋追加</button>`
+                : MULTI_BLOCK_TYPES.has(b.type) ? `<button type="button" class="small-action-btn let-add-top" data-act="add-multi-item">＋追加</button>`
+                : b.type === 'sprite_register' ? `<button type="button" class="small-action-btn let-add-top" data-act="add-sprite-slot">＋追加</button>`
+                : b.type === 'bg_register' ? `<button type="button" class="small-action-btn let-add-top" data-act="add-bg-slot">＋追加</button>`
+                : b.type === 'select' ? `<button type="button" class="small-action-btn let-add-top" data-act="add-case">＋追加</button>` : ''}
+              <span class="block-title-text">${esc(blockTitle(b.type))}</span>
+              <span class="block-summary-text">${esc(blockSummary(b))}</span>
+              <span class="block-title-spacer"></span>
+              <button type="button" data-act="del">${esc(t('btnDel'))}</button>
+            </div>
               ${fields ? `<div class="block-fields">${fields}</div>` : ''}
               ${nested}
-              <div class="block-footer-tools">
-                <button type="button" data-act="up">↑</button>
-                <button type="button" data-act="down">↓</button>
-                <button type="button" data-act="del">${esc(t('btnDel'))}</button>
-              </div>
             </div>
           </div>
         `;
@@ -4286,6 +4413,15 @@
       return b.color || fallback;
     }
 
+    function emitGroupedRows(out, pad, token, rows, makeLine) {
+      const lines = rows.map(item => `${pad}${makeLine(item)}`);
+      if (rows.length > 1) {
+        out.push(`${pad}${token}START`);
+        for (const line of lines) out.push(`  ${line}`);
+        out.push(`${pad}END${token}`);
+      } else if (lines.length) out.push(lines[0]);
+    }
+
     function blocksToBasicLines(list, indent = 0, out = []) {
       const pad = '  '.repeat(indent);
       for (const b of (list || [])) {
@@ -4307,7 +4443,7 @@
             out.push(`${pad}REM --- END EVENT ---`);
             break;
           case 'print':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}PRINT "${String(item.text ?? '').replace(/"/g, '""')}", ${item.x ?? 0}, ${item.y ?? 0}, ${item.size ?? 24}, ${formatColorExpr({ ...b, ...item })}`);
+            emitGroupedRows(out, pad, 'PRINT', multiRowsForBlock(b), item => `PRINT "${String(item.text ?? '').replace(/"/g, '""')}", ${item.x ?? 0}, ${item.y ?? 0}, ${item.size ?? 24}, ${formatColorExpr({ ...b, ...item })}`);
             break;
           case 'input':
             out.push(`${pad}INPUT "${String(b.prompt ?? '').replace(/"/g, '""')}", ${b.variable || 'A$'}`);
@@ -4316,45 +4452,72 @@
             out.push(`${pad}CLS`);
             break;
           case 'point':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}PSET (${item.x ?? 0}, ${item.y ?? 0}), ${item.size ?? 4}, ${formatColorExpr({ ...b, ...item })}`);
+            emitGroupedRows(out, pad, 'PSET', multiRowsForBlock(b), item => `PSET (${item.x ?? 0}, ${item.y ?? 0}), ${item.size ?? 4}, ${formatColorExpr({ ...b, ...item })}`);
             break;
           case 'point_get':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}POINT (${item.x ?? 0}, ${item.y ?? 0}) -> ${item.rVar || 'R'}, ${item.gVar || 'G'}, ${item.bVar || 'B'}`);
+            emitGroupedRows(out, pad, 'POINT', multiRowsForBlock(b), item => `POINT (${item.x ?? 0}, ${item.y ?? 0}) -> ${item.rVar || 'R'}, ${item.gVar || 'G'}, ${item.bVar || 'B'}`);
             break;
           case 'rect':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}RECT (${item.x ?? 0}, ${item.y ?? 0})-(${item.rawX2 !== undefined ? item.rawX2 : `${item.x ?? 0}+${item.w ?? 0}`}, ${item.rawY2 !== undefined ? item.rawY2 : `${item.y ?? 0}+${item.h ?? 0}`}), ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
+            emitGroupedRows(out, pad, 'RECT', multiRowsForBlock(b), item => `RECT (${item.x ?? 0}, ${item.y ?? 0})-(${item.rawX2 !== undefined ? item.rawX2 : `${item.x ?? 0}+${item.w ?? 0}`}, ${item.rawY2 !== undefined ? item.rawY2 : `${item.y ?? 0}+${item.h ?? 0}`}), ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
             break;
           case 'circle':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}CIRCLE (${item.x ?? 0}, ${item.y ?? 0}), ${item.r ?? 20}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
+            emitGroupedRows(out, pad, 'CIRCLE', multiRowsForBlock(b), item => `CIRCLE (${item.x ?? 0}, ${item.y ?? 0}), ${item.r ?? 20}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}`);
             break;
           case 'line':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}DRAWLINE (${item.x1 ?? 0}, ${item.y1 ?? 0})-(${item.x2 ?? 0}, ${item.y2 ?? 0}), ${formatColorExpr({ ...b, ...item })}, ${item.width ?? 1}`);
+            emitGroupedRows(out, pad, 'LINE', multiRowsForBlock(b), item => `DRAWLINE (${item.x1 ?? 0}, ${item.y1 ?? 0})-(${item.x2 ?? 0}, ${item.y2 ?? 0}), ${formatColorExpr({ ...b, ...item })}, ${item.width ?? 1}`);
             break;
           case 'color':
             out.push(`${pad}COLOR TEXT=${formatColorExpr(b)}, BG=#ffffff`);
             break;
+          case 'sprite_register':
+            out.push(`${pad}SPRITEREG ${b.number ?? 0}`);
+            (b.body || []).forEach((slot, i) => { out.push(`${pad}SPRITESLOT ${i}`); blocksToBasicLines(slot.body || [], indent + 2, out); out.push(`${pad}ENDSPRITESLOT`); });
+            out.push(`${pad}ENDSPRITEREG`);
+            break;
+          case 'sprite_show':
+            out.push(`${pad}SPRITESHOW ${b.number ?? 0}, ${b.x ?? 0}, ${b.y ?? 0}, ${b.scale ?? 1}, ${b.source ?? 'sprite'}`);
+            break;
+          case 'bg_register':
+            out.push(`${pad}BGREG ${b.number ?? 0}`);
+            (b.body || []).forEach((slot, i) => { out.push(`${pad}BGTILE ${i}`); blocksToBasicLines(slot.body || [], indent + 2, out); out.push(`${pad}ENDBGTILE`); });
+            out.push(`${pad}ENDBGREG`);
+            break;
+          case 'bg_show':
+            out.push(`${pad}BGSHOW ${b.number ?? 0}, ${b.x ?? 0}, ${b.y ?? 0}, ${b.source ?? 'bg'}`);
+            break;
           case 'screen':
-            out.push(`${pad}SCREEN MODE, ${b.resolution ?? 1}, ${b.display ?? 1}`);
+            out.push(`${pad}SCREEN MODE, ${b.resolution ?? 1}, ${b.display ?? 1}, ${b.spriteSize ?? 0}`);
             out.push(`${pad}COLOR TEXT=${formatScreenColorExpr(b, 'text')}, BG=${formatScreenColorExpr(b, 'bg')}`);
             break;
           case 'let': {
             const rows = Array.isArray(b.assignments) && b.assignments.length
               ? b.assignments : [{ variable: b.variable || 'X', value: b.value ?? 0 }];
-            for (const row of rows) out.push(`${pad}LET ${row.variable || 'X'} = ${row.value ?? 0}`);
+            if (rows.length > 1) out.push(`${pad}LETSTART`);
+            for (const row of rows) out.push(`${pad}${rows.length > 1 ? '  ' : ''}LET ${row.variable || 'X'} = ${row.value ?? 0}`);
+            if (rows.length > 1) out.push(`${pad}ENDLET`);
             break;
           }
-          case 'array_set':
-            for (const row of (b.assignments || [])) {
+          case 'array_set': {
+            const rows = b.assignments || [];
+            const makeLine = row => {
               const dims = b.dimensions || row.dimensions;
               const ix = dims === '2' ? `${row.index1 ?? 0},${row.index2 ?? 0}` : `${row.index1 ?? 0}`;
-              out.push(`${pad}LET ${b.name || row.name || 'A'}(${ix}) = ${row.value ?? 0}`);
-            }
+              return `LET ${b.name || row.name || 'A'}(${ix}) = ${row.value ?? 0}`;
+            };
+            emitGroupedRows(out, pad, 'ARRAYSET', rows, makeLine);
             break;
+          }
           case 'wait':
             out.push(`${pad}WAIT ${b.ms ?? 500}`);
             break;
+          case 'play':
+            out.push(`${pad}PLAY ${b.waveform ?? 0}, ${b.tail ?? 120}, ${JSON.stringify(b.mml ?? '')}`);
+            break;
+          case 'beep':
+            out.push(`${pad}BEEP ${b.frequency ?? 440}, ${b.duration ?? 200}, ${b.tail ?? 120}, ${b.waveform ?? 0}`);
+            break;
           case 'label':
-            out.push(`${pad}${b.name || 'LABEL1'}:`);
+            out.push(`${pad}*${b.name || 'LABEL1'}`);
             break;
           case 'goto':
             out.push(`${pad}GOTO ${b.target || 'LABEL1'}`);
@@ -4407,22 +4570,22 @@
             out.push(`${pad}END SELECT`);
             break;
           case 'button':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI BUTTON "${item.eventName || 'btn1'}", "${item.label || 'ボタン'}", ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
+            emitGroupedRows(out, pad, 'BUTTON', multiRowsForBlock(b), item => `UI BUTTON "${item.eventName || 'btn1'}", "${item.label || 'ボタン'}", ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'textbox':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI TEXTBOX "${item.eventName || 'txt1'}", ${item.variable || 'IN$'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
+            emitGroupedRows(out, pad, 'TEXTBOX', multiRowsForBlock(b), item => `UI TEXTBOX "${item.eventName || 'txt1'}", ${item.variable || 'IN$'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'number_input':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI NUMINPUT "${item.eventName || 'numEvent'}", ${item.variable || 'numVal'}, ${item.min ?? 0}, ${item.max ?? 100}, ${item.step ?? 1}, ${item.initialVal ?? 0}, "${item.placeholder || ''}", ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 100}`);
+            emitGroupedRows(out, pad, 'NUMINPUT', multiRowsForBlock(b), item => `UI NUMINPUT "${item.eventName || 'numEvent'}", ${item.variable || 'numVal'}, ${item.min ?? 0}, ${item.max ?? 100}, ${item.step ?? 1}, ${item.initialVal ?? 0}, "${item.placeholder || ''}", ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 100}`);
             break;
           case 'radio':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI RADIO "${item.eventName || 'rad1'}", "${item.groupName || 'grp1'}", "${item.options || ''}", "${item.optionValues || '1,2,3'}", ${item.variable || 'SEL'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
+            emitGroupedRows(out, pad, 'RADIO', multiRowsForBlock(b), item => `UI RADIO "${item.eventName || 'rad1'}", "${item.groupName || 'grp1'}", "${item.options || ''}", "${item.optionValues || '1,2,3'}", ${item.variable || 'SEL'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'checkbox':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI CHECKBOX "${item.eventName || 'chk1'}", "${item.label || 'チェック'}", ${item.variable || 'CHK'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
+            emitGroupedRows(out, pad, 'CHECKBOX', multiRowsForBlock(b), item => `UI CHECKBOX "${item.eventName || 'chk1'}", "${item.label || 'チェック'}", ${item.variable || 'CHK'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 80}`);
             break;
           case 'slider':
-            for (const item of multiRowsForBlock(b)) out.push(`${pad}UI SLIDER "${item.eventName || 'sld1'}", ${item.min ?? 0}, ${item.max ?? 100}, ${item.step ?? 1}, ${item.variable || 'VAL'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 140}`);
+            emitGroupedRows(out, pad, 'SLIDER', multiRowsForBlock(b), item => `UI SLIDER "${item.eventName || 'sld1'}", ${item.min ?? 0}, ${item.max ?? 100}, ${item.step ?? 1}, ${item.variable || 'VAL'}, ${item.placement || 'top'}, ${item.row || 1}, ${item.x ?? 0}, ${item.width ?? 140}`);
             break;
           default:
             out.push(`${pad}REM ${String(b.type || '').toUpperCase()}`);
@@ -4589,11 +4752,36 @@
       }
       const lines = source.split(/\r?\n/).map(x => x.trim()).filter(x => x && !/^REM\b/i.test(x));
       const root = [], stack = [{ list: root, block: null }];
+      let activeMultiGroup = null;
       const add = b => {
         b.id = idCounter++;
         stack[stack.length - 1].list.push(b);
       };
       for (const line of lines) {
+        const groupTypes = { LET: 'let', PRINT: 'print', PSET: 'point', POINT: 'point_get', RECT: 'rect', CIRCLE: 'circle', LINE: 'line', BUTTON: 'button', TEXTBOX: 'textbox', NUMINPUT: 'number_input', RADIO: 'radio', CHECKBOX: 'checkbox', SLIDER: 'slider', ARRAYSET: 'array_set' };
+        const groupStart = line.match(/^(LET|PRINT|PSET|POINT|RECT|CIRCLE|LINE|BUTTON|TEXTBOX|NUMINPUT|RADIO|CHECKBOX|SLIDER|ARRAYSET)START$/i);
+        const groupEnd = line.match(/^END(LET|PRINT|PSET|POINT|RECT|CIRCLE|LINE|BUTTON|TEXTBOX|NUMINPUT|RADIO|CHECKBOX|SLIDER|ARRAYSET)$/i);
+        if (groupStart) {
+          const token = groupStart[1].toUpperCase();
+          const group = token === 'LET'
+            ? { type: 'let', assignments: [], variable: '', value: '' }
+            : token === 'ARRAYSET'
+              ? { type: 'array_set', name: 'A', dimensions: '1', assignments: [] }
+              : { type: groupTypes[token], items: [] };
+          add(group);
+          activeMultiGroup = { token, block: group };
+          continue;
+        }
+        if (groupEnd) {
+          if (activeMultiGroup && activeMultiGroup.token === groupEnd[1].toUpperCase()) activeMultiGroup = null;
+          continue;
+        }
+        // 以前の「LET START」表記も読み込み可能にする
+        if (/^LET\s+START$/i.test(line)) {
+          const group = { type: 'let', assignments: [], variable: '', value: '' };
+          add(group); activeMultiGroup = { token: 'LET', block: group }; continue;
+        }
+        if (/^ENDSPRITEREG$/i.test(line) || /^ENDSPRITESLOT$/i.test(line) || /^ENDBGTILE$/i.test(line) || /^ENDBGREG$/i.test(line)) { if (stack.length > 1) stack.pop(); continue; }
         if (/^END SELECT$/i.test(line)) {
           while (stack.length > 1 && stack[stack.length - 1].block?.type !== 'select') stack.pop();
           if (stack.length > 1) stack.pop();
@@ -4627,7 +4815,13 @@
           continue;
         }
         let b = null, m;
-        if ((m = line.match(/^SUB\s+(\S+)/i))) b = { type: 'sub', name: m[1], body: [] };
+        if ((m = line.match(/^SPRITEREG\s+(.+)$/i))) b = { type: 'sprite_register', number: m[1], body: [] };
+        else if ((m = line.match(/^BGREG\s+(.+)$/i))) b = { type: 'bg_register', number: m[1], body: [] };
+        else if ((m = line.match(/^BGTILE\s*(.*)$/i))) b = { type: 'bg_slot', slot: m[1] || '0', body: [] };
+        else if ((m = line.match(/^BGSHOW\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'bg_show', number: a[0] ?? '0', x: a[1] ?? '0', y: a[2] ?? '0', source: a[3] === 'sprite' ? 'sprite' : 'bg' }; }
+        else if ((m = line.match(/^SPRITESLOT\s*(.*)$/i))) b = { type: 'sprite_slot', slot: m[1] || '0', body: [] };
+        else if ((m = line.match(/^SPRITESHOW\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'sprite_show', number: a[0] ?? '0', x: a[1] ?? '0', y: a[2] ?? '0', scale: a[3] ?? '1', source: a[4] === 'bg' ? 'bg' : 'sprite' }; }
+        else if ((m = line.match(/^SUB\s+(\S+)/i))) b = { type: 'sub', name: m[1], body: [] };
         else if ((m = line.match(/^EVENTIF\s+(\S+)\s+("(?:[^"]|"")*"|\S*)(?:\s+(UP|DOWN))?\s+THEN$/i))) {
           let target = m[2];
           try { target = JSON.parse(target); } catch (e) { target = target.replace(/^['"]|['"]$/g, ''); }
@@ -4659,11 +4853,14 @@
         else if ((m = line.match(/^INPUT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 2) b = { type: 'input', prompt: a[0], variable: a[1] }; }
         else if (/^CLS$/i.test(line)) b = { type: 'clear' };
         else if ((m = line.match(/^WAIT\s+(.*)$/i))) b = { type: 'wait', ms: m[1] };
+        else if ((m = line.match(/^PLAY\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'play', waveform: a[0] ?? '0', tail: a[1] ?? '120', mml: a[2] ?? '' }; }
+        else if ((m = line.match(/^BEEP\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'beep', frequency: a[0] ?? '440', duration: a[1] ?? '200', tail: a[2] ?? '120', waveform: a[3] ?? '0' }; }
         else if ((m = line.match(/^GOTO\s+(\S+)$/i))) b = { type: 'goto', target: m[1] };
         else if ((m = line.match(/^GOSUB\s+(\S+)$/i))) b = { type: 'gosub', target: m[1] };
         else if (/^RETURN$/i.test(line)) b = { type: 'return' };
-        else if ((m = line.match(/^([\w]+):$/))) b = { type: 'label', name: m[1] };
-        else if ((m = line.match(/^SCREEN\s+MODE\s*,?\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'screen', resolution: a[0] ?? '1', display: a[1] ?? '1', textColorMode: 'picker', textColor: '#0f172a', bgColorMode: 'picker', bgColor: '#ffffff' }; }
+        else if ((m = line.match(/^\*([\w]+)$/))) b = { type: 'label', name: m[1] };
+        else if ((m = line.match(/^([\w]+):$/))) b = { type: 'label', name: m[1] }; // 旧形式も読み込み対応
+        else if ((m = line.match(/^SCREEN\s+MODE\s*,?\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'screen', resolution: a[0] ?? '1', display: a[1] ?? '1', spriteSize: a[2] ?? '0', textColorMode: 'picker', textColor: '#0f172a', bgColorMode: 'picker', bgColor: '#ffffff' }; }
         else if ((m = line.match(/^COLOR\s+TEXT\s*=\s*(.+?)\s*,?\s*BG\s*=\s*(.+)$/i))) {
           let target = stack[stack.length - 1].list; let prev = target.length ? target[target.length - 1] : null;
           if (!prev || prev.type !== 'screen') { b = { type: 'screen', resolution: '1', display: '1' }; add(b); prev = b; }
@@ -4777,8 +4974,22 @@
           else if (kind === 'SLIDER' && args.length >= 9) b = { type: 'slider', eventName: val(0), min: val(1), max: val(2), step: val(3), variable: val(4), placement: val(5) || 'top', row: val(6) || 1, x: val(7) || 0, width: val(8) || '140' };
         }
         if (b) {
-          add(b);
-          if (b.body || b.elseBody || b.cases) stack.push({ list: b.body || b.cases?.[0]?.body || [], block: b });
+          if (activeMultiGroup && b.type === activeMultiGroup.block.type) {
+            if (b.type === 'let') {
+              const row = (b.assignments || [])[0];
+              if (row) activeMultiGroup.block.assignments.push({ id: idCounter++, variable: row.variable, value: row.value });
+            } else if (b.type === 'array_set') {
+              const row = (b.assignments || [])[0];
+              if (row) { activeMultiGroup.block.name = b.name || activeMultiGroup.block.name; activeMultiGroup.block.dimensions = b.dimensions || activeMultiGroup.block.dimensions; activeMultiGroup.block.assignments.push({ id: idCounter++, index1: row.index1, index2: row.index2, value: row.value }); }
+            } else {
+              const item = { ...b };
+              delete item.id; delete item.type;
+              activeMultiGroup.block.items.push({ id: idCounter++, ...item });
+            }
+          } else {
+            add(b);
+            if (b.body || b.elseBody || b.cases) stack.push({ list: b.body || b.cases?.[0]?.body || [], block: b });
+          }
         }
       }
       return root;
@@ -5002,8 +5213,12 @@
         vBtn.addEventListener('click', e => {
           e.preventDefault();
           e.stopPropagation();
+          const rowEl = vBtn.closest('.multi-edit-row');
           const labelEl = vBtn.closest('label');
-          const inputEl = labelEl ? labelEl.querySelector('input[type="text"]') : null;
+          const targetKey = vBtn.dataset.varTarget;
+          const inputEl = rowEl && targetKey
+            ? rowEl.querySelector(`input[data-assignment-key="${targetKey}"]`)
+            : (labelEl ? labelEl.querySelector('input[type="text"]') : null);
           if (!inputEl) return;
           if (varDropdownMenuEl.style.display === 'block' && activeVarTargetInput === inputEl) {
             hideVarDropdown();
@@ -5088,7 +5303,7 @@
           });
         }
 
-        nodeEl.querySelectorAll(':scope > .block-main > .block-footer-tools button').forEach(actBtn => {
+        nodeEl.querySelectorAll(':scope > .block-main > .block-title-bar button[data-act="up"], :scope > .block-main > .block-title-bar button[data-act="down"], :scope > .block-main > .block-title-bar button[data-act="del"]').forEach(actBtn => {
           actBtn.addEventListener('click', e => {
             e.stopPropagation();
             const act = actBtn.dataset.act;
@@ -5345,6 +5560,14 @@
         bindMultiRowAction('[data-act="add-array-row"]', 'add-array-row');
         bindMultiRowAction('[data-act="del-array-row"]', 'del-array-row');
 
+        nodeEl.querySelectorAll('[data-act="add-sprite-slot"]').forEach(addBtn => {
+          if (addBtn.closest('.block-node') !== nodeEl) return;
+          addBtn.addEventListener('click', e => { e.stopPropagation(); mutateWithUndo(() => { if (!Array.isArray(blk.body)) blk.body = []; const slot = makeBlock('sprite_slot'); slot.slot = String(blk.body.length); blk.body.push(slot); }); renderAll(); });
+        });
+        nodeEl.querySelectorAll('[data-act="add-bg-slot"]').forEach(addBtn => {
+          if (addBtn.closest('.block-node') !== nodeEl) return;
+          addBtn.addEventListener('click', e => { e.stopPropagation(); mutateWithUndo(() => { if (!Array.isArray(blk.body)) blk.body = []; const slot = makeBlock('bg_slot'); slot.slot = String(blk.body.length); blk.body.push(slot); }); renderAll(); });
+        });
         nodeEl.querySelectorAll('[data-act="add-case"]').forEach(addBtn => {
           if (addBtn.closest('.block-node') !== nodeEl) return;
           addBtn.addEventListener('click', e => {
@@ -5411,8 +5634,58 @@
     }
 
     function clearScreenOnly() {
-      ctx.fillStyle = screenBackgroundColor;
-      ctx.fillRect(0, 0, mainCanvasEl.width, mainCanvasEl.height);
+      const target = activeDrawCtx || ctx;
+      target.save();
+      target.setTransform(1, 0, 0, 1, 0, 0);
+      target.fillStyle = screenBackgroundColor;
+      target.fillRect(0, 0, target.canvas.width, target.canvas.height);
+      target.restore();
+      markScreenDirty();
+    }
+
+    function stopScreenRefresh() {
+      screenRefreshRunning = false;
+      if (screenRefreshRaf) cancelAnimationFrame(screenRefreshRaf);
+      screenRefreshRaf = 0;
+      screenRefreshLastTime = 0;
+    }
+
+    function startScreenRefresh() {
+      if (screenRefreshRunning) return;
+      screenRefreshRunning = true;
+      const refresh = () => {
+        if (!screenRefreshRunning) return;
+
+        // ROBON.htmlと同様、表Canvasを毎フレーム消去して完成済みの画面を再描画する。
+        // 裏Canvasは保持し、スプライトは登録画像から毎フレーム描き直す。
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, mainCanvasEl.width, mainCanvasEl.height);
+        ctx.fillStyle = screenBackgroundColor;
+        ctx.fillRect(0, 0, mainCanvasEl.width, mainCanvasEl.height);
+        ctx.drawImage(screenBackCanvas, 0, 0);
+        ctx.setTransform(screenScale, 0, 0, screenScale, 0, 0);
+        for (const tile of screenBgInstances) {
+          const useSpriteAtlas = tile.source === 'sprite';
+          const atlas = useSpriteAtlas ? spriteAtlasCanvas : bgAtlasCanvas;
+          const registry = useSpriteAtlas ? spriteRegistry : bgRegistry;
+          const pos = registry.get(tile.number);
+          if (!pos) continue;
+          ctx.drawImage(atlas, pos.x, pos.y, spriteSizePixels, spriteSizePixels, tile.x, tile.y, spriteSizePixels, spriteSizePixels);
+        }
+        for (const sprite of screenSpriteInstances) {
+          const useBgAtlas = sprite.source === 'bg';
+          const atlas = useBgAtlas ? bgAtlasCanvas : spriteAtlasCanvas;
+          const registry = useBgAtlas ? bgRegistry : spriteRegistry;
+          const pos = registry.get(sprite.number);
+          if (!pos) continue;
+          const size = spriteSizePixels * sprite.scale;
+          ctx.drawImage(atlas, pos.x, pos.y, spriteSizePixels, spriteSizePixels, sprite.x, sprite.y, size, size);
+        }
+        ctx.restore();
+        screenRefreshRaf = requestAnimationFrame(refresh);
+      };
+      screenRefreshRaf = requestAnimationFrame(refresh);
     }
 
     function clearUiStripsAndOverlay() {
@@ -5776,6 +6049,50 @@
       });
     }
 
+    let soundAudioContext = null;
+    function getSoundAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) throw new Error('このブラウザはWeb Audioに対応していません');
+      if (!soundAudioContext) soundAudioContext = new AudioCtx();
+      return soundAudioContext;
+    }
+    function waveformName(value) { return ['square','sawtooth','triangle','sine'][Math.max(0,Math.min(3,Math.floor(Number(value)||0)))]; }
+    function playToneAt(ctx, frequency, start, duration, tailSeconds, waveform, volume=0.22) {
+      if (!(frequency>0) || !(duration>0)) return;
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type=waveform; osc.frequency.setValueAtTime(Math.max(1,Math.min(20000,frequency)),start);
+      const end=start+duration, stop=end+Math.max(.01,tailSeconds);
+      gain.gain.setValueAtTime(.0001,start); gain.gain.linearRampToValueAtTime(volume,Math.min(end,start+.008));
+      gain.gain.setValueAtTime(volume,end); gain.gain.exponentialRampToValueAtTime(.0001,stop);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(stop+.015);
+    }
+    function parseMmlSequence(source) {
+      const text=String(source||'').toLowerCase(); let i=0,octave=4,defaultLength=4,tempo=120,volume=8,cursor=0,tieNext=false; const events=[];
+      const readNum=fallback=>{const m=text.slice(i).match(/^\d+/);if(!m)return fallback;i+=m[0].length;return Number(m[0]);};
+      while(i<text.length){const ch=text[i++]; if(/\s|,/.test(ch))continue;
+        if(ch==='t'){tempo=Math.max(20,Math.min(400,readNum(tempo)));continue;}
+        if(ch==='o'){octave=Math.max(0,Math.min(8,readNum(octave)));continue;}
+        if(ch==='l'){defaultLength=Math.max(1,Math.min(128,readNum(defaultLength)));continue;}
+        if(ch==='v'){volume=Math.max(0,Math.min(15,readNum(volume)));continue;}
+        if(ch==='>'){octave=Math.min(8,octave+1);continue;} if(ch==='<'){octave=Math.max(0,octave-1);continue;}
+        if(ch==='&'||ch==='^'){tieNext=true;continue;}
+        if(ch==='r'||'cdefgab'.includes(ch)){
+          let accidental=0;if(text[i]==='+'||text[i]==='#'){accidental=1;i++;}else if(text[i]==='-'){accidental=-1;i++;}
+          const denom=readNum(defaultLength);const dotted=text[i]==='.';if(dotted)i++;const duration=(60000/tempo)*(4/Math.max(1,denom))*(dotted?1.5:1)/1000;
+          if(ch==='r'){events.push({frequency:0,start:cursor,duration,volume:0});tieNext=false;}
+          else {const midi=(octave+1)*12+({c:0,d:2,e:4,f:5,g:7,a:9,b:11}[ch])+accidental,frequency=440*Math.pow(2,(midi-69)/12),prev=events[events.length-1];
+            if(tieNext&&prev&&prev.frequency===frequency&&prev.start+prev.duration>=cursor-.0001)prev.duration+=duration;else events.push({frequency,start:cursor,duration,volume});tieNext=false;}
+          cursor+=duration;continue;
+        }
+      }
+      return {events,total:cursor};
+    }
+    async function runMml(waveform,tailMs,mml,sessionId){
+      const ctx=getSoundAudioContext();if(ctx.state==='suspended')await ctx.resume();const parsed=parseMmlSequence(mml),start=ctx.currentTime+.025,tail=Math.max(10,Math.min(5000,Number(tailMs)||120))/1000;
+      for(const ev of parsed.events)if(ev.frequency>0&&ev.volume>0){if(sessionId!==runSessionId)return;playToneAt(ctx,ev.frequency,start+ev.start,ev.duration,tail,waveform,.22*(ev.volume/15));}
+      await sleepMs(parsed.total*1000,sessionId);
+    }
+
     async function executeSequence(seq, vars, callCtx, sessionId) {
       if (!Array.isArray(seq)) return null;
       const labels = new Map();
@@ -5843,7 +6160,23 @@
           case 'wait': {
             const ms = Number(evalExpr(b.ms, vars)) || 0;
             await sleepMs(ms, sessionId);
+            if (screenSpritesEnabled) { screenSpriteFrameOpen = false; screenBgFrameOpen = false; }
             break;
+          }
+
+          case 'play': {
+            const waveform=waveformName(evalExpr(b.waveform ?? 0,vars));
+            const tail=Math.max(10,Math.min(5000,Number(evalExpr(b.tail ?? 120,vars))||120));
+            await runMml(waveform,tail,renderTemplate(b.mml ?? '',vars),sessionId);
+            break;
+          }
+          case 'beep': {
+            const ctx=getSoundAudioContext();if(ctx.state==='suspended')await ctx.resume();
+            const frequency=Math.max(1,Math.min(20000,Number(evalExpr(b.frequency ?? 440,vars))||440));
+            const duration=Math.max(1,Math.min(60000,Number(evalExpr(b.duration ?? 200,vars))||200))/1000;
+            const tail=Math.max(10,Math.min(5000,Number(evalExpr(b.tail ?? 120,vars))||120))/1000;
+            const waveform=waveformName(evalExpr(b.waveform ?? 0,vars));
+            playToneAt(ctx,frequency,ctx.currentTime+.02,duration,tail,waveform,.22);await sleepMs(duration*1000,sessionId);break;
           }
 
           case 'let': {
@@ -5890,13 +6223,17 @@
               const txt = renderTemplate(item.text, vars);
               const x = Number(evalExpr(item.x, vars)) || 0, y = Number(evalExpr(item.y, vars)) || 0;
               const sz = Math.max(8, Number(evalExpr(item.size, vars)) || 24);
-              ctx.fillStyle = resolveBlockColor({ ...b, ...item }, vars); ctx.font = `bold ${sz}px sans-serif`; ctx.fillText(txt, x, y);
+              activeDrawCtx.fillStyle = resolveBlockColor({ ...b, ...item }, vars); activeDrawCtx.font = `bold ${sz}px sans-serif`; activeDrawCtx.fillText(txt, x, y); markScreenDirty();
             }
             break;
           }
 
           case 'clear':
-            clearScreenOnly();
+            if (activeSpriteDrawing) activeDrawCtx.clearRect(0, 0, spriteSizePixels, spriteSizePixels);
+            else {
+              if (screenSpritesEnabled) { screenSpriteInstances = []; screenSpriteFrameOpen = true; screenBgInstances = []; screenBgFrameOpen = true; }
+              clearScreenOnly();
+            }
             break;
 
           case 'color':
@@ -5906,43 +6243,125 @@
           case 'screen': {
             const res = Number(evalExpr(b.resolution ?? 1, vars)) === 0 ? 0 : 1;
             const mode = Number(evalExpr(b.display ?? 1, vars));
+            const requestedSpriteSize = Number(evalExpr(b.spriteSize ?? 0, vars)) === 1 ? 16 : 8;
+            if (requestedSpriteSize !== spriteSizePixels) resetSpriteAtlas(requestedSpriteSize);
             screenGraphicsEnabled = mode !== 0;
+            screenSpritesEnabled = mode === 3;
             screenBackgroundColor = resolveScreenColor(b, vars, 'bg');
             vars.__textColor = resolveScreenColor(b, vars, 'text');
             vars.__bgColor = screenBackgroundColor;
             const scale = res === 0 ? 2 : 1;
-            ctx.setTransform(scale, 0, 0, scale, 0, 0);
+            screenScale = scale;
+            if (screenSpritesEnabled) {
+              screenBackCtx.setTransform(scale, 0, 0, scale, 0, 0);
+              activeDrawCtx = screenBackCtx;
+              screenBackDirty = false;
+              screenSpriteInstances = [];
+              screenSpriteFrameOpen = false;
+              screenBgInstances = [];
+              screenBgFrameOpen = false;
+              startScreenRefresh();
+            } else {
+              stopScreenRefresh();
+              activeDrawCtx = ctx;
+              ctx.setTransform(scale, 0, 0, scale, 0, 0);
+            }
             clearScreenOnly();
+            break;
+          }
+
+          case 'sprite_register': {
+            const base = Math.max(0, Math.floor(Number(evalExpr(b.number ?? 0, vars)) || 0));
+            const cols = 256 / spriteSizePixels;
+            for (let i = 0; i < (b.body || []).length; i++) {
+              const slot = b.body[i]; const spriteNo = base + i; const col = spriteNo % cols; const row = Math.floor(spriteNo / cols);
+              ensureSpriteAtlasRow(row);
+              const off = document.createElement('canvas'); off.width = spriteSizePixels; off.height = spriteSizePixels;
+              const offCtx = off.getContext('2d'); offCtx.clearRect(0, 0, off.width, off.height);
+              const previousCtx = activeDrawCtx, previousSprite = activeSpriteDrawing, previousGraphics = screenGraphicsEnabled;
+              activeDrawCtx = offCtx; activeSpriteDrawing = true; screenGraphicsEnabled = true;
+              try { await executeSequence(slot.body || [], vars, callCtx, sessionId); } finally { activeDrawCtx = previousCtx; activeSpriteDrawing = previousSprite; screenGraphicsEnabled = previousGraphics; }
+              spriteAtlasCtx.clearRect(col * spriteSizePixels, row * spriteSizePixels, spriteSizePixels, spriteSizePixels);
+              spriteAtlasCtx.drawImage(off, col * spriteSizePixels, row * spriteSizePixels);
+              spriteRegistry.set(spriteNo, { x: col * spriteSizePixels, y: row * spriteSizePixels });
+            }
+            break;
+          }
+          case 'bg_register': {
+            const base = Math.max(0, Math.floor(Number(evalExpr(b.number ?? 0, vars)) || 0));
+            const cols = 256 / spriteSizePixels;
+            for (let i = 0; i < (b.body || []).length; i++) {
+              const slot = b.body[i]; const tileNo = base + i; const col = tileNo % cols; const row = Math.floor(tileNo / cols);
+              ensureBgAtlasRow(row);
+              const off = document.createElement('canvas'); off.width = spriteSizePixels; off.height = spriteSizePixels;
+              const offCtx = off.getContext('2d'); offCtx.clearRect(0, 0, off.width, off.height);
+              const previousCtx = activeDrawCtx, previousSprite = activeSpriteDrawing, previousGraphics = screenGraphicsEnabled;
+              activeDrawCtx = offCtx; activeSpriteDrawing = true; screenGraphicsEnabled = true;
+              try { await executeSequence(slot.body || [], vars, callCtx, sessionId); } finally { activeDrawCtx = previousCtx; activeSpriteDrawing = previousSprite; screenGraphicsEnabled = previousGraphics; }
+              bgAtlasCtx.clearRect(col * spriteSizePixels, row * spriteSizePixels, spriteSizePixels, spriteSizePixels);
+              bgAtlasCtx.drawImage(off, col * spriteSizePixels, row * spriteSizePixels);
+              bgRegistry.set(tileNo, { x: col * spriteSizePixels, y: row * spriteSizePixels });
+            }
+            break;
+          }
+          case 'bg_show': {
+            const n = Math.max(0, Math.floor(Number(evalExpr(b.number ?? 0, vars)) || 0));
+            const source = b.source === 'sprite' ? 'sprite' : 'bg';
+            const map = source === 'sprite' ? spriteRegistry : bgRegistry;
+            if (map.has(n) && screenGraphicsEnabled && screenSpritesEnabled) {
+              const x = Number(evalExpr(b.x ?? 0, vars)) || 0, y = Number(evalExpr(b.y ?? 0, vars)) || 0;
+              if (!screenBgFrameOpen) { screenBgInstances = []; screenBgFrameOpen = true; }
+              screenBgInstances.push({ number: n, x: x * spriteSizePixels, y: y * spriteSizePixels, source });
+            }
+            break;
+          }
+          case 'sprite_show': {
+            const n = Math.max(0, Math.floor(Number(evalExpr(b.number ?? 0, vars)) || 0));
+            const source = b.source === 'bg' ? 'bg' : 'sprite';
+            const spriteMap = source === 'bg' ? bgRegistry : spriteRegistry;
+            const pos = spriteMap.get(n);
+            if (pos && screenGraphicsEnabled && screenSpritesEnabled) {
+              const x = Number(evalExpr(b.x ?? 0, vars)) || 0, y = Number(evalExpr(b.y ?? 0, vars)) || 0;
+              const scale = Math.max(0.01, Number(evalExpr(b.scale ?? 1, vars)) || 1);
+              // WAITをまたいだ最初のSPRITE SHOWで前フレームのスプライト群を置き換える。
+              // 同じフレーム内の複数SPRITE SHOWはすべて一緒に表示する。
+              if (!screenSpriteFrameOpen) {
+                screenSpriteInstances = [];
+                screenSpriteFrameOpen = true;
+              }
+              screenSpriteInstances.push({ number: n, x, y, scale, source });
+              screenBackDirty = true;
+            }
             break;
           }
 
           case 'point_get': {
             if (!screenGraphicsEnabled) break;
-            for (const item of multiRowsForBlock(b)) { const x=Math.round(Number(evalExpr(item.x,vars))||0),y=Math.round(Number(evalExpr(item.y,vars))||0);const scale=mainCanvasEl.width/(ctx.getTransform&&ctx.getTransform().a===2?320:640);const sx=Math.max(0,Math.min(mainCanvasEl.width-1,Math.round(x*scale))),sy=Math.max(0,Math.min(mainCanvasEl.height-1,Math.round(y*scale)));const pix=ctx.getImageData(sx,sy,1,1).data;if(item.rVar)vars[String(item.rVar).trim()]=pix[0];if(item.gVar)vars[String(item.gVar).trim()]=pix[1];if(item.bVar)vars[String(item.bVar).trim()]=pix[2]; }
+            for (const item of multiRowsForBlock(b)) { const x=Math.round(Number(evalExpr(item.x,vars))||0),y=Math.round(Number(evalExpr(item.y,vars))||0);const scale=mainCanvasEl.width/(activeDrawCtx.getTransform&&activeDrawCtx.getTransform().a===2?320:640);const sx=Math.max(0,Math.min(mainCanvasEl.width-1,Math.round(x*scale))),sy=Math.max(0,Math.min(mainCanvasEl.height-1,Math.round(y*scale)));const pix=activeDrawCtx.getImageData(sx,sy,1,1).data;if(item.rVar)vars[String(item.rVar).trim()]=pix[0];if(item.gVar)vars[String(item.gVar).trim()]=pix[1];if(item.bVar)vars[String(item.bVar).trim()]=pix[2]; }
             break;
           }
 
           case 'point': {
             if (!screenGraphicsEnabled) break;
-            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0, y=Number(evalExpr(item.y,vars))||0, rad=Math.max(1,Number(evalExpr(item.size,vars))||4); ctx.fillStyle=resolveBlockColor({...b,...item},vars); ctx.beginPath(); ctx.arc(x,y,rad,0,Math.PI*2); ctx.fill(); }
+            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0, y=Number(evalExpr(item.y,vars))||0, rad=Math.max(1,Number(evalExpr(item.size,vars))||4); activeDrawCtx.fillStyle=resolveBlockColor({...b,...item},vars); activeDrawCtx.beginPath(); activeDrawCtx.arc(x,y,rad,0,Math.PI*2); activeDrawCtx.fill(); } markScreenDirty();
             break;
           }
 
           case 'rect': {
             if (!screenGraphicsEnabled) break;
-            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,w=Number(evalExpr(item.w,vars))||0,h=Number(evalExpr(item.h,vars))||0,col=resolveBlockColor({...b,...item},vars); ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=2;const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)ctx.fillRect(x,y,w,h);else ctx.strokeRect(x,y,w,h); }
+            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,w=Number(evalExpr(item.w,vars))||0,h=Number(evalExpr(item.h,vars))||0,col=resolveBlockColor({...b,...item},vars); activeDrawCtx.fillStyle=col;activeDrawCtx.strokeStyle=col;activeDrawCtx.lineWidth=2;const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)activeDrawCtx.fillRect(x,y,w,h);else activeDrawCtx.strokeRect(x,y,w,h); } markScreenDirty();
             break;
           }
 
           case 'circle': {
             if (!screenGraphicsEnabled) break;
-            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,rad=Math.max(0,Number(evalExpr(item.r,vars))||0),col=resolveBlockColor({...b,...item},vars);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)ctx.fill();else ctx.stroke(); }
+            for (const item of multiRowsForBlock(b)) { const x=Number(evalExpr(item.x,vars))||0,y=Number(evalExpr(item.y,vars))||0,rad=Math.max(0,Number(evalExpr(item.r,vars))||0),col=resolveBlockColor({...b,...item},vars);activeDrawCtx.fillStyle=col;activeDrawCtx.strokeStyle=col;activeDrawCtx.lineWidth=2;activeDrawCtx.beginPath();activeDrawCtx.arc(x,y,rad,0,Math.PI*2);const fm=Number(evalExpr(item.fill===true?'1':item.fill===false?'0':(item.fill??'0'),vars));if(fm===1)activeDrawCtx.fill();else activeDrawCtx.stroke(); } markScreenDirty();
             break;
           }
 
           case 'line': {
             if (!screenGraphicsEnabled) break;
-            for (const item of multiRowsForBlock(b)) { const x1=Number(evalExpr(item.x1,vars))||0,y1=Number(evalExpr(item.y1,vars))||0,x2=Number(evalExpr(item.x2,vars))||0,y2=Number(evalExpr(item.y2,vars))||0;ctx.strokeStyle=resolveBlockColor({...b,...item},vars);ctx.lineWidth=Math.max(1,Number(evalExpr(item.width,vars))||2);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); }
+            for (const item of multiRowsForBlock(b)) { const x1=Number(evalExpr(item.x1,vars))||0,y1=Number(evalExpr(item.y1,vars))||0,x2=Number(evalExpr(item.x2,vars))||0,y2=Number(evalExpr(item.y2,vars))||0;activeDrawCtx.strokeStyle=resolveBlockColor({...b,...item},vars);activeDrawCtx.lineWidth=Math.max(1,Number(evalExpr(item.width,vars))||2);activeDrawCtx.beginPath();activeDrawCtx.moveTo(x1,y1);activeDrawCtx.lineTo(x2,y2);activeDrawCtx.stroke(); } markScreenDirty();
             break;
           }
 
@@ -6316,17 +6735,63 @@
     });
     startGamepadPolling();
 
+    async function preloadSpriteImagesFromRestoredProgram() {
+      try {
+        const registrations = [];
+        const bgRegistrations = [];
+        let savedSize = 8;
+        let foundScreenSize = false;
+        const scan = list => {
+          for (const b of (list || [])) {
+            if (b.type === 'screen' && !foundScreenSize) { savedSize = Number(b.spriteSize ?? 0) === 1 ? 16 : 8; foundScreenSize = true; }
+            if (b.type === 'sprite_register') registrations.push(b);
+            if (b.type === 'bg_register') bgRegistrations.push(b);
+            scan(b.body); scan(b.elseBody);
+            if (Array.isArray(b.cases)) for (const c of b.cases) scan(c.body);
+          }
+        };
+        scan(program);
+        scan(subroutines);
+        if (!registrations.length && !bgRegistrations.length) return;
+        resetSpriteAtlas(savedSize);
+        const preloadVars = { __color: '#0f172a', __textColor: '#0f172a' };
+        for (const sv of setupVars || []) {
+          const key = String(sv.name || '').trim();
+          if (key) preloadVars[key] = evalExpr(sv.value, preloadVars);
+        }
+        const oldGraphics = screenGraphicsEnabled;
+        screenGraphicsEnabled = true;
+        for (const reg of registrations) { await executeSequence([reg], preloadVars, { depth: 0 }, runSessionId); }
+        for (const reg of bgRegistrations) { await executeSequence([reg], preloadVars, { depth: 0 }, runSessionId); }
+        screenGraphicsEnabled = oldGraphics;
+      } catch (e) {
+        // 起動時のプレビュー用プリロードに失敗しても、通常実行には影響させない。
+      }
+    }
+
     async function runProgram() {
       // 実行開始時にだけ、次回起動用のプログラムを保存
       saveProgramForNextLaunch();
       cancelAllSleeps();
+      stopScreenRefresh();
+      activeDrawCtx = ctx;
+      screenBackCtx.setTransform(1, 0, 0, 1, 0, 0);
+      screenBackCtx.clearRect(0, 0, screenBackCanvas.width, screenBackCanvas.height);
+      resetSpriteAtlas(8);
       const sid = ++runSessionId;
       btnStop.disabled = false;
       execStatusEl.textContent = t('statusRunning');
       rtVars = { __color: '#0f172a', __textColor: '#0f172a' };
       screenGraphicsEnabled = true;
+      screenSpritesEnabled = false;
       screenBackgroundColor = '#ffffff';
+      screenScale = 1;
+      screenSpriteInstances = [];
+      screenSpriteFrameOpen = false;
+      screenBgInstances = [];
+      screenBgFrameOpen = false;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      activeDrawCtx = ctx;
 
       clearScreenOnly();
       clearUiStripsAndOverlay();
@@ -6361,6 +6826,7 @@
         }
       } finally {
         btnStop.disabled = true;
+        if (!program.some(b => b.type === 'rule_event')) stopScreenRefresh();
       }
     }
 
@@ -6461,6 +6927,8 @@
           gamepadEventsArmed = false;
           runSessionId++;
           cancelAllSleeps();
+          stopScreenRefresh();
+          activeDrawCtx = ctx;
           btnStop.disabled = true;
           execStatusEl.textContent = t('statusStopped');
         });
@@ -6710,6 +7178,7 @@
         installHalfWidthInputAttrs();
         applyStaticTranslations();
         restoreLastProgram();
+        preloadSpriteImagesFromRestoredProgram();
         clearScreenOnly();
         clearUiStripsAndOverlay();
         renderPalette();
