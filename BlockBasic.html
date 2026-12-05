@@ -1646,6 +1646,15 @@
         blocks: [
           { type: 'print', icon: '📝', name: 'PRINT 表示', desc: '数値・変数・文字列(" ")を描画' },
           { type: 'input', icon: '⌨', name: 'INPUT 入力取得', desc: '入力ダイアログで変数へ格納' }
+        ],
+        funcs: [
+          { sig: 'RIGHT$(A, 1)', insert: 'RIGHT$(', desc: '右端からn文字取出' },
+          { sig: 'LEFT$(A, 1)', insert: 'LEFT$(', desc: '左端からn文字取出' },
+          { sig: 'MID$(A, 1, 1)', insert: 'MID$(', desc: '指定位置から取出' },
+          { sig: 'ASC(A)', insert: 'ASC(', desc: '先頭文字コード取得' },
+          { sig: 'STR$(1)', insert: 'STR$(', desc: '数値を文字列へ変換' },
+          { sig: 'LEN(A)', insert: 'LEN(', desc: '文字数(長さ)取得' },
+          { sig: 'INSTR(1, A, B)', insert: 'INSTR(', desc: '文字の出現位置検索' }
         ]
       },
       {
@@ -2948,19 +2957,55 @@
         const minInt = Math.ceil(Number(lo) || 0);
         const maxInt = Math.floor(Number(hi) || 0);
         return Math.floor(Math.random() * (maxInt - minInt + 1)) + minInt;
+      },
+       'RIGHT$': (s, n) => { const str = String(s ?? ''); const len = Math.max(0, Math.floor(Number(n) || 0)); return str.slice(Math.max(0, str.length - len)); },
+      'LEFT$': (s, n) => String(s ?? '').slice(0, Math.max(0, Math.floor(Number(n) || 0))),
+      'MID$': (s, p, n) => {
+        const str = String(s ?? '');
+        const pos = Math.max(0, Math.floor(Number(p) || 1) - 1);
+        return n !== undefined ? str.slice(pos, pos + Math.max(0, Math.floor(Number(n) || 0))) : str.slice(pos);
+      },
+      'ASC': s => String(s ?? '').charCodeAt(0) || 0,
+      'STR$': n => String(n ?? ''),
+      'LEN': s => String(s ?? '').length,
+      'INSTR': (...args) => {
+        let start = 1, str = '', target = '';
+        if (args.length >= 3) {
+          start = Math.max(1, Math.floor(Number(args[0]) || 1));
+          str = String(args[1] ?? '');
+          target = String(args[2] ?? '');
+        } else {
+          str = String(args[0] ?? '');
+          target = String(args[1] ?? '');
+        }
+        const idx = str.indexOf(target, start - 1);
+        return idx >= 0 ? idx + 1 : 0;
       }
     };
 
     function lexExpression(exprStr) {
-      const out = [];
-      let i = 0;
-      while (i < exprStr.length) {
-        const ch = exprStr[i];
-        if (/\s/.test(ch)) {
-          i++;
-          continue;
-        }
-        if (/[0-9.]/.test(ch)) {
+        const out = [];
+        let i = 0;
+        while (i < exprStr.length) {
+          const ch = exprStr[i];
+          if (/\s/.test(ch)) {
+            i++;
+            continue;
+          }
+          // ★ここから追加（" " や ' ' の文字列を読み取る）
+          if (ch === '"' || ch === "'") {
+            const q = ch;
+            i++;
+            let s = '';
+            while (i < exprStr.length && exprStr[i] !== q) {
+              s += exprStr[i++];
+            }
+            if (i < exprStr.length && exprStr[i] === q) i++;
+            out.push({ kind: 'str', val: s });
+            continue;
+          }
+          // ★ここまで追加
+          if (/[0-9.]/.test(ch)) {
           let buf = '';
           let dots = 0;
           while (i < exprStr.length && /[0-9.]/.test(exprStr[i])) {
@@ -2973,7 +3018,7 @@
         }
         if (/[a-zA-Z_]/.test(ch)) {
           let idBuf = '';
-          while (i < exprStr.length && /[a-zA-Z0-9_]/.test(exprStr[i])) {
+          while (i < exprStr.length && /[a-zA-Z0-9_$]/.test(exprStr[i])) {
             idBuf += exprStr[i++];
           }
           out.push({ kind: 'id', val: idBuf });
@@ -3018,133 +3063,172 @@
       return parse(src);
     }
 
+    function setRuntimeVar(vars, name, value) {
+        if (!vars || !name) return;
+        const lower = name.toLowerCase();
+        const existingKey = Object.keys(vars).find(k => k.toLowerCase() === lower);
+        vars[existingKey || name] = value;
+      }
+
+      function getVarValue(vars, name) {
+          if (!vars || !name) return undefined;
+          if (name in vars) return vars[name];
+          const lower = String(name).toLowerCase();
+          for (const k of Object.keys(vars)) {
+            if (k.toLowerCase() === lower) return vars[k];
+          }
+          return undefined;
+        }
+
     function evalExpr(raw, vars) {
         if (typeof raw === 'number') return raw;
-        if (typeof raw === 'boolean') return raw ? 1 : 0; // ★追加
+        if (typeof raw === 'boolean') return raw ? 1 : 0;
         const text = String(raw ?? '').trim();
-        if (text.toLowerCase() === 'true') return 1;       // ★追加
-        if (text.toLowerCase() === 'false') return 0;      // ★追加
+        if (text.toLowerCase() === 'true') return 1;
+        if (text.toLowerCase() === 'false') return 0;
         if (text === '') return 0;
 
-      if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
-        return text.slice(1, -1);
-      }
-
-      if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(text) && Object.prototype.hasOwnProperty.call(vars, text)) {
-        const v = vars[text];
-        if (typeof v === 'string' && Number.isNaN(Number(v))) {
-          return v;
-        }
-      }
-
-      const tokens = getExpressionTokens(text);
-      if (!tokens || tokens.length === 0) return text;
-
-      let cursor = 0;
-      const peek = () => tokens[cursor] || null;
-      const next = () => tokens[cursor++];
-
-      function exprAdditive() {
-        let left = exprMultiplicative();
-        while (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
-          const op = next().val;
-          const right = exprMultiplicative();
-          left = op === '+' ? left + right : left - right;
-        }
-        return left;
-      }
-
-      function exprMultiplicative() {
-        let left = exprUnary();
-        while (peek() && peek().kind === 'op' && (peek().val === '*' || peek().val === '/' || peek().val === '%')) {
-          const op = next().val;
-          const right = exprUnary();
-          if (op === '*') left = left * right;
-          else if (op === '/') left = right === 0 ? 0 : left / right;
-          else left = right === 0 ? 0 : left % right;
-        }
-        return left;
-      }
-
-      function exprUnary() {
-        if (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
-          const op = next().val;
-          const val = exprUnary();
-          return op === '-' ? -val : val;
-        }
-        return exprPrimary();
-      }
-
-      function exprPrimary() {
-        const tok = peek();
-        if (!tok) throw new Error('式が不完全です');
-
-        if (tok.kind === 'num') {
-          next();
-          return tok.val;
+        if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
+          return text.slice(1, -1);
         }
 
-        if (tok.kind === 'op' && tok.val === '(') {
-          next();
-          const inside = exprAdditive();
-          if (!peek() || peek().kind !== 'op' || peek().val !== ')') {
-            throw new Error('閉じカッコ ) が不足しています');
+        // ★単独の変数（A や a）のとき、大文字小文字を問わず中身を返す
+        if (/^[a-zA-Z_][a-zA-Z0-9_$]*$/.test(text)) {
+          const dv = getVarValue(vars, text);
+          if (dv !== undefined) {
+            if (typeof dv === 'string' && Number.isNaN(Number(dv))) return dv;
           }
-          next();
-          return inside;
         }
 
-        if (tok.kind === 'id') {
-          next();
-          const ident = tok.val;
-          if (peek() && peek().kind === 'op' && peek().val === '(') {
+        const tokens = getExpressionTokens(text);
+        if (!tokens || tokens.length === 0) return text;
+
+        let cursor = 0;
+        const peek = () => tokens[cursor] || null;
+        const next = () => tokens[cursor++];
+
+        function exprAdditive() {
+          let left = exprMultiplicative();
+          while (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
+            const op = next().val;
+            const right = exprMultiplicative();
+            left = op === '+' ? left + right : (Number(left) || 0) - (Number(right) || 0);
+          }
+          return left;
+        }
+
+        function exprMultiplicative() {
+          let left = exprUnary();
+          while (peek() && peek().kind === 'op' && (peek().val === '*' || peek().val === '/' || peek().val === '%')) {
+            const op = next().val;
+            const right = exprUnary();
+            if (op === '*') left = left * right;
+            else if (op === '/') left = right === 0 ? 0 : left / right;
+            else left = right === 0 ? 0 : left % right;
+          }
+          return left;
+        }
+
+        function exprUnary() {
+          if (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
+            const op = next().val;
+            const val = exprUnary();
+            return op === '-' ? -val : val;
+          }
+          return exprPrimary();
+        }
+
+        function exprPrimary() {
+          const tok = peek();
+          if (!tok) throw new Error('式が不完全です');
+
+          if (tok.kind === 'str') {
             next();
-            const args = [];
-            if (peek() && !(peek().kind === 'op' && peek().val === ')')) {
-              args.push(exprAdditive());
-              while (peek() && peek().kind === 'op' && peek().val === ',') {
-                next();
-                args.push(exprAdditive());
-              }
-            }
+            return tok.val;
+          }
+
+          if (tok.kind === 'num') {
+            next();
+            return tok.val;
+          }
+
+          if (tok.kind === 'op' && tok.val === '(') {
+            next();
+            const inside = exprAdditive();
             if (!peek() || peek().kind !== 'op' || peek().val !== ')') {
-              throw new Error(`関数 ${ident} の閉じカッコ ) がありません`);
+              throw new Error('閉じカッコ ) が不足しています');
             }
             next();
-            if (Object.prototype.hasOwnProperty.call(vars, ident) && Array.isArray(vars[ident])) {
-              const arr = vars[ident];
-              const i = Math.max(0, Math.floor(Number(args[0]) || 0));
-              if (args.length >= 2) {
-                const j = Math.max(0, Math.floor(Number(args[1]) || 0));
-                return Number((Array.isArray(arr[i]) ? arr[i][j] : 0) ?? 0) || 0;
+            return inside;
+          }
+
+          if (tok.kind === 'id') {
+            next();
+            const ident = tok.val;
+
+            // ★関数または配列の呼び出し: ident(...)
+            if (peek() && peek().kind === 'op' && peek().val === '(') {
+              next();
+              const args = [];
+              if (peek() && !(peek().kind === 'op' && peek().val === ')')) {
+                args.push(exprAdditive());
+                while (peek() && peek().kind === 'op' && peek().val === ',') {
+                  next();
+                  args.push(exprAdditive());
+                }
               }
-              return Number(arr[i] ?? 0) || 0;
+              if (!peek() || peek().kind !== 'op' || peek().val !== ')') {
+                throw new Error(`関数 ${ident} の閉じカッコ ) がありません`);
+              }
+              next();
+
+              // 1. 配列チェック（大文字小文字無視）
+              const arr = getVarValue(vars, ident);
+              if (Array.isArray(arr)) {
+                const i = Math.max(0, Math.floor(Number(args[0]) || 0));
+                if (args.length >= 2) {
+                  const j = Math.max(0, Math.floor(Number(args[1]) || 0));
+                  return (Array.isArray(arr[i]) ? arr[i][j] : 0) ?? 0;
+                }
+                return arr[i] ?? 0;
+              }
+
+              // 2. 関数チェック（大文字小文字無視）
+              const fnKey = Object.keys(MATH_LIBRARY).find(k => k.toLowerCase() === ident.toLowerCase());
+              const fn = fnKey ? MATH_LIBRARY[fnKey] : null;
+              if (!fn) throw new Error(`未対応の関数: ${ident}`);
+              return fn(...args);
             }
-            const fn = MATH_LIBRARY[ident];
-            if (!fn) throw new Error(`未対応の関数: ${ident}`);
-            return Number(fn(...args));
+
+            if (ident.toLowerCase() === 'true') return 1;
+            if (ident.toLowerCase() === 'false') return 0;
+            if (ident.toUpperCase() === 'PI') return Math.PI;
+
+            // ★変数チェック（大文字小文字無視で取得）
+            const v = getVarValue(vars, ident);
+            if (v !== undefined) {
+              if (typeof v === 'string') {
+                const num = Number(v);
+                return (v.trim() !== '' && !Number.isNaN(num) && /^-?\d+(\.\d+)?$/.test(v.trim())) ? num : v;
+              }
+              return v ?? 0;
+            }
+
+            return 0;
           }
-          if (ident.toLowerCase() === 'true') return 1;
-          if (ident.toLowerCase() === 'false') return 0;
-          if (ident === 'PI') return Math.PI;
-          if (Object.prototype.hasOwnProperty.call(vars, ident)) {
-            const num = Number(vars[ident]);
-            return Number.isFinite(num) ? num : 0;
-          }
-          return 0;
+
+          throw new Error('不正な式');
         }
 
-        throw new Error('不正な式');
+        try {
+          const res = exprAdditive();
+          if (cursor !== tokens.length) return text;
+          if (typeof res === 'string') return res;
+          return Number.isFinite(res) ? res : 0;
+        } catch {
+          return text;
+        }
       }
-
-      try {
-        const res = exprAdditive();
-        if (cursor !== tokens.length) return text;
-        return Number.isFinite(res) ? res : 0;
-      } catch {
-        return text;
-      }
-    }
 
     function evalCondition(aRaw, op, bRaw) {
       const numA = Number(aRaw);
@@ -3433,6 +3517,25 @@
               btn.addEventListener('dragstart', e => beginPaletteDrag(e, item.type, pName));
               btn.addEventListener('dragend', finishDrag);
               body.appendChild(btn);
+            }
+            if (cat.funcs) {
+              const head = document.createElement('div');
+              head.style.cssText = 'font-size:11.5px;color:var(--text-muted);font-weight:700;margin:6px 0 2px 2px;';
+              head.textContent = '文字列関数';
+              body.appendChild(head);
+
+              const grid = document.createElement('div');
+              grid.className = 'math-grid';
+              for (const fn of cat.funcs) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'math-fn-btn';
+                btn.title = `${fn.sig} : ${fn.desc}`;
+                btn.innerHTML = `<span class="fn-sig">${esc(fn.sig)}</span><span class="fn-meta">${esc(fn.desc)}</span>`;
+                btn.addEventListener('click', () => insertTemplateIntoFocused(fn.insert));
+                grid.appendChild(btn);
+              }
+              body.appendChild(grid);
             }
           }
           wrap.appendChild(body);
@@ -6590,14 +6693,11 @@
             for (const row of rows) {
               const vName = String(row.variable || '').trim();
               if (!vName) continue;
-              // LETの値欄に「X=X+1」のように代入全体が入力された場合も、
-              // 左辺が代入先と同じなら右辺だけを評価する。
               let rhs = String(row.value ?? '0').trim();
               const fullAssignment = rhs.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$/);
-              if (fullAssignment && fullAssignment[1] === vName) rhs = fullAssignment[2];
-              // 右辺は代入前の変数値を使って評価する（X=X+1 の自己参照に対応）。
+              if (fullAssignment && fullAssignment[1].toLowerCase() === vName.toLowerCase()) rhs = fullAssignment[2];
               const value = evalExpr(rhs, vars);
-              vars[vName] = value;
+              setRuntimeVar(vars, vName, value); // ★既存の大文字/小文字キーがあればそこに代入
             }
             break;
           }
@@ -8517,6 +8617,7 @@
                 e.target.value = '';
               });
 
+              
 
         installHalfWidthInputAttrs();
         applyStaticTranslations();
