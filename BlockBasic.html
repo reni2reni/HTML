@@ -1244,6 +1244,7 @@
     .array-edit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 7px;width:100%;grid-column:1/-1}
     .array-edit-row{display:flex;align-items:center;gap:4px;min-width:0;width:100%;margin:1px 0}
     .array-edit-row input{min-width:0;height:25px;padding:2px 4px;font-size:11px;flex:1;width:1px}
+    .array-literal-input{display:block;width:100%;min-height:120px;resize:vertical;margin:8px 0;padding:10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg-input);color:var(--text-primary);font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;}
     .array-edit-row input[data-assignment-key="index1"],.array-edit-row input[data-assignment-key="index2"]{max-width:65px}
     .array-edit-row input[data-assignment-key="value"]{max-width:95px}
     .array-edit-row input:disabled{opacity:.35}
@@ -1343,11 +1344,12 @@
       max-width: 100%;
       margin: 0 auto;
     }
+    /* 画像1ドットを画面上3×3ドットで表示。16×16は16列、8×8は32列 */
     .atlas-grid-box.cols-16 {
-      grid-template-columns: repeat(16, 24px);
+      grid-template-columns: repeat(16, 48px);
     }
     .atlas-grid-box.cols-32 {
-      grid-template-columns: repeat(32, 16px);
+      grid-template-columns: repeat(32, 24px);
     }
     .atlas-cell {
       position: relative;
@@ -1356,8 +1358,8 @@
       line-height: 0;
       box-sizing: border-box;
     }
-    .atlas-grid-box.cols-16 .atlas-cell { width: 24px; height: 24px; }
-    .atlas-grid-box.cols-32 .atlas-cell { width: 16px; height: 16px; }
+    .atlas-grid-box.cols-16 .atlas-cell { width: 48px; height: 48px; }
+    .atlas-grid-box.cols-32 .atlas-cell { width: 24px; height: 24px; }
 
     .atlas-cell canvas {
       width: 100%;
@@ -1545,14 +1547,44 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px;">
         <h3 id="atlasModalTitle" style="margin:0; font-size:15px; color:#6ee7b7;">👾 登録画像一覧</h3>
         <div style="display:flex; align-items:center; gap:6px;">
-          <span style="font-size:12px; color:var(--text-muted);">列数:</span>
-          <button type="button" id="btnCols16" style="padding:2px 8px; font-size:12px;">16列</button>
-          <button type="button" id="btnCols32" style="padding:2px 8px; font-size:12px;">32列</button>
           <button type="button" id="btnAtlasModalClose"
             style="padding:2px 8px; font-size:16px; margin-left:8px;">✕</button>
         </div>
       </div>
-      <div id="atlasItemsGrid" class="atlas-grid-box cols-16"></div>
+      <div id="atlasItemsGrid" class="atlas-grid-box cols-32"></div>
+    </div>
+  </div>
+  <div id="arrayMapModal" class="modal-backdrop" style="display:none; align-items:center; justify-content:center; z-index:100010;">
+    <div class="modal-box" style="width:min(1100px,96vw);max-width:1100px;max-height:92vh;overflow:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+        <h3 style="margin:0;">🗺 配列マップ作成</h3>
+        <button type="button" id="btnArrayMapClose">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <label>サイズ X <input id="arrayMapSizeX" type="number" min="1" max="128" value="16" style="width:86px;margin:0 0 0 5px;"></label>
+        <label>サイズ Y <input id="arrayMapSizeY" type="number" min="1" max="128" value="12" style="width:86px;margin:0 0 0 5px;"></label>
+        <span id="arrayMapSelectedLabel" style="color:#a7f3d0;">選択チップ：なし</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;min-height:300px;">
+      
+        <section style="border:1px solid #526c8e;border-radius:9px;padding:10px;min-width:0;overflow:auto;">
+          <strong style="display:block;margin-bottom:8px;">
+            作成マップ（選択チップをクリックして配置）
+          </strong>
+          <div id="arrayMapGrid" style="display:grid;gap:2px;width:max-content;min-width:100%;align-content:start;">
+          </div>
+        </section>
+      
+        <section style="border:1px solid #526c8e;border-radius:9px;padding:10px;min-width:0;">
+          <strong style="display:block;margin-bottom:8px;">BGマップチップ</strong>
+          <div id="arrayMapTiles" style="display:grid;gap:2px;overflow-y:auto;overflow-x:hidden;align-content:start;">
+          </div>
+        </section>
+      
+      </div>
+        <button type="button" id="btnArrayMapCancel">キャンセル</button>
+        <button type="button" class="btn-run" id="btnArrayMapApply">配列に反映</button>
+      </div>
     </div>
   </div>
   <script>
@@ -1683,7 +1715,7 @@
 
     const DEFAULTS = {
       rule_start: {},
-      rule_event: { eventType: 'any', eventPhase: 'DOWN', targetName: '' },
+      rule_event: { eventType: 'any', eventPhase: 'DOWN', targetName: '', eventNameVar: '' },
       event_if: { eventType: 'mouse', targetName: 'left', eventPhase: 'DOWN' },
       wait: { ms: '300' },
       play: { waveform: '0', tail: '120', mml: 't120 o4 l4 c d e f g a b > c' },
@@ -1756,7 +1788,7 @@
       },
       sprite_register: { number: '0' },
       sprite_slot: { slot: '0' },
-      sprite_show: { number: '0', x: '0', y: '0', scale: '1', source: 'sprite' },
+      sprite_show: { number: '0', x: '0', y: '0', scale: '1', deg: '0', source: 'sprite' },
       bg_register: { number: '0' },
       bg_slot: { slot: '0' },
       bg_show: { number: '0', x: '0', y: '0', source: 'bg' },
@@ -2123,7 +2155,7 @@
       'イベント種別': 'Event Type',
       '入力タイミング': 'Phase',
       'イベント名': 'Event Name',
-      'イベント名を変数に保存': 'Save Event Name to Var',
+      'イベント名変数': 'Event Name to Var',
       'イベント対象': 'Event Target',
       'サブルーチン名': 'Subroutine Name',
       '待機時間(ms)': 'Wait (ms)',
@@ -2967,6 +2999,24 @@
       if (expressionTokenCache.size >= 2048) expressionTokenCache.delete(expressionTokenCache.keys().next().value);
       expressionTokenCache.set(text, tokens);
       return tokens;
+    }
+
+    function parseArrayLiteral(text, vars) {
+      const src = String(text ?? '').trim();
+      function splitTop(body) {
+        const out = []; let cur = '', depth = 0, quote = false;
+        for (let i = 0; i < body.length; i++) {
+          const ch = body[i];
+          if (ch === '"' && body[i - 1] !== '\\') quote = !quote;
+          if (!quote) { if (ch === '{' || ch === '(' || ch === '[') depth++; else if (ch === '}' || ch === ')' || ch === ']') depth--; }
+          if (ch === ',' && !quote && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+        }
+        if (cur.trim()) out.push(cur.trim());
+        return out;
+      }
+      function parse(part) { const t = part.trim(); if (t.startsWith('{') && t.endsWith('}')) return splitTop(t.slice(1, -1)).map(parse); return evalExpr(t, vars); }
+      if (!src.startsWith('{') || !src.endsWith('}')) throw new Error('配列データは { } で囲んでください');
+      return parse(src);
     }
 
     function evalExpr(raw, vars) {
@@ -3877,6 +3927,33 @@
       return `<label>${esc(dispLabel)}<span class="var-input-wrap"><input type="text" class="${cls}" data-key="${key}" value="${esc(value)}">${btnHtml}</span></label>`;
     }
 
+    function angleFld(key, label, value) {
+      return `<label>${esc(trFieldLabel(label))}<span class="var-input-wrap"><input type="number" min="-360" max="360" step="1" class="narrow" data-key="${key}" value="${esc(value ?? '0')}" title="-360〜360度"></span></label>`;
+    }
+
+    function eventVariableOptionsHtml() {
+      const names = new Set();
+      function scan(list) {
+        if (!Array.isArray(list)) return;
+        for (const b of list) {
+          if (b.type === 'rule_event' && (!String(b.targetName || '').trim() || String(b.targetName || '').trim() === '*') && String(b.eventNameVar || '').trim()) {
+            names.add(String(b.eventNameVar).trim());
+          }
+          scan(b.body); scan(b.elseBody);
+          for (const c of (b.cases || [])) scan(c.body);
+        }
+      }
+      scan(program);
+      const opts = ['<option value="__EVENT_NAME">発生したイベント名（共通）</option>'];
+      for (const name of [...names].sort()) opts.push(`<option value="${esc(name)}">${esc(name)}</option>`);
+      return opts.join('');
+    }
+
+    function eventNameExprField(key, label, value) {
+      const dispLabel = trFieldLabel(label);
+      return `<label>${esc(dispLabel)}<span class="var-input-wrap"><input type="text" data-key="${key}" value="${esc(value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="${esc(t('varPickInsert'))}">𝑥▾</button><select class="event-variable-select" data-target-key="${key}" title="イベント名変数を選択"><option value="">イベント名▼</option>${eventVariableOptionsHtml()}</select></span></label>`;
+    }
+
     function colorControls(b) {
       const mode = b.colorMode || 'picker';
       const rk = b.type === 'circle' ? 'cr' : 'r';
@@ -4041,7 +4118,7 @@
         case 'screen': return `解像度:${b.resolution} 表示:${b.display} スプライト:${b.spriteSize ?? 0}`;
         case 'sprite_register': return `番号:${b.number} / ${ (b.body || []).length }スロット`;
         case 'sprite_slot': return `スロット ${b.slot ?? 0}`;
-        case 'sprite_show': return `番号:${b.number} X:${b.x} Y:${b.y} 倍率:${b.scale}`;
+        case 'sprite_show': return `番号:${b.number} X:${b.x} Y:${b.y} 倍率:${b.scale} 回転:${b.deg ?? 0}°`;
         case 'bg_register': return `番号:${b.number} / ${(b.body || []).length}タイル`;
         case 'bg_slot': return `BGタイル ${b.slot ?? 0}`;
         case 'bg_show': return `番号:${b.number} X:${b.x} Y:${b.y}`;
@@ -4064,7 +4141,7 @@
           const rows = Array.isArray(b.assignments) && b.assignments.length ? b.assignments : [{ variable: b.variable, value: b.value }];
           return rows.map(a => `${a.variable}=${a.value}`).join(' / ');
         }
-        case 'array_set': return `${b.name || 'A'} ${b.dimensions === '2' ? '2次元' : '1次元'}: ` + (b.assignments || []).map(a => `[${a.index1}${b.dimensions === '2' ? ',' + a.index2 : ''}]=${a.value}`).join(' / ');
+        case 'array_set': return Array.isArray(b.mapData) ? `${b.name || 'A'} マップ ${b.mapX || b.mapData[0]?.length || 0}×${b.mapY || b.mapData.length || 0}` : `${b.name || 'A'} ${b.dimensions === '2' ? '2次元' : '1次元'}: ` + (b.assignments || []).map(a => `[${a.index1}${b.dimensions === '2' ? ',' + a.index2 : ''}]=${a.value}`).join(' / ');
         case 'gosub': return `→ ${b.target}`;
         case 'goto': return `→ ${b.target}`;
         case 'return': return '';
@@ -4111,6 +4188,11 @@
 
     function eventTargetDisplayName(name) {
       const labels = {
+        left: 'LEFT',
+        right: 'RIGHT',
+        middle: 'CENTER',
+        wheel_up: 'WHEEL UP',
+        wheel_down: 'WHEEL DOWN',
         dpad_up: '方向キー：上',
         dpad_down: '方向キー：下',
         dpad_left: '方向キー：左',
@@ -4121,15 +4203,15 @@
 
     function eventTargetOptionsForType(evType) {
         if (evType === 'any') {
-          return [''];
+          return ['*'];
         }
 
         if (evType === 'mouse') {
-          return ['left', 'right', 'middle', 'wheel_up', 'wheel_down'];
+          return ['*', 'left', 'right', 'middle', 'wheel_up', 'wheel_down'];
         }
 
         if (evType === 'key') {
-          return [
+          return ['*',
             'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
             'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
             '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
@@ -4139,7 +4221,7 @@
         }
 
         if (evType === 'gamepad') {
-          return [...Array(16)].map((_, i) => 'button' + i)
+          return ['*', ...[...Array(16)].map((_, i) => 'button' + i)]
             .concat(['dpad_up', 'dpad_down', 'dpad_left', 'dpad_right'])
             .concat([...Array(6)].map((_, i) => 'axis' + i));
         }
@@ -4148,7 +4230,7 @@
         if (
           ['button', 'textbox', 'numberinput', 'radio', 'checkbox', 'slider'].includes(evType)
         ) {
-          return getEventNamesForType(evType);
+          return ['*', ...getEventNamesForType(evType)];
         }
 
         return [''];
@@ -4195,6 +4277,39 @@
     return [...names];
   }
 
+    function enclosingRuleEventType(targetBlockId) {
+      let found = null;
+      function scan(list, activeType = null) {
+        if (!Array.isArray(list) || found !== null) return;
+        for (const b of list) {
+          const nextType = b.type === 'rule_event' ? (b.eventType || 'any') : activeType;
+          if (b.id === targetBlockId) {
+            found = nextType || 'any';
+            return;
+          }
+          scan(b.body, nextType);
+          scan(b.elseBody, nextType);
+          for (const c of (b.cases || [])) scan(c.body, nextType);
+          if (found !== null) return;
+        }
+      }
+      scan(program);
+      return found || 'any';
+    }
+
+    function caseEventOptionsForRuleType(evType) {
+      const types = evType === 'any'
+        ? ['mouse', 'key', 'gamepad', 'button', 'textbox', 'numberinput', 'radio', 'checkbox', 'slider']
+        : [evType];
+      const values = [];
+      for (const type of types) {
+        for (const value of eventTargetOptionsForType(type)) {
+          if (value && value !== '*' && !values.includes(value)) values.push(value);
+        }
+      }
+      return values;
+    }
+
     const MULTI_BLOCK_TYPES = new Set(['print', 'point', 'point_get', 'rect', 'circle', 'line', 'button', 'textbox', 'number_input', 'radio', 'checkbox', 'slider']);
     function multiRowsForBlock(b) {
       if (Array.isArray(b.items) && b.items.length) return b.items;
@@ -4230,8 +4345,8 @@
         case 'print': h = fld('text','文字',item.text,'wide') + c('x','X') + c('y','Y') + c('size','サイズ') + colorControls({...item,type}); break;
         case 'point': h = c('x','X') + c('y','Y') + c('size','半径') + colorControls({...item,type}); break;
         case 'point_get': h = c('x','X') + c('y','Y') + fld('rVar','R格納変数',item.rVar,'','replace') + fld('gVar','G格納変数',item.gVar,'','replace') + fld('bVar','B格納変数',item.bVar,'','replace'); break;
-        case 'rect': h = c('x', 'X') + c('y', 'Y') + c('w', '幅W') + c('h', '高H') + c('cx', '中心X(cx)') + c('cy', '中心Y(cy)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
-        case 'circle': h = c('x', '中心X') + c('y', '中心Y') + c('r', '半径R') + c('ex', '比率X(ex)') + c('ey', '比率Y(ey)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
+        case 'rect': h = c('x', 'X') + c('y', 'Y') + c('w', '幅W') + c('h', '高H') + c('cx', '中心X(cx)') + c('cy', '中心Y(cy)') + angleFld('deg', '回転θ(度)', item.deg ?? '0') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
+        case 'circle': h = c('x', '中心X') + c('y', '中心Y') + c('r', '半径R') + c('ex', '比率X(ex)') + c('ey', '比率Y(ey)') + angleFld('deg', '回転θ(度)', item.deg ?? '0') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
         case 'line': h = c('x1','X1') + c('y1','Y1') + c('x2','X2') + c('y2','Y2') + c('width','太さ') + colorControls({...item,type}); break;
         case 'button': h = fld('label','表示文字',item.label) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
         case 'textbox': h = fld('variable','変数',item.variable,'','replace') + fld('placeholder','案内',trFieldValue(item.placeholder)) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
@@ -4266,6 +4381,7 @@
               <label>${esc(trFieldLabel('入力タイミング'))}<select data-key="eventPhase">
                 <option value="DOWN" ${(b.eventPhase || 'DOWN') === 'DOWN' ? 'selected' : ''}>${esc(trOptionText('DOWN（押した時）'))}</option>
                 <option value="UP" ${b.eventPhase === 'UP' ? 'selected' : ''}>${esc(trOptionText('UP（離した時）'))}</option>
+                <option value="HOLD" ${b.eventPhase === 'HOLD' ? 'selected' : ''}>${esc(trOptionText('HOLD（押している間・スプライトモード）'))}</option>
               </select></label>
               <label class="wide">${esc(trFieldLabel('イベント名'))}<select data-key="targetName">
                 ${opts.map(v => `<option value="${esc(v)}" ${b.targetName === v ? 'selected' : ''}>${esc(eventTargetDisplayName(v))}</option>`).join('')}
@@ -4292,10 +4408,12 @@
               <label>${esc(trFieldLabel('入力タイミング'))}<select data-key="eventPhase">
                 <option value="DOWN" ${(b.eventPhase || 'DOWN') === 'DOWN' ? 'selected' : ''}>${esc(trOptionText('DOWN（押した時）'))}</option>
                 <option value="UP" ${b.eventPhase === 'UP' ? 'selected' : ''}>${esc(trOptionText('UP（離した時）'))}</option>
+                <option value="HOLD" ${b.eventPhase === 'HOLD' ? 'selected' : ''}>${esc(trOptionText('HOLD（押している間・スプライトモード）'))}</option>
               </select></label>
               <label class="wide event-target-label">${esc(trFieldLabel('イベント名'))}<select class="event-target-select" data-key="targetName">
-                ${opts.map(v => `<option value="${esc(v)}" ${String(b.targetName || '') === v ? 'selected' : ''}>${esc(v ? (currentLang === 'en' ? ({dpad_up:'D-pad: Up',dpad_down:'D-pad: Down',dpad_left:'D-pad: Left',dpad_right:'D-pad: Right'}[v] || eventTargetDisplayName(v)) : eventTargetDisplayName(v)) : trOptionText('(すべて)'))}</option>`).join('')}
+                ${opts.map((v, i) => `<option value="${esc(v)}" ${(String(b.targetName || '') === v || (!b.targetName && v === '*')) ? 'selected' : ''}>${v === '*' ? esc(trOptionText('すべて')) : esc(v ? (currentLang === 'en' ? ({dpad_up:'D-pad: Up',dpad_down:'D-pad: Down',dpad_left:'D-pad: Left',dpad_right:'D-pad: Right'}[v] || eventTargetDisplayName(v)) : eventTargetDisplayName(v)) : trOptionText('(すべて)'))}</option>`).join('')}
               </select></label>
+              <label class="wide">${esc(trFieldLabel('イベント名変数'))}<span class="var-input-wrap"><input type="text" data-key="eventNameVar" value="${esc(b.eventNameVar || '')}" ${(!b.targetName || b.targetName === '*') ? '' : 'disabled'} placeholder="例：EVENT$"><button type="button" class="var-picker-btn" data-var-mode="replace" title="${esc(t('varPickSelect'))}" ${(!b.targetName || b.targetName === '*') ? '' : 'disabled'}>𝑥▾</button></span></label>
             `;
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
@@ -4322,7 +4440,7 @@
             break;
           case 'sprite_register':
             fields = fld('number', '開始スプライト番号', b.number ?? '0', 'narrow', 'expr');
-            nested = `<div class="sprite-slot-list">${(b.body || []).map((slot, i) => `<div class="sprite-slot-wrap"><div class="nested-label">${esc(trFieldLabel('スロット'))} ${i + 1}（番号 ${esc(Number.isFinite(Number(b.number)) ? String(Number(b.number) + i) : `${b.number}+${i}`)}）</div>${renderBlocksHtml([slot])}</div>`).join('')}</div>`;
+            nested = `<div class="sprite-slot-list">${(b.body || []).map((slot, i) => `<div class="sprite-slot-wrap"><div class="nested-label">${esc(trFieldLabel('スロット'))} ${i + 1}（番号 ${esc(Number.isFinite(Number(b.number)) ? String(Number(b.number) + i) : `${b.number}+${i}`)}）</div>${`<div class="nested-dropzone" data-parent-id="${slot.id}" data-slot="body">${renderBlocksHtml(slot.body || [])}</div>`}</div>`).join('')}</div>`;
             break;
           case 'sprite_slot':
             nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
@@ -4330,11 +4448,11 @@
           case 'sprite_show':
             fields = fld('number', 'スプライト番号', b.number ?? '0', 'narrow', 'expr') +
               `<button type="button" class="atlas-picker-trigger atlas-preview-btn" data-atlas-type="sprite" title="現在の画像を表示。クリックで画像を変更" style="margin-right:4px;padding:2px;width:38px;height:38px;line-height:0;"><canvas width="32" height="32" style="display:block;width:32px;height:32px;image-rendering:pixelated;"></canvas></button>` +
-              fld('x', '表示X座標', b.x ?? '0', 'narrow', 'expr') + fld('y', '表示Y座標', b.y ?? '0', 'narrow', 'expr') + fld('scale', '表示倍率', b.scale ?? '1', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"sprite\" ${(b.source ?? 'sprite') === 'sprite' ? 'selected' : ''}>スプライト画像</option><option value=\"bg\" ${b.source === 'bg' ? 'selected' : ''}>BG画像</option></select></label>`;
+              fld('x', '表示X座標', b.x ?? '0', 'narrow', 'expr') + fld('y', '表示Y座標', b.y ?? '0', 'narrow', 'expr') + fld('scale', '表示倍率', b.scale ?? '1', 'narrow', 'expr') + angleFld('deg', '回転角度(度)', b.deg ?? '0') + `<label>読み出す画像<select data-key=\"source\"><option value=\"sprite\" ${(b.source ?? 'sprite') === 'sprite' ? 'selected' : ''}>スプライト画像</option><option value=\"bg\" ${b.source === 'bg' ? 'selected' : ''}>BG画像</option></select></label>`;
             break;
           case 'bg_register':
             fields = fld('number', '開始BG番号', b.number ?? '0', 'narrow', 'expr');
-            nested = `<div class="sprite-slot-list">${(b.body || []).map((slot, i) => `<div class="sprite-slot-wrap"><div class="nested-label">BGタイル ${i + 1}（番号 ${esc(Number.isFinite(Number(b.number)) ? String(Number(b.number) + i) : `${b.number}+${i}`)}）</div>${renderBlocksHtml([slot])}</div>`).join('')}</div>`;
+            nested = `<div class="sprite-slot-list">${(b.body || []).map((slot, i) => `<div class="sprite-slot-wrap"><div class="nested-label">BGタイル ${i + 1}（番号 ${esc(Number.isFinite(Number(b.number)) ? String(Number(b.number) + i) : `${b.number}+${i}`)}）</div><div class="nested-dropzone" data-parent-id="${slot.id}" data-slot="body">${renderBlocksHtml(slot.body || [])}</div></div>`).join('')}</div>`;
             break;
           case 'bg_show':
             fields = fld('number', 'BG番号', b.number ?? '0', 'narrow', 'expr') +
@@ -4364,7 +4482,7 @@
             break;
           }
           case 'if':
-            fields = fld('leftExpr', '左辺', b.leftExpr, '', 'expr') +
+            fields = eventNameExprField('leftExpr', '左辺', b.leftExpr) +
               `<label>${esc(trFieldLabel('比較'))}<select data-key="op">
                         ${['<', '<=', '=', '!=', '>', '>='].map(op => `<option value="${op}" ${b.op === op ? 'selected' : ''}>${op}</option>`).join('')}
                       </select></label>` +
@@ -4393,12 +4511,14 @@
             nested = `<div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div><div class="nested-label">END LOOP</div>`;
             break;
           case 'select': {
-            fields = fld('expr', '対象式', b.expr, '', 'expr');
+            fields = fld('expr', '対象式', b.expr, 'wide', 'expr');
+            const ruleEventType = enclosingRuleEventType(b.id);
+            const caseEventOptions = caseEventOptionsForRuleType(ruleEventType);
             const casesHtml = (b.cases || []).map((c, idx) => `
               <div class="case-card">
                 <div class="case-card-head">
                   <label>${esc(t('caseLabel'))} ${idx + 1} ${esc(t('caseValLabel'))}
-                    <span class="var-input-wrap"><input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="${esc(t('varPickInsert'))}">𝑥▾</button></span>
+                    <span class="var-input-wrap"><input type="text" data-case-id="${c.id}" data-case-key="value" value="${esc(c.value)}"><button type="button" class="var-picker-btn" data-var-mode="expr" title="${esc(t('varPickInsert'))}">𝑥▾</button><select class="case-event-select" data-case-id="${c.id}" title="ルールイベントのイベント名を選択"><option value="">イベント名▼</option>${caseEventOptions.map(v => `<option value="${esc(v)}">${esc(eventTargetDisplayName(v))}</option>`).join('')}</select></span>
                   </label>
                   <button type="button" class="small-action-btn" data-act="del-case" data-case-id="${c.id}">${esc(t('btnDelCase'))}</button>
                 </div>
@@ -4437,9 +4557,17 @@
                   <option value="1" ${b.dimensions !== '2' ? 'selected' : ''}>1次元</option>
                   <option value="2" ${b.dimensions === '2' ? 'selected' : ''}>2次元</option>
                 </select>
-                <button type="button" class="small-action-btn" data-act="add-array-row">${esc(t('btnAddItem'))}</button>
+                <button type="button" class="small-action-btn" data-act="toggle-array-input">${b.inputMode === 'literal' ? '入力方法：一覧' : '入力方法：テキスト(MAP)'}</button>
+                <button type="button" class="small-action-btn"
+  data-act="open-array-map"
+  ${b.inputMode !== 'literal' ? 'hidden' : ''}>
+  🗺 マップ作成
+</button>
+                <button type="button" class="small-action-btn" data-act="add-array-row" ${b.inputMode === 'literal' ? 'hidden' : ''}>${esc(t('btnAddItem'))}</button>
               </div>` +
-              `<div class="array-edit-list">` + rows.map(a => `<div class="array-edit-row">
+              (b.inputMode === 'literal'
+                ? `<textarea class="array-literal-input" data-array-literal="1" rows="5" spellcheck="false" placeholder="1次元: {1,2,3}&#10;2次元: {{1,2,3},{4,5,6}}">${esc(b.literal ?? (b.dimensions === '2' ? '{{0}}' : '{0}'))}</textarea>`
+                : `<div class="array-edit-list">` + rows.map(a => `<div class="array-edit-row">
                 <span>[</span>
                 <input type="text" data-assignment-id="${a.id}" data-assignment-key="index1" value="${esc(a.index1 ?? '0')}" placeholder="A" aria-label="配列番号A">
                 <span class="array-index2" ${b.dimensions === '2' ? '' : 'hidden'}>,</span>
@@ -4447,12 +4575,21 @@
                 <span>]</span><span>=</span>
                 <input type="text" data-assignment-id="${a.id}" data-assignment-key="value" value="${esc(a.value ?? '0')}" placeholder="入れる数" aria-label="入れる数">
                 <button type="button" class="small-action-btn" data-act="del-array-row" data-assignment-id="${a.id}" title="削除">✕</button>
-              </div>`).join('') + `</div>`;
+              </div>`).join('') + `</div>`);
             break;
           }
-          case 'gosub':
-            fields = fld('target', 'SUB名', b.target, 'wide');
+          case 'gosub': {
+            const subNames = [...new Set((subroutines || [])
+              .filter(item => item && item.type === 'sub' && String(item.name || '').trim())
+              .map(item => String(item.name).trim()))];
+            const currentTarget = String(b.target || '').trim();
+            if (currentTarget && !subNames.includes(currentTarget)) subNames.unshift(currentTarget);
+            fields = `<label class="wide">サブルーチン名<select data-key="target">` +
+              `<option value="" ${!currentTarget ? 'selected' : ''}>選択してください</option>` +
+              subNames.map(name => `<option value="${esc(name)}" ${currentTarget === name ? 'selected' : ''}>${esc(name)}</option>`).join('') +
+              `</select></label>`;
             break;
+          }
           case 'goto':
             fields = fld('target', 'LABEL名', b.target, 'wide');
             break;
@@ -4619,7 +4756,7 @@
             out.push(`${pad}ENDSPRITEREG`);
             break;
           case 'sprite_show':
-            out.push(`${pad}SPRITESHOW ${b.number ?? 0}, ${b.x ?? 0}, ${b.y ?? 0}, ${b.scale ?? 1}, ${b.source ?? 'sprite'}`);
+            out.push(`${pad}SPRITESHOW ${b.number ?? 0}, ${b.x ?? 0}, ${b.y ?? 0}, ${b.scale ?? 1}, ${b.deg ?? 0}, ${b.source ?? 'sprite'}`);
             break;
           case 'bg_register':
             out.push(`${pad}BGREG ${b.number ?? 0}`);
@@ -4642,13 +4779,13 @@
             break;
           }
           case 'array_set': {
-            const rows = b.assignments || [];
-            const makeLine = row => {
-              const dims = b.dimensions || row.dimensions;
-              const ix = dims === '2' ? `${row.index1 ?? 0},${row.index2 ?? 0}` : `${row.index1 ?? 0}`;
-              return `LET ${b.name || row.name || 'A'}(${ix}) = ${row.value ?? 0}`;
-            };
-            emitGroupedRows(out, pad, 'ARRAYSET', rows, makeLine);
+            if (Array.isArray(b.mapData)) out.push(`${pad}ARRAYDATA ${b.name || 'A'} = ${JSON.stringify(b.mapData).replace(/\[/g, '{').replace(/\]/g, '}')}`);
+            else if (b.inputMode === 'literal') out.push(`${pad}ARRAYDATA ${b.name || 'A'} = ${b.literal || (b.dimensions === '2' ? '{{0}}' : '{0}')}`);
+            else {
+              const rows = b.assignments || [];
+              const makeLine = row => { const dims = b.dimensions || row.dimensions; const ix = dims === '2' ? `${row.index1 ?? 0},${row.index2 ?? 0}` : `${row.index1 ?? 0}`; return `LET ${b.name || row.name || 'A'}(${ix}) = ${row.value ?? 0}`; };
+              emitGroupedRows(out, pad, 'ARRAYSET', rows, makeLine);
+            }
             break;
           }
           case 'wait':
@@ -4748,7 +4885,10 @@
           blocksToBasicLines(b.body || [], 1, out);
           out.push('ENDONSTART', '');
         } else if (b.type === 'rule_event') {
-          out.push(`RULE ${b.eventType || 'CLICK'} ${JSON.stringify(b.targetName || '')}`);
+          const ruleTarget = (!String(b.targetName || '').trim() || String(b.targetName).trim() === '*') ? 'ALL' : JSON.stringify(b.targetName);
+          const ruleEventVar = String(b.eventNameVar || '').trim();
+          const rulePhase = String(b.eventPhase || 'DOWN').trim().toUpperCase();
+          out.push(`RULE ${String(b.eventType || 'CLICK').toUpperCase()} ${ruleTarget}${ruleEventVar ? ` EVENTVAR ${JSON.stringify(ruleEventVar)}` : ''}${rulePhase !== 'DOWN' ? ` PHASE ${rulePhase}` : ''}`);
           blocksToBasicLines(b.body || [], 1, out);
           out.push('ENDRULE', '');
         } else if (b.type !== 'init_vars') {
@@ -4964,7 +5104,7 @@
         else if ((m = line.match(/^BGTILE\s*(.*)$/i))) b = { type: 'bg_slot', slot: m[1] || '0', body: [] };
         else if ((m = line.match(/^BGSHOW\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'bg_show', number: a[0] ?? '0', x: a[1] ?? '0', y: a[2] ?? '0', source: a[3] === 'sprite' ? 'sprite' : 'bg' }; }
         else if ((m = line.match(/^SPRITESLOT\s*(.*)$/i))) b = { type: 'sprite_slot', slot: m[1] || '0', body: [] };
-        else if ((m = line.match(/^SPRITESHOW\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'sprite_show', number: a[0] ?? '0', x: a[1] ?? '0', y: a[2] ?? '0', scale: a[3] ?? '1', source: a[4] === 'bg' ? 'bg' : 'sprite' }; }
+        else if ((m = line.match(/^SPRITESHOW\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); const hasRotation = a.length >= 6 || (a.length >= 5 && !['sprite','bg'].includes(String(a[4]).toLowerCase())); b = { type: 'sprite_show', number: a[0] ?? '0', x: a[1] ?? '0', y: a[2] ?? '0', scale: a[3] ?? '1', deg: hasRotation ? (a[4] ?? '0') : '0', source: (hasRotation ? a[5] : a[4]) === 'bg' ? 'bg' : 'sprite' }; }
         else if ((m = line.match(/^SUB\s+(\S+)/i))) b = { type: 'sub', name: m[1], body: [] };
         else if ((m = line.match(/^EVENTIF\s+(\S+)\s+("(?:[^"]|"")*"|\S*)(?:\s+(UP|DOWN))?\s+THEN$/i))) {
           let target = m[2];
@@ -4990,6 +5130,7 @@
           }
           continue;
         }
+        else if ((m = line.match(/^ARRAYDATA\s+([A-Za-z_][\w$]*)\s*=\s*(.+)$/i))) b = { type: 'array_set', name: m[1], dimensions: m[2].trim().startsWith('{{') ? '2' : '1', inputMode: 'literal', literal: m[2].trim(), assignments: [] };
         else if ((m = line.match(/^LET\s+([A-Za-z_][\w$]*)(?:\s*\((.*)\))?\s*=\s*(.+)$/i))) {
           if (m[2] !== undefined) { const ix = parseBasicArgs(m[2]); b = { type: 'array_set', name: m[1], dimensions: ix.length > 1 ? '2' : '1', assignments: [{ index1: ix[0] ?? '0', index2: ix[1] ?? '0', value: m[3] }] }; }
           else b = { type: 'let', assignments: [{ id: idCounter++, variable: m[1], value: m[3] }], variable: m[1], value: m[3] };
@@ -5183,10 +5324,14 @@
         let m;
         if ((m = trimLine.match(/^ONSTART\s*(.*)$/i))) { converted.push(`SUB __ONSTART__${encodeURIComponent(m[1] || 'START')}`); continue; }
         if (/^ENDONSTART$/i.test(trimLine)) { converted.push('END SUB'); continue; }
-        if ((m = trimLine.match(/^RULE\s+(\S+)\s+(.*)$/i))) {
-          let target = '';
-          try { target = JSON.parse(m[2]); } catch (e) { target = m[2].replace(/^['"]|['"]$/g, ''); }
-          converted.push(`SUB __RULE__${m[1]}__${encodeURIComponent(target)}`);
+        if ((m = trimLine.match(/^RULE\s+(\S+)\s+(ALL|\*|"(?:\\\\.|[^"])*"|\S+)(?:\s+EVENTVAR\s+("(?:\\\\.|[^"])*"|\S+))?(?:\s+PHASE\s+(\S+))?$/i))) {
+          let target = m[2];
+          if (/^(ALL|\*)$/i.test(target)) target = '*';
+          else { try { target = JSON.parse(target); } catch (e) { target = target.replace(/^['"]|['"]$/g, ''); } }
+          let eventVar = '';
+          if (m[3]) { try { eventVar = JSON.parse(m[3]); } catch (e) { eventVar = m[3].replace(/^['"]|['"]$/g, ''); } }
+          const phase = String(m[4] || 'DOWN').toUpperCase();
+          converted.push(`SUB __RULE__${String(m[1]).toLowerCase()}__${encodeURIComponent(target)}__EVENTVAR__${encodeURIComponent(eventVar)}__PHASE__${encodeURIComponent(phase)}`);
           continue;
         }
         if (/^ENDRULE$/i.test(trimLine) || /^ENDSUB$/i.test(trimLine)) { converted.push('END SUB'); continue; }
@@ -5203,7 +5348,9 @@
             id: idCounter++,
             type: 'rule_event',
             eventType: ix >= 0 ? v.slice(0, ix) : 'CLICK',
-            targetName: ix >= 0 ? safeDecodeBasicName(v.slice(ix + 2)) : '',
+            targetName: ix >= 0 ? safeDecodeBasicName(v.slice(ix + 2).split('__EVENTVAR__')[0]) : '',
+            eventNameVar: v.includes('__EVENTVAR__') ? safeDecodeBasicName(v.slice(v.indexOf('__EVENTVAR__') + '__EVENTVAR__'.length).split('__PHASE__')[0]) : '',
+            eventPhase: v.includes('__PHASE__') ? safeDecodeBasicName(v.slice(v.indexOf('__PHASE__') + '__PHASE__'.length)) : 'DOWN',
             body: b.body || []
           });
         } else if (b.type === 'sub') {
@@ -5398,6 +5545,31 @@
         });
       });
 
+      wsBodyEl.querySelectorAll('.event-variable-select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const label = sel.closest('label');
+          const input = label && label.querySelector(`input[data-key="${sel.dataset.targetKey}"]`);
+          if (!input || !sel.value) return;
+          input.value = sel.value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          sel.value = '';
+        });
+      });
+
+      wsBodyEl.querySelectorAll('.case-event-select').forEach(sel => {
+        sel.addEventListener('change', () => {
+          if (!sel.value) return;
+          const caseCard = sel.closest('.case-card');
+          const input = caseCard && caseCard.querySelector(`input[data-case-id="${sel.dataset.caseId}"][data-case-key="value"]`);
+          if (!input) return;
+          input.value = sel.value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          sel.value = '';
+        });
+      });
+
       const root = wsMode === 'main' ? program : subroutines;
       wsBodyEl.querySelectorAll('.nested-dropzone').forEach(zone => {
         zone.addEventListener('contextmenu', e => {
@@ -5561,6 +5733,8 @@
 
             if (
               k === 'eventType' ||
+              k === 'targetName' ||
+              k === 'eventNameVar' ||
               k === 'colorMode' ||
               k === 'placement' ||
               k === 'row' ||
@@ -5655,6 +5829,7 @@
           if (!row) return;
           const apply = () => {
             row[key] = ctrl.value;
+            if (blk.type === 'array_set') blk.mapData = null;
             if (blk.type === 'array_set' && key === 'dimensions') {
               const rowEl = ctrl.closest('.array-edit-row');
               const idx2 = rowEl && rowEl.querySelector('[data-assignment-key="index2"]');
@@ -5682,6 +5857,7 @@
           const applyConfig = () => {
             blk[key] = ctrl.value;
             if (key === 'dimensions') {
+              blk.mapData = null;
               nodeEl.querySelectorAll('.array-index2,.array-edit-row [data-assignment-key="index2"]').forEach(el => {
                 el.hidden = ctrl.value !== '2';
               });
@@ -5729,6 +5905,21 @@
         bindMultiRowAction('[data-act="del-let-row"]', 'del-let-row');
         bindMultiRowAction('[data-act="add-array-row"]', 'add-array-row');
         bindMultiRowAction('[data-act="del-array-row"]', 'del-array-row');
+        nodeEl.querySelectorAll('[data-act="toggle-array-input"]').forEach(btn => {
+          if (btn.closest('.block-node') !== nodeEl) return;
+          btn.addEventListener('click', e => { e.stopPropagation(); mutateWithUndo(() => { blk.inputMode = blk.inputMode === 'literal' ? 'rows' : 'literal'; blk.mapData = null; }); renderAll(); });
+        });
+        nodeEl.querySelectorAll('[data-act="open-array-map"]').forEach(btn => {
+          if (btn.closest('.block-node') !== nodeEl) return;
+          btn.addEventListener('click', e => { e.stopPropagation(); openArrayMapEditor(blk.id); });
+        });
+        const arrayLiteralArea = nodeEl.querySelector('[data-array-literal]');
+        if (arrayLiteralArea) {
+          const saveArrayLiteral = () => { blk.literal = arrayLiteralArea.value; };
+          arrayLiteralArea.addEventListener('focus', () => { if (editStartSnapshot === null) editStartSnapshot = snapshotState(); });
+          arrayLiteralArea.addEventListener('input', saveArrayLiteral);
+          arrayLiteralArea.addEventListener('change', () => { saveArrayLiteral(); const prev = editStartSnapshot || snapshotState(), next = snapshotState(); if (prev !== next) recordUndo(prev); editStartSnapshot = null; });
+        }
 
         nodeEl.querySelectorAll('[data-act="add-sprite-slot"]').forEach(addBtn => {
           if (addBtn.closest('.block-node') !== nodeEl) return;
@@ -5825,6 +6016,10 @@
       screenRefreshRunning = true;
       const refresh = () => {
         if (!screenRefreshRunning) return;
+        // スプライトモードではコントローラー状態も画面更新フレームごとに取得し、
+        // そのフレーム内でHOLDイベントを処理する。
+        pollGamepads();
+        dispatchHeldInputEvents();
 
         // ROBON.htmlと同様、表Canvasを毎フレーム消去して完成済みの画面を再描画する。
         // 裏Canvasは保持し、スプライトは登録画像から毎フレーム描き直す。
@@ -5851,7 +6046,12 @@
           const pos = registry.get(sprite.number);
           if (!pos) continue;
           const size = spriteSizePixels * sprite.scale;
-          ctx.drawImage(atlas, pos.x, pos.y, spriteSizePixels, spriteSizePixels, sprite.x, sprite.y, size, size);
+          const rotation = (Math.max(-360, Math.min(360, Number(sprite.deg) || 0)) * Math.PI) / 180;
+          ctx.save();
+          ctx.translate(sprite.x + size / 2, sprite.y + size / 2);
+          if (rotation !== 0) ctx.rotate(rotation);
+          ctx.drawImage(atlas, pos.x, pos.y, spriteSizePixels, spriteSizePixels, -size / 2, -size / 2, size, size);
+          ctx.restore();
         }
         ctx.restore();
         screenRefreshRaf = requestAnimationFrame(refresh);
@@ -6356,12 +6556,22 @@
               : [{ variable: b.variable, value: b.value }];
             for (const row of rows) {
               const vName = String(row.variable || '').trim();
-              if (vName) vars[vName] = evalExpr(row.value, vars);
+              if (!vName) continue;
+              // LETの値欄に「X=X+1」のように代入全体が入力された場合も、
+              // 左辺が代入先と同じなら右辺だけを評価する。
+              let rhs = String(row.value ?? '0').trim();
+              const fullAssignment = rhs.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$/);
+              if (fullAssignment && fullAssignment[1] === vName) rhs = fullAssignment[2];
+              // 右辺は代入前の変数値を使って評価する（X=X+1 の自己参照に対応）。
+              const value = evalExpr(rhs, vars);
+              vars[vName] = value;
             }
             break;
           }
 
           case 'array_set': {
+            if (Array.isArray(b.mapData)) { const name = String(b.name || 'A').trim(); if (name) vars[name] = b.mapData.map(row => Array.isArray(row) ? row.slice() : row); break; }
+            if (b.inputMode === 'literal') { const name = String(b.name || 'A').trim(); if (name) vars[name] = parseArrayLiteral(b.literal || (b.dimensions === '2' ? '{{0}}' : '{0}'), vars); break; }
             for (const row of (b.assignments || [])) {
               const name = String(b.name || row.name || 'A').trim();
               if (!name) continue;
@@ -6527,11 +6737,12 @@
               }
               const x = Number(evalExpr(b.x ?? 0, vars)) || 0, y = Number(evalExpr(b.y ?? 0, vars)) || 0;
               const scale = Math.max(0.01, Number(evalExpr(b.scale ?? 1, vars)) || 1);
+              const deg = Math.max(-360, Math.min(360, Number(evalExpr(b.deg ?? 0, vars)) || 0));
               if (!screenSpriteFrameOpen) {
                 screenSpriteInstances = [];
                 screenSpriteFrameOpen = true;
               }
-              screenSpriteInstances.push({ number: n, x, y, scale, source });
+              screenSpriteInstances.push({ number: n, x, y, scale, deg, source });
               screenBackDirty = true;
             }
             break;
@@ -6558,7 +6769,7 @@
               const h = Number(evalExpr(item.h, vars)) || 0;
               const cx = Number(evalExpr(item.cx ?? 0, vars)) || 0;
               const cy = Number(evalExpr(item.cy ?? 0, vars)) || 0;
-              const deg = Number(evalExpr(item.deg ?? 0, vars)) || 0;
+              const deg = Math.max(-360, Math.min(360, Number(evalExpr(item.deg ?? 0, vars)) || 0));
               const col = resolveBlockColor({ ...b, ...item }, vars);
 
               activeDrawCtx.save();
@@ -6594,7 +6805,7 @@
               const rad = Math.max(0, Number(evalExpr(item.r, vars)) || 0);
               const ex = Math.max(0.001, Number(evalExpr(item.ex ?? 1, vars)) || 1);
               const ey = Math.max(0.001, Number(evalExpr(item.ey ?? 1, vars)) || 1);
-              const deg = Number(evalExpr(item.deg ?? 0, vars)) || 0;
+              const deg = Math.max(-360, Math.min(360, Number(evalExpr(item.deg ?? 0, vars)) || 0));
               const rotation = (deg * Math.PI) / 180; // 時計回り (0°=回転なし/真上基準、90°=3時)
 
               const rx = rad * ex;
@@ -6709,7 +6920,13 @@
             const targetVal = evalExpr(b.expr, vars);
             let matched = null;
             for (const c of (b.cases || [])) {
-              const caseVal = evalExpr(c.value, vars);
+              // CASE dpad_up のような未定義の識別子は、イベント名リテラルとして扱う。
+              // IVENT に格納された文字列 "dpad_up" と正しく比較できるようにする。
+              const rawCaseValue = String(c.value ?? '').trim();
+              const caseVal = /^[A-Za-z_][A-Za-z0-9_]*$/.test(rawCaseValue) &&
+                !Object.prototype.hasOwnProperty.call(vars, rawCaseValue)
+                  ? rawCaseValue
+                  : evalExpr(c.value, vars);
               if (evalCondition(targetVal, '=', caseVal)) {
                 matched = c;
                 break;
@@ -6735,12 +6952,34 @@
       return sig;
     }
 
+    // HOLD対象の入力状態。スプライトモードのrequestAnimationFrameから毎フレーム参照する。
+    const heldInputStates = new Map();
+    const holdDispatchBusy = new Set();
+
+    function setHeldInput(kind, target, pressed) {
+      const key = `${kind}:${target}`;
+      if (pressed) heldInputStates.set(key, { kind, target });
+      else heldInputStates.delete(key);
+    }
+
+    function dispatchHeldInputEvents() {
+      if (!screenSpritesEnabled || !runSessionId) return;
+      for (const [key, input] of heldInputStates) {
+        if (holdDispatchBusy.has(key)) continue;
+        holdDispatchBusy.add(key);
+        dispatchUiEvent(input.kind, input.target, runSessionId, 'HOLD')
+          .catch(() => {})
+          .finally(() => holdDispatchBusy.delete(key));
+      }
+    }
+
     async function dispatchUiEvent(evKind, evTarget, sessionId, evPhase = 'DOWN') {
       if (!sessionId || sessionId !== runSessionId) return;
       const matchedRules = program.filter(b => {
         if (b.type !== 'rule_event') return false;
         const kindOk = !b.eventType || b.eventType === 'any' || b.eventType === evKind;
-        const nameOk = !String(b.targetName || '').trim() || String(b.targetName).trim() === String(evTarget || '').trim();
+        const targetName = String(b.targetName || '').trim();
+        const nameOk = !targetName || targetName === '*' || targetName === String(evTarget || '').trim();
         const phaseOk = String(b.eventPhase || 'DOWN') === String(evPhase || 'DOWN');
         return kindOk && nameOk && phaseOk;
       });
@@ -6753,6 +6992,11 @@
       execStatusEl.textContent = `イベント実行中 (${evTarget})`;
       try {
         for (const r of matchedRules) {
+          // イベント名を「すべて」にしたルールだけ、実際に発生したイベント名を指定変数へ保存する。
+          if (!String(r.targetName || '').trim() || String(r.targetName).trim() === '*') {
+            const eventVarName = String(r.eventNameVar || '').trim();
+            if (eventVarName) rtVars[eventVarName] = String(evTarget ?? '');
+          }
           clearScreenOnly();
           await executeRootSequence(r.body || [], rtVars, { depth: 0 }, sessionId);
         }
@@ -6789,23 +7033,30 @@
     const executionEventPanel = document.querySelector('.right-panel');
     let pointerInsideExecutionPanel = false;
     executionEventPanel?.addEventListener('pointerenter', () => { pointerInsideExecutionPanel = true; });
-    executionEventPanel?.addEventListener('pointerleave', () => { pointerInsideExecutionPanel = false; });
+    executionEventPanel?.addEventListener('pointerleave', () => {
+      pointerInsideExecutionPanel = false;
+      for (const key of [...heldInputStates.keys()]) {
+        if (key.startsWith('key:') || key.startsWith('mouse:')) heldInputStates.delete(key);
+      }
+    });
 
     document.addEventListener('keydown', e => {
-      if (!pointerInsideExecutionPanel || e.repeat || !runSessionId) return;
+      if (!pointerInsideExecutionPanel || !runSessionId) return;
       const ae = document.activeElement;
       if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
       const keyName = normalizeEventKey(e);
-      if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName || '').toUpperCase() === keyName)) {
+      setHeldInput('key', keyName, true);
+      if (!e.repeat && program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName || '').toUpperCase() === keyName)) {
         dispatchUiEvent('key', keyName, runSessionId, 'DOWN');
       }
     });
 
     document.addEventListener('keyup', e => {
+      const keyName = normalizeEventKey(e);
+      setHeldInput('key', keyName, false);
       if (!pointerInsideExecutionPanel || !runSessionId) return;
       const ae = document.activeElement;
       if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
-      const keyName = normalizeEventKey(e);
       if (program.some(b => b.type === 'rule_event' && b.eventType === 'key' && String(b.targetName || '').toUpperCase() === keyName)) {
         dispatchUiEvent('key', keyName, runSessionId, 'UP');
       }
@@ -6813,11 +7064,18 @@
 
     const mouseButtonName = e => e.button === 0 ? 'left' : e.button === 1 ? 'middle' : e.button === 2 ? 'right' : `button${e.button}`;
     executionEventPanel?.addEventListener('mousedown', e => {
-      if (runSessionId) dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'DOWN');
+      const name = mouseButtonName(e);
+      if (runSessionId) {
+        setHeldInput('mouse', name, true);
+        dispatchUiEvent('mouse', name, runSessionId, 'DOWN');
+      }
     });
-    executionEventPanel?.addEventListener('mouseup', e => {
-      if (runSessionId) dispatchUiEvent('mouse', mouseButtonName(e), runSessionId, 'UP');
+    window.addEventListener('mouseup', e => {
+      const name = mouseButtonName(e);
+      setHeldInput('mouse', name, false);
+      if (runSessionId && pointerInsideExecutionPanel) dispatchUiEvent('mouse', name, runSessionId, 'UP');
     });
+    window.addEventListener('blur', () => heldInputStates.clear());
     mainCanvasEl.addEventListener('contextmenu', e => e.preventDefault());
 
     // 実行キャンバスのPNG保存とMP4録画
@@ -6948,10 +7206,12 @@
         pad.buttons.forEach((btn, i) => {
           const key = `${pad.index}:button${i}`;
           const pressed = !!btn && (!!btn.pressed || Number(btn.value) > 0.5);
+          setHeldInput('gamepad', `button${i}`, pressed);
+          const dpadNames = { 12: 'dpad_up', 13: 'dpad_down', 14: 'dpad_left', 15: 'dpad_right' };
+          if (dpadNames[i]) setHeldInput('gamepad', dpadNames[i], pressed);
           if (gamepadEventsArmed && runSessionId && pressed !== !!gamepadPrevious[key]) {
             const phase = pressed ? 'DOWN' : 'UP';
             dispatchUiEvent('gamepad', `button${i}`, runSessionId, phase);
-            const dpadNames = { 12: 'dpad_up', 13: 'dpad_down', 14: 'dpad_left', 15: 'dpad_right' };
             if (dpadNames[i]) dispatchUiEvent('gamepad', dpadNames[i], runSessionId, phase);
           }
           gamepadPrevious[key] = pressed;
@@ -6959,6 +7219,7 @@
         pad.axes.forEach((axis, i) => {
           const key = `${pad.index}:axis${i}`;
           const pressed = Math.abs(Number(axis) || 0) > 0.25;
+          setHeldInput('gamepad', `axis${i}`, pressed);
           if (gamepadEventsArmed && runSessionId && pressed !== !!gamepadPrevious[key]) {
             dispatchUiEvent('gamepad', `axis${i}`, runSessionId, pressed ? 'DOWN' : 'UP');
           }
@@ -6970,7 +7231,10 @@
     function startGamepadPolling() {
       if (gamepadPollHandle) return;
       pollGamepads();
-      gamepadPollHandle = setInterval(pollGamepads, 50);
+      gamepadPollHandle = setInterval(() => {
+        // スプライトモード中は画面更新ループ側で毎フレーム取得する。
+        if (!screenSpritesEnabled) pollGamepads();
+      }, 50);
     }
 
     window.addEventListener('gamepadconnected', e => {
@@ -6982,6 +7246,10 @@
 
     window.addEventListener('gamepaddisconnected', e => {
       gamepadConnectedLogged.delete(e.gamepad.index);
+      // 切断されたコントローラーのHOLD状態を解除
+      for (const key of [...heldInputStates.keys()]) {
+        if (key.startsWith('gamepad:')) heldInputStates.delete(key);
+      }
       Object.keys(gamepadPrevious).forEach(key => {
         if (key.startsWith(`${e.gamepad.index}:`)) delete gamepadPrevious[key];
       });
@@ -7562,20 +7830,8 @@
             const btnAtlasModalClose = document.getElementById('btnAtlasModalClose');
             const btnViewSprites = document.getElementById('btnViewSprites');
             const btnViewBg = document.getElementById('btnViewBg');
-            const btnCols16 = document.getElementById('btnCols16');
-            const btnCols32 = document.getElementById('btnCols32');
             let activeAtlasTargetInput = null;
             let currentOpenAtlasType = null;
-            let atlasGridColumns = 16;
-
-            btnCols16?.addEventListener('click', () => {
-              atlasGridColumns = 16;
-              atlasItemsGridEl.className = 'atlas-grid-box cols-16';
-            });
-            btnCols32?.addEventListener('click', () => {
-              atlasGridColumns = 32;
-              atlasItemsGridEl.className = 'atlas-grid-box cols-32';
-            });
 
             function syncAtlasPreviewButtons() {
               if (typeof spriteRegistry === 'undefined' || typeof bgRegistry === 'undefined') return;
@@ -7623,6 +7879,7 @@
 
               const isSprite = type === 'sprite';
               atlasModalTitleEl.textContent = isSprite ? '👾 登録スプライト画像一覧' : '🌄 登録BGタイル画像一覧';
+              const atlasGridColumns = spriteSizePixels === 8 ? 32 : 16;
 
               const atlas = isSprite ? spriteAtlasCanvas : bgAtlasCanvas;
               const registry = isSprite ? spriteRegistry : bgRegistry;
@@ -7694,6 +7951,189 @@
             imageAtlasModalEl.addEventListener('click', e => {
               if (e.target === imageAtlasModalEl) closeAtlasViewer();
             });
+
+            // 配列用BGマップエディタ
+            const arrayMapModalEl = document.getElementById('arrayMapModal');
+            const arrayMapTilesEl = document.getElementById('arrayMapTiles');
+            const arrayMapGridEl = document.getElementById('arrayMapGrid');
+            const arrayMapSizeXEl = document.getElementById('arrayMapSizeX');
+            const arrayMapSizeYEl = document.getElementById('arrayMapSizeY');
+            const arrayMapSelectedLabelEl = document.getElementById('arrayMapSelectedLabel');
+            let arrayMapTargetBlockId = null;
+            let arrayMapSelectedTile = null;
+            let arrayMapWorkingData = [];
+
+            function drawArrayMapTilePreview(canvas, tileNo) {
+              const pos = bgRegistry.get(Number(tileNo));
+              const ctx = canvas.getContext('2d');
+              const size = Math.max(8, Number(spriteSizePixels) || 8);
+              canvas.width = size; canvas.height = size;
+              ctx.imageSmoothingEnabled = false;
+              ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, size, size);
+              if (pos) ctx.drawImage(bgAtlasCanvas, pos.x, pos.y, size, size, 0, 0, size, size);
+            }
+            function renderArrayMapTiles() {
+                arrayMapTilesEl.innerHTML = '';
+
+                const tileNos = Array.from(bgRegistry.keys()).sort((a, b) => a - b);
+
+                if (!tileNos.length) {
+                  arrayMapTilesEl.innerHTML =
+                    '<div style="color:#fbbf24;font-size:12px;">BG画像が登録されていません。先にBG画像を読み込んでください。</div>';
+                  return;
+                }
+
+                // 元画像の1ドットを画面上の2×2ドットで表示
+                const sourceSize = Math.max(8, Number(spriteSizePixels) || 8);
+                const displaySize = sourceSize * 2;
+
+                // 8×8なら32列、16×16なら16列
+                const columns = Math.max(1, Math.floor(512 / displaySize));
+
+                arrayMapTilesEl.style.gridTemplateColumns =
+                  `repeat(${columns}, ${displaySize}px)`;
+
+                // 最低4行分を表示し、残りはスクロール
+                arrayMapTilesEl.style.maxHeight =
+                  `${displaySize * 4 + 12}px`;
+
+                tileNos.forEach(tileNo => {
+                  const btn = document.createElement('button');
+                  btn.type = 'button';
+
+                  btn.style.cssText = `
+      width:${displaySize}px;
+      height:${displaySize}px;
+      padding:0;
+      margin:0;
+      border:1px solid ${Number(arrayMapSelectedTile) === tileNo ? '#34d399' : '#526c8e'};
+      border-radius:2px;
+      background:#152235;
+      overflow:hidden;
+      cursor:pointer;
+    `;
+
+                  const canvas = document.createElement('canvas');
+                  canvas.style.cssText = `
+      width:${displaySize}px;
+      height:${displaySize}px;
+      image-rendering:pixelated;
+      display:block;
+    `;
+
+                  drawArrayMapTilePreview(canvas, tileNo);
+
+                  // 番号表示なし
+                  btn.appendChild(canvas);
+
+                  btn.addEventListener('click', () => {
+                    arrayMapSelectedTile = tileNo;
+                    arrayMapSelectedLabelEl.textContent = `選択チップ：No.${tileNo}`;
+                    renderArrayMapTiles();
+                  });
+
+                  arrayMapTilesEl.appendChild(btn);
+                });
+              }
+            function renderArrayMapGrid() {
+                const x = Math.max(1, Math.min(128, Math.floor(Number(arrayMapSizeXEl.value) || 1)));
+                const y = Math.max(1, Math.min(128, Math.floor(Number(arrayMapSizeYEl.value) || 1)));
+                arrayMapSizeXEl.value = x; arrayMapSizeYEl.value = y;
+                arrayMapWorkingData = Array.from({ length: y }, (_, row) => Array.from({ length: x }, (_, col) => Number(arrayMapWorkingData[row]?.[col] ?? 0)));
+                const cellSize = Math.max(22, Math.min(38, Math.floor(620 / x)));
+              arrayMapGridEl.style.gridTemplateColumns = `repeat(${x},${cellSize}px)`;
+              arrayMapGridEl.style.maxHeight = `${cellSize * 10 + 22}px`;
+              arrayMapGridEl.style.overflowY = 'auto';
+              arrayMapGridEl.style.overflowX = 'auto';
+                arrayMapGridEl.innerHTML = '';
+                for (let row = 0; row < y; row++) for (let col = 0; col < x; col++) {
+                  const cell = document.createElement('button'); cell.type = 'button';
+                  cell.style.cssText = `width:${cellSize}px;height:${cellSize}px;padding:1px;border:1px solid #475569;border-radius:2px;background:#0b1220;`;
+                  const tileNo = arrayMapWorkingData[row][col];
+                  const canvas = document.createElement('canvas'); canvas.style.cssText = 'width:100%;height:100%;image-rendering:pixelated;display:block;';
+                  drawArrayMapTilePreview(canvas, tileNo); cell.appendChild(canvas);
+                  cell.title = `X:${col} Y:${row} = ${tileNo}`;
+                  cell.addEventListener('click', () => { if (arrayMapSelectedTile === null) return; arrayMapWorkingData[row][col] = Number(arrayMapSelectedTile); renderArrayMapGrid(); });
+                  arrayMapGridEl.appendChild(cell);
+                }
+              }
+
+              // renderArrayMapGrid の外に置く
+              function findArrayMapTarget(blockId) {
+                return findBlock(program, blockId)
+                  || findBlock(subroutines, blockId);
+              }
+
+              function openArrayMapEditor(blockId) {
+                const target = findArrayMapTarget(blockId);
+                if (!target || target.type !== 'array_set') return;
+                arrayMapTargetBlockId = blockId;
+                // 保存済みマップを読み込む
+                if (Array.isArray(target.mapData)) {
+                  arrayMapWorkingData = target.mapData.map(row =>
+                    Array.isArray(row) ? row.slice() : []
+                  );
+                } else if (target.inputMode === 'literal' && target.literal) {
+                  // テキスト形式で保存されたマップを復元
+                  try {
+                    const parsed = parseArrayLiteral(target.literal, {});
+                    arrayMapWorkingData = Array.isArray(parsed)
+                      ? parsed.map(row =>
+                        Array.isArray(row)
+                          ? row.map(value => Number(value) || 0)
+                          : []
+                      )
+                      : [];
+                  } catch (e) {
+                    arrayMapWorkingData = [];
+                  }
+                } else {
+                  arrayMapWorkingData = [];
+                }
+                arrayMapSizeYEl.value = target.mapY || arrayMapWorkingData.length || 12;
+                arrayMapSizeXEl.value = target.mapX || arrayMapWorkingData[0]?.length || 16;
+                arrayMapSelectedTile = null;
+                arrayMapSelectedLabelEl.textContent = '選択チップ：なし';
+                renderArrayMapTiles();
+                renderArrayMapGrid();
+                arrayMapModalEl.style.display = 'flex';
+              }
+            function closeArrayMapEditor(){arrayMapModalEl.style.display='none';arrayMapTargetBlockId=null;}
+            arrayMapSizeXEl.addEventListener('change',renderArrayMapGrid);
+            arrayMapSizeYEl.addEventListener('change',renderArrayMapGrid);
+            document.getElementById('btnArrayMapClose').addEventListener('click',closeArrayMapEditor);
+            document.getElementById('btnArrayMapCancel').addEventListener('click',closeArrayMapEditor);
+            arrayMapModalEl.addEventListener('click',e=>{if(e.target===arrayMapModalEl)closeArrayMapEditor();});
+            document.getElementById('btnArrayMapApply').addEventListener('click', () => {
+                // 編集対象の配列ブロックを取得
+                const target = findArrayMapTarget(arrayMapTargetBlockId);
+                if (!target || target.type !== 'array_set') return;
+
+                // Undo用に変更前の状態を保存
+                const prev = snapshotState();
+
+                target.name = String(target.name || 'A');
+                target.dimensions = '2';
+
+                // マップを {{1,2,3},{4,5,6}} 形式に変換
+                target.literal = '{' + arrayMapWorkingData
+                  .map(row => '{' + row.join(',') + '}')
+                  .join(',') + '}';
+
+                // テキスト入力として保存
+                target.inputMode = 'literal';
+
+                // 一覧入力・旧マップデータを解除
+                target.mapData = null;
+                target.assignments = [];
+
+                target.mapX = arrayMapWorkingData[0]?.length || 1;
+                target.mapY = arrayMapWorkingData.length || 1;
+
+                recordUndo(prev);
+                closeArrayMapEditor();
+                renderAll();
+              });
 
             // =========================================================
               // 外部画像（スプライト／BG）読込・自動保存・復元処理
