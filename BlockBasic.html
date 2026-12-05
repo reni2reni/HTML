@@ -1244,7 +1244,7 @@
     .array-edit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:3px 7px;width:100%;grid-column:1/-1}
     .array-edit-row{display:flex;align-items:center;gap:4px;min-width:0;width:100%;margin:1px 0}
     .array-edit-row input{min-width:0;height:25px;padding:2px 4px;font-size:11px;flex:1;width:1px}
-    .array-literal-input{display:block;width:100%;min-height:120px;resize:vertical;margin:8px 0;padding:10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg-input);color:var(--text-primary);font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;}
+    .array-literal-input{display:block;width:100%;min-height:38px;resize:vertical;margin:8px 0;padding:6px 10px;box-sizing:border-box;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg-input);color:var(--text-primary);font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;}
     .array-edit-row input[data-assignment-key="index1"],.array-edit-row input[data-assignment-key="index2"]{max-width:65px}
     .array-edit-row input[data-assignment-key="value"]{max-width:95px}
     .array-edit-row input:disabled{opacity:.35}
@@ -1449,7 +1449,6 @@
           <button class="ws-tab active" id="tabMain">📋 メインプログラム</button>
           <button class="ws-tab" id="tabSub">🧩 サブルーチン定義</button>
           <button class="ws-tab" id="btnBasicView">💻 BASICコード</button>
-          <button class="ws-tab" id="btnBasicView">💻 BASICコード</button>
           <button class="ws-tab" id="btnViewSprites">👾 スプライト画像一覧</button>
           <button class="ws-tab" id="btnViewBg">🌄 BG画像一覧</button>
         </div>
@@ -1645,7 +1644,7 @@
         id: 'string',
         title: '文字列',
         blocks: [
-          { type: 'print', icon: '📝', name: 'PRINT 文字表示', desc: '文字を描画（{式/変数}対応）' },
+          { type: 'print', icon: '📝', name: 'PRINT 表示', desc: '数値・変数・文字列(" ")を描画' },
           { type: 'input', icon: '⌨', name: 'INPUT 入力取得', desc: '入力ダイアログで変数へ格納' }
         ]
       },
@@ -3306,21 +3305,43 @@
       if (!blockContextMenuEl.contains(e.target)) hideBlockContextMenu();
     });
 
-    document.addEventListener('keydown', e => {
-      const ae = document.activeElement;
-      const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
-      if (isTyping) return;
+    // ★キーボードのコピー (CTRL+C) / 貼り付け (CTRL+V) リスナー
+      document.addEventListener('keydown', e => {
+        if (arrayMapModalEl.style.display !== 'flex') return;
 
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c' && selectedBlockId != null) {
-        const root = wsMode === 'main' ? program : subroutines;
-        const b = findBlock(root, selectedBlockId);
-        if (b) blockClipboard = JSON.parse(JSON.stringify(b));
-      }
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'v' && blockClipboard) {
-        e.preventDefault();
-        insertClipboardBlock();
-      }
-    });
+        // コピー (CTRL+C)
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+          if (!arrayMapSelection) return;
+          e.preventDefault();
+          const { r1, c1, r2, c2 } = arrayMapSelection;
+          const w = c2 - c1 + 1, h = r2 - r1 + 1;
+          const tiles = [];
+          for (let r = 0; r < h; r++) {
+            tiles[r] = [];
+            for (let c = 0; c < w; c++) {
+              tiles[r][c] = Number(arrayMapWorkingData[r1 + r]?.[c1 + c] ?? 0);
+            }
+          }
+          arrayMapClipboard = { w, h, tiles };
+          arrayMapStamp = arrayMapClipboard;
+          arrayMapSelectedLabelEl.textContent = `コピー完了：${w}×${h} マップ（MAP上でクリックして貼り付け）`;
+        }
+
+        // 貼り付け (CTRL+V)
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+          if (!arrayMapClipboard) return;
+          e.preventDefault();
+          arrayMapStamp = arrayMapClipboard;
+          arrayMapSelectedLabelEl.textContent = `貼り付け待機：${arrayMapStamp.w}×${arrayMapStamp.h}（MAP上でクリックして確定）`;
+        }
+
+        // 選択解除 (ESC)
+        if (e.key === 'Escape') {
+          arrayMapSelection = null;
+          arrayMapStamp = { w: 1, h: 1, tiles: [[arrayMapSelectedTile ?? 0]] };
+          renderArrayMapGrid();
+        }
+      });
 
     // =========================================================
     // 5. Left Palette Rendering & Math Template Insertion
@@ -4067,7 +4088,7 @@
         sub: '🧩 SUB サブルーチン定義',
         wait: '⏱ WAIT 待機', play: '🎵 PLAY 音楽再生（MML）', beep: '🔔 BEEP 単音再生',
         label: '🏷 LABEL ラベル',
-        print: '📝 PRINT 文字表示',
+        print: '📝 PRINT 表示',
         input: '⌨ INPUT 入力取得',
         clear: '🧽 CLS 画面クリア',
         point: '• PSET 点描画',
@@ -4107,7 +4128,7 @@
         case 'play': return `音色:${b.waveform ?? 0} / ${String(b.mml || '').slice(0, 36)}`;
         case 'beep': return `${b.frequency}Hz / ${b.duration}ms`;
         case 'label': return `${b.name}`;
-        case 'print': return `"${b.text}" (${b.x},${b.y}) ${colorDesc(b)}`;
+        case 'print': return `${b.text} (${b.x},${b.y}) ${colorDesc(b)}`;
         case 'input': return `"${b.prompt}" → ${b.variable}`;
         case 'clear': return '';
         case 'point': return `(${b.x},${b.y}) r:${b.size} ${colorDesc(b)}`;
@@ -4121,7 +4142,7 @@
         case 'sprite_show': return `番号:${b.number} X:${b.x} Y:${b.y} 倍率:${b.scale} 回転:${b.deg ?? 0}°`;
         case 'bg_register': return `番号:${b.number} / ${(b.body || []).length}タイル`;
         case 'bg_slot': return `BGタイル ${b.slot ?? 0}`;
-        case 'bg_show': return `番号:${b.number} X:${b.x} Y:${b.y}`;
+        case 'bg_show': return `番号:${b.number} マス:(${b.x},${b.y}) [1マス=${spriteSizePixels}px]`;
         case 'button': return `"${b.label}" [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
         case 'textbox': return `var:${b.variable} [${b.placement}/R${b.row}/${normalizeAlignMode(b.align)} X:${b.x} W:${b.width}]`;
         case 'number_input':
@@ -4342,7 +4363,7 @@
       let h = '';
       const c = (key, label, cls='narrow') => fld(key, label, item[key], cls, 'expr');
       switch (type) {
-        case 'print': h = fld('text','文字',item.text,'wide') + c('x','X') + c('y','Y') + c('size','サイズ') + colorControls({...item,type}); break;
+        case 'print': h = fld('text', '文字', item.text, 'wide', 'expr') + c('x', 'X') + c('y', 'Y') + c('size', 'サイズ') + colorControls({ ...item, type }); break;
         case 'point': h = c('x','X') + c('y','Y') + c('size','半径') + colorControls({...item,type}); break;
         case 'point_get': h = c('x','X') + c('y','Y') + fld('rVar','R格納変数',item.rVar,'','replace') + fld('gVar','G格納変数',item.gVar,'','replace') + fld('bVar','B格納変数',item.bVar,'','replace'); break;
         case 'rect': h = c('x', 'X') + c('y', 'Y') + c('w', '幅W') + c('h', '高H') + c('cx', '中心X(cx)') + c('cy', '中心Y(cy)') + angleFld('deg', '回転θ(度)', item.deg ?? '0') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
@@ -4457,11 +4478,9 @@
           case 'bg_show':
             fields = fld('number', 'BG番号', b.number ?? '0', 'narrow', 'expr') +
               `<button type="button" class="atlas-picker-trigger atlas-preview-btn" data-atlas-type="bg" title="現在の画像を表示。クリックで画像を変更" style="margin-right:4px;padding:2px;width:38px;height:38px;line-height:0;"><canvas width="32" height="32" style="display:block;width:32px;height:32px;image-rendering:pixelated;"></canvas></button>` +
-              fld('x', 'タイルX座標', b.x ?? '0', 'narrow', 'expr') + fld('y', 'タイルY座標', b.y ?? '0', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"bg\" ${(b.source ?? 'bg') === 'bg' ? 'selected' : ''}>BG画像</option><option value=\"sprite\" ${b.source === 'sprite' ? 'selected' : ''}>スプライト画像</option></select></label>`;
+              fld('x', 'マスX', b.x ?? '0', 'narrow', 'expr') + fld('y', 'マスY', b.y ?? '0', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"bg\" ${(b.source ?? 'bg') === 'bg' ? 'selected' : ''}>BG画像</option><option value=\"sprite\" ${b.source === 'sprite' ? 'selected' : ''}>スプライト画像</option></select></label>`;
             break;
-          case 'bg_show':
-            fields = fld('number', 'BG番号', b.number ?? '0', 'narrow', 'expr') + fld('x', 'タイルX座標', b.x ?? '0', 'narrow', 'expr') + fld('y', 'タイルY座標', b.y ?? '0', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"bg\" ${(b.source ?? 'bg') === 'bg' ? 'selected' : ''}>BG画像</option><option value=\"sprite\" ${b.source === 'sprite' ? 'selected' : ''}>スプライト画像</option></select></label>`;
-            break;
+          
           case 'screen': {
             const resolution = String(b.resolution ?? '1');
             const display = String(b.display ?? '1');
@@ -4566,7 +4585,7 @@
                 <button type="button" class="small-action-btn" data-act="add-array-row" ${b.inputMode === 'literal' ? 'hidden' : ''}>${esc(t('btnAddItem'))}</button>
               </div>` +
               (b.inputMode === 'literal'
-                ? `<textarea class="array-literal-input" data-array-literal="1" rows="5" spellcheck="false" placeholder="1次元: {1,2,3}&#10;2次元: {{1,2,3},{4,5,6}}">${esc(b.literal ?? (b.dimensions === '2' ? '{{0}}' : '{0}'))}</textarea>`
+                ? `<textarea class="array-literal-input" data-array-literal="1" rows="1" spellcheck="false" placeholder="1次元: {1,2,3}&#10;2次元: {{1,2,3},{4,5,6}}">${esc(b.literal ?? (b.dimensions === '2' ? '{{0}}' : '{0}'))}</textarea>`
                 : `<div class="array-edit-list">` + rows.map(a => `<div class="array-edit-row">
                 <span>[</span>
                 <input type="text" data-assignment-id="${a.id}" data-assignment-key="index1" value="${esc(a.index1 ?? '0')}" placeholder="A" aria-label="配列番号A">
@@ -4724,7 +4743,12 @@
             out.push(`${pad}REM --- END EVENT ---`);
             break;
           case 'print':
-            emitGroupedRows(out, pad, 'PRINT', multiRowsForBlock(b), item => `PRINT "${String(item.text ?? '').replace(/"/g, '""')}", ${item.x ?? 0}, ${item.y ?? 0}, ${item.size ?? 24}, ${formatColorExpr({ ...b, ...item })}`);
+            emitGroupedRows(out, pad, 'PRINT', multiRowsForBlock(b), item => {
+              const raw = String(item.text ?? '').trim();
+              const isQuoted = (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"));
+              const exprText = isQuoted ? raw : (/^[\w$+\-*/%().,\s]+$/.test(raw) && !raw.includes('{') ? raw : `"${raw.replace(/"/g, '""')}"`);
+              return `PRINT ${exprText}, ${item.x ?? 0}, ${item.y ?? 0}, ${item.size ?? 24}, ${formatColorExpr({ ...b, ...item })}`;
+            });
             break;
           case 'input':
             out.push(`${pad}INPUT "${String(b.prompt ?? '').replace(/"/g, '""')}", ${b.variable || 'A$'}`);
@@ -5915,9 +5939,18 @@
         });
         const arrayLiteralArea = nodeEl.querySelector('[data-array-literal]');
         if (arrayLiteralArea) {
+          const adjustHeight = () => {
+            arrayLiteralArea.style.height = 'auto';
+            arrayLiteralArea.style.height = Math.max(38, arrayLiteralArea.scrollHeight + 2) + 'px';
+          };
+          adjustHeight(); // 初期表示時の高さ調整
+
           const saveArrayLiteral = () => { blk.literal = arrayLiteralArea.value; };
           arrayLiteralArea.addEventListener('focus', () => { if (editStartSnapshot === null) editStartSnapshot = snapshotState(); });
-          arrayLiteralArea.addEventListener('input', saveArrayLiteral);
+          arrayLiteralArea.addEventListener('input', () => {
+            adjustHeight(); // 改行や文字増加に合わせて自動伸張
+            saveArrayLiteral();
+          });
           arrayLiteralArea.addEventListener('change', () => { saveArrayLiteral(); const prev = editStartSnapshot || snapshotState(), next = snapshotState(); if (prev !== next) recordUndo(prev); editStartSnapshot = null; });
         }
 
@@ -6601,10 +6634,22 @@
 
           case 'print': {
             for (const item of multiRowsForBlock(b)) {
-              const txt = renderTemplate(item.text, vars);
+              let txt;
+              const raw = String(item.text ?? '').trim();
+              if ((raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"))) {
+                txt = renderTemplate(raw.slice(1, -1), vars);
+              } else if (raw.includes('{')) {
+                txt = renderTemplate(raw, vars);
+              } else {
+                const v = evalExpr(raw, vars);
+                txt = (v === undefined || v === null) ? '' : String(v);
+              }
               const x = Number(evalExpr(item.x, vars)) || 0, y = Number(evalExpr(item.y, vars)) || 0;
               const sz = Math.max(8, Number(evalExpr(item.size, vars)) || 24);
-              activeDrawCtx.fillStyle = resolveBlockColor({ ...b, ...item }, vars); activeDrawCtx.font = `bold ${sz}px sans-serif`; activeDrawCtx.fillText(txt, x, y); markScreenDirty();
+              activeDrawCtx.fillStyle = resolveBlockColor({ ...b, ...item }, vars);
+              activeDrawCtx.font = `bold ${sz}px sans-serif`;
+              activeDrawCtx.fillText(txt, x, y);
+              markScreenDirty();
             }
             break;
           }
@@ -6710,15 +6755,23 @@
             const source = b.source === 'sprite' ? 'sprite' : 'bg';
             const map = source === 'sprite' ? spriteRegistry : bgRegistry;
             if (map.has(n)) {
-              // ★スプライト/BG描画ループを自動起動
               if (!screenSpritesEnabled) {
                 screenSpritesEnabled = true;
                 activeDrawCtx = screenBackCtx;
                 startScreenRefresh();
               }
-              const x = Number(evalExpr(b.x ?? 0, vars)) || 0, y = Number(evalExpr(b.y ?? 0, vars)) || 0;
+              // マス座標を画面ドット座標へ変換（8*8設定なら8倍、16*16設定なら16倍）
+              const tileGridSize = Math.max(8, Number(spriteSizePixels) || 8);
+              const tileX = Number(evalExpr(b.x ?? 0, vars)) || 0;
+              const tileY = Number(evalExpr(b.y ?? 0, vars)) || 0;
+
               if (!screenBgFrameOpen) { screenBgInstances = []; screenBgFrameOpen = true; }
-              screenBgInstances.push({ number: n, x: x * spriteSizePixels, y: y * spriteSizePixels, source });
+              screenBgInstances.push({
+                number: n,
+                x: Math.round(tileX * tileGridSize),
+                y: Math.round(tileY * tileGridSize),
+                source
+              });
               screenBackDirty = true;
             }
             break;
@@ -7960,10 +8013,16 @@
             const arrayMapSizeYEl = document.getElementById('arrayMapSizeY');
             const arrayMapSelectedLabelEl = document.getElementById('arrayMapSelectedLabel');
             let arrayMapTargetBlockId = null;
-            let arrayMapSelectedTile = null;
-            let arrayMapWorkingData = [];
+              let arrayMapSelectedTile = null;
+              let arrayMapWorkingData = [];
 
-            function drawArrayMapTilePreview(canvas, tileNo) {
+              // ★複数選択・コピー＆ペースト用ステート
+              let arrayMapStamp = { w: 1, h: 1, tiles: [[0]] }; // 配置するチップ矩形
+              let arrayMapSelection = null;                      // マップ上の選択範囲 {r1, c1, r2, c2}
+              let arrayMapClipboard = null;                      // コピーしたタイルデータ
+              let arrayMapGridCells = [];                        // 高速描画用セル参照 [row][col]
+
+              function drawArrayMapTilePreview(canvas, tileNo) {
               const pos = bgRegistry.get(Number(tileNo));
               const ctx = canvas.getContext('2d');
               const size = Math.max(8, Number(spriteSizePixels) || 8);
@@ -7972,90 +8031,248 @@
               ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, size, size);
               if (pos) ctx.drawImage(bgAtlasCanvas, pos.x, pos.y, size, size, 0, 0, size, size);
             }
-            function renderArrayMapTiles() {
+            // 【修正後】
+              function renderArrayMapTiles() {
                 arrayMapTilesEl.innerHTML = '';
-
                 const tileNos = Array.from(bgRegistry.keys()).sort((a, b) => a - b);
-
                 if (!tileNos.length) {
-                  arrayMapTilesEl.innerHTML =
-                    '<div style="color:#fbbf24;font-size:12px;">BG画像が登録されていません。先にBG画像を読み込んでください。</div>';
+                  arrayMapTilesEl.innerHTML = '<div style="color:#fbbf24;font-size:12px;">BG画像が登録されていません。先にBG画像を読み込んでください。</div>';
                   return;
                 }
-
-                // 元画像の1ドットを画面上の2×2ドットで表示
                 const sourceSize = Math.max(8, Number(spriteSizePixels) || 8);
                 const displaySize = sourceSize * 2;
-
-                // 8×8なら32列、16×16なら16列
                 const columns = Math.max(1, Math.floor(512 / displaySize));
+                arrayMapTilesEl.style.gridTemplateColumns = `repeat(${columns}, ${displaySize}px)`;
+                arrayMapTilesEl.style.maxHeight = `${displaySize * 4 + 12}px`;
+                arrayMapTilesEl.style.userSelect = 'none';
 
-                arrayMapTilesEl.style.gridTemplateColumns =
-                  `repeat(${columns}, ${displaySize}px)`;
+                let isTileDragging = false;
+                let tileStartPos = null;
 
-                // 最低4行分を表示し、残りはスクロール
-                arrayMapTilesEl.style.maxHeight =
-                  `${displaySize * 4 + 12}px`;
+                const tileButtons = new Map();
+
+                const updatePaletteSelectionUI = (r1, c1, r2, c2) => {
+                  tileButtons.forEach((btn, no) => {
+                    const col = no % columns;
+                    const row = Math.floor(no / columns);
+                    const isSelected = (row >= r1 && row <= r2 && col >= c1 && col <= c2);
+                    btn.style.borderColor = isSelected ? '#34d399' : '#526c8e';
+                    btn.style.boxShadow = isSelected ? '0 0 0 1px #34d399 inset' : 'none';
+                  });
+                };
 
                 tileNos.forEach(tileNo => {
+                  const col = tileNo % columns;
+                  const row = Math.floor(tileNo / columns);
                   const btn = document.createElement('button');
                   btn.type = 'button';
-
-                  btn.style.cssText = `
-      width:${displaySize}px;
-      height:${displaySize}px;
-      padding:0;
-      margin:0;
-      border:1px solid ${Number(arrayMapSelectedTile) === tileNo ? '#34d399' : '#526c8e'};
-      border-radius:2px;
-      background:#152235;
-      overflow:hidden;
-      cursor:pointer;
-    `;
-
+                  btn.style.cssText = `width:${displaySize}px;height:${displaySize}px;padding:0;margin:0;border:1px solid #526c8e;border-radius:2px;background:#152235;overflow:hidden;cursor:pointer;`;
                   const canvas = document.createElement('canvas');
-                  canvas.style.cssText = `
-      width:${displaySize}px;
-      height:${displaySize}px;
-      image-rendering:pixelated;
-      display:block;
-    `;
-
+                  canvas.style.cssText = `width:${displaySize}px;height:${displaySize}px;image-rendering:pixelated;display:block;pointer-events:none;`;
                   drawArrayMapTilePreview(canvas, tileNo);
-
-                  // 番号表示なし
                   btn.appendChild(canvas);
+                  tileButtons.set(tileNo, btn);
 
-                  btn.addEventListener('click', () => {
-                    arrayMapSelectedTile = tileNo;
-                    arrayMapSelectedLabelEl.textContent = `選択チップ：No.${tileNo}`;
-                    renderArrayMapTiles();
+                  btn.addEventListener('mousedown', e => {
+                    if (e.button !== 0) return;
+                    isTileDragging = true;
+                    tileStartPos = { row, col, no: tileNo };
+                    updatePaletteSelectionUI(row, col, row, col);
+                  });
+
+                  btn.addEventListener('mouseenter', e => {
+                    if (!isTileDragging || !tileStartPos) return;
+                    const r1 = Math.min(tileStartPos.row, row);
+                    const c1 = Math.min(tileStartPos.col, col);
+                    const r2 = Math.max(tileStartPos.row, row);
+                    const c2 = Math.max(tileStartPos.col, col);
+                    updatePaletteSelectionUI(r1, c1, r2, c2);
                   });
 
                   arrayMapTilesEl.appendChild(btn);
                 });
+
+                const finishTileDrag = e => {
+                  if (!isTileDragging || !tileStartPos) return;
+                  isTileDragging = false;
+                  const targetBtn = document.elementFromPoint(e.clientX, e.clientY)?.closest('#arrayMapTiles button');
+                  let endNo = tileStartPos.no;
+                  if (targetBtn) {
+                    for (const [no, b] of tileButtons.entries()) {
+                      if (b === targetBtn) { endNo = no; break; }
+                    }
+                  }
+                  const endCol = endNo % columns, endRow = Math.floor(endNo / columns);
+                  const r1 = Math.min(tileStartPos.row, endRow);
+                  const c1 = Math.min(tileStartPos.col, endCol);
+                  const r2 = Math.max(tileStartPos.row, endRow);
+                  const c2 = Math.max(tileStartPos.col, endCol);
+
+                  const w = c2 - c1 + 1, h = r2 - r1 + 1;
+                  const tiles = [];
+                  for (let r = 0; r < h; r++) {
+                    tiles[r] = [];
+                    for (let c = 0; c < w; c++) {
+                      const no = (r1 + r) * columns + (c1 + c);
+                      tiles[r][c] = tileNos.includes(no) ? no : 0;
+                    }
+                  }
+                  arrayMapStamp = { w, h, tiles };
+                  arrayMapSelectedTile = tiles[0][0];
+                  arrayMapSelectedLabelEl.textContent = `選択チップ：${w > 1 || h > 1 ? `${w}×${h} 矩形範囲` : `No.${arrayMapSelectedTile}`}`;
+                  updatePaletteSelectionUI(r1, c1, r2, c2);
+                };
+
+                window.removeEventListener('mouseup', finishTileDrag);
+                window.addEventListener('mouseup', finishTileDrag);
               }
-            function renderArrayMapGrid() {
+            // 【修正後】
+              function renderArrayMapGrid() {
                 const x = Math.max(1, Math.min(128, Math.floor(Number(arrayMapSizeXEl.value) || 1)));
                 const y = Math.max(1, Math.min(128, Math.floor(Number(arrayMapSizeYEl.value) || 1)));
                 arrayMapSizeXEl.value = x; arrayMapSizeYEl.value = y;
                 arrayMapWorkingData = Array.from({ length: y }, (_, row) => Array.from({ length: x }, (_, col) => Number(arrayMapWorkingData[row]?.[col] ?? 0)));
                 const cellSize = Math.max(22, Math.min(38, Math.floor(620 / x)));
-              arrayMapGridEl.style.gridTemplateColumns = `repeat(${x},${cellSize}px)`;
-              arrayMapGridEl.style.maxHeight = `${cellSize * 10 + 22}px`;
-              arrayMapGridEl.style.overflowY = 'auto';
-              arrayMapGridEl.style.overflowX = 'auto';
+                arrayMapGridEl.style.gridTemplateColumns = `repeat(${x},${cellSize}px)`;
+                arrayMapGridEl.style.maxHeight = `${cellSize * 10 + 22}px`;
+                arrayMapGridEl.style.overflowY = 'auto';
+                arrayMapGridEl.style.overflowX = 'auto';
+                arrayMapGridEl.style.userSelect = 'none';
                 arrayMapGridEl.innerHTML = '';
-                for (let row = 0; row < y; row++) for (let col = 0; col < x; col++) {
-                  const cell = document.createElement('button'); cell.type = 'button';
-                  cell.style.cssText = `width:${cellSize}px;height:${cellSize}px;padding:1px;border:1px solid #475569;border-radius:2px;background:#0b1220;`;
-                  const tileNo = arrayMapWorkingData[row][col];
-                  const canvas = document.createElement('canvas'); canvas.style.cssText = 'width:100%;height:100%;image-rendering:pixelated;display:block;';
-                  drawArrayMapTilePreview(canvas, tileNo); cell.appendChild(canvas);
-                  cell.title = `X:${col} Y:${row} = ${tileNo}`;
-                  cell.addEventListener('click', () => { if (arrayMapSelectedTile === null) return; arrayMapWorkingData[row][col] = Number(arrayMapSelectedTile); renderArrayMapGrid(); });
-                  arrayMapGridEl.appendChild(cell);
+                arrayMapGridCells = Array.from({ length: y }, () => []);
+
+                let isMouseDown = false;
+                let isDragging = false;
+                let dragStart = null;
+                let currentHoverPos = null;
+
+                // 画面上の選択枠＆配置プレビュー枠を再描画
+                const refreshCellHighlights = () => {
+                  for (let r = 0; r < y; r++) {
+                    for (let c = 0; c < x; c++) {
+                      const cell = arrayMapGridCells[r][c];
+                      if (!cell) continue;
+
+                      let isSelected = false;
+                      let isPreview = false;
+
+                      if (arrayMapSelection) {
+                        const { r1, c1, r2, c2 } = arrayMapSelection;
+                        isSelected = (r >= r1 && r <= r2 && c >= c1 && c <= c2);
+                      }
+
+                      if (currentHoverPos && arrayMapStamp) {
+                        const hr = currentHoverPos.r, hc = currentHoverPos.c;
+                        isPreview = (r >= hr && r < hr + arrayMapStamp.h && c >= hc && c < hc + arrayMapStamp.w);
+                      }
+
+                      if (isSelected) {
+                        cell.style.outline = '2px solid #38bdf8';
+                        cell.style.outlineOffset = '-2px';
+                        cell.style.zIndex = '5';
+                      } else if (isPreview) {
+                        cell.style.outline = '2px dashed #34d399';
+                        cell.style.outlineOffset = '-2px';
+                        cell.style.zIndex = '4';
+                      } else {
+                        cell.style.outline = 'none';
+                        cell.style.zIndex = '1';
+                      }
+                    }
+                  }
+                };
+
+                // 左上位置(r, c)に合わせてスタンプを一括配置
+                const applyStampAt = (topR, leftC) => {
+                  if (!arrayMapStamp || !arrayMapStamp.tiles) return;
+                  for (let sr = 0; sr < arrayMapStamp.h; sr++) {
+                    for (let sc = 0; sc < arrayMapStamp.w; sc++) {
+                      const tr = topR + sr, tc = leftC + sc;
+                      if (tr < y && tc < x) {
+                        const val = Number(arrayMapStamp.tiles[sr][sc] ?? 0);
+                        arrayMapWorkingData[tr][tc] = val;
+                        const canvas = arrayMapGridCells[tr][tc]?.querySelector('canvas');
+                        if (canvas) drawArrayMapTilePreview(canvas, val);
+                        if (arrayMapGridCells[tr][tc]) arrayMapGridCells[tr][tc].title = `X:${tc} Y:${tr} = ${val}`;
+                      }
+                    }
+                  }
+                };
+
+                for (let row = 0; row < y; row++) {
+                  for (let col = 0; col < x; col++) {
+                    const r = row, c = col;
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.style.cssText = `position:relative;width:${cellSize}px;height:${cellSize}px;padding:1px;border:1px solid #475569;border-radius:2px;background:#0b1220;cursor:crosshair;`;
+                    const tileNo = arrayMapWorkingData[r][c];
+                    const canvas = document.createElement('canvas');
+                    canvas.style.cssText = 'width:100%;height:100%;image-rendering:pixelated;display:block;pointer-events:none;';
+                    drawArrayMapTilePreview(canvas, tileNo);
+                    cell.appendChild(canvas);
+                    cell.title = `X:${c} Y:${r} = ${tileNo}`;
+
+                    // 左マウスダウン
+                    cell.addEventListener('mousedown', e => {
+                      if (e.button !== 0) return;
+                      isMouseDown = true;
+                      isDragging = false;
+                      dragStart = { r, c, clientX: e.clientX, clientY: e.clientY };
+                    });
+
+                    // マウス移動・ホバー
+                    cell.addEventListener('mouseenter', e => {
+                      currentHoverPos = { r, c };
+                      if (isMouseDown && dragStart) {
+                        const moveDist = Math.hypot(e.clientX - dragStart.clientX, e.clientY - dragStart.clientY);
+                        if (moveDist > 4 || dragStart.r !== r || dragStart.c !== c) {
+                          isDragging = true;
+                          arrayMapSelection = {
+                            r1: Math.min(dragStart.r, r),
+                            c1: Math.min(dragStart.c, c),
+                            r2: Math.max(dragStart.r, r),
+                            c2: Math.max(dragStart.c, c)
+                          };
+                        }
+                      }
+                      refreshCellHighlights();
+                    });
+
+                    // マウスアップ（クリックとドラッグを明確に分岐）
+                    cell.addEventListener('mouseup', e => {
+                      if (e.button !== 0 || !isMouseDown) return;
+                      isMouseDown = false;
+                      if (!isDragging) {
+                        // ★クリック確定：スタンプをまとめて配置
+                        applyStampAt(r, c);
+                        arrayMapSelection = null;
+                      }
+                      isDragging = false;
+                      dragStart = null;
+                      refreshCellHighlights();
+                    });
+
+                    // 右クリック（スポイト機能）
+                    cell.addEventListener('contextmenu', e => {
+                      e.preventDefault();
+                      const picked = arrayMapWorkingData[r][c];
+                      arrayMapStamp = { w: 1, h: 1, tiles: [[picked]] };
+                      arrayMapSelectedTile = picked;
+                      arrayMapSelectedLabelEl.textContent = `選択チップ：No.${picked}`;
+                      arrayMapSelection = null;
+                      renderArrayMapTiles();
+                      refreshCellHighlights();
+                    });
+
+                    arrayMapGridEl.appendChild(cell);
+                    arrayMapGridCells[r][c] = cell;
+                  }
                 }
+
+                arrayMapGridEl.addEventListener('mouseleave', () => {
+                  currentHoverPos = null;
+                  refreshCellHighlights();
+                });
               }
 
               // renderArrayMapGrid の外に置く
