@@ -35,6 +35,8 @@
             border-radius: 8px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
             max-width: 98vw;
+            max-height: 96vh; /* 縦幅を広げる */
+            overflow-y: auto;  /* 画面に入り切らない時はスクロール */
             width: max-content;
         }
 
@@ -373,26 +375,39 @@
                         min="0" max="100" value="0"><span class="val" id="redVal">0</span></div>
                 <div class="control-group"><label for="colorGreen" class="c-g">緑</label><input type="range"
                         id="colorGreen" min="0" max="100" value="0"><span class="val" id="greenVal">0</span></div>
-                <div class="control-group"><label for="colorBlue" class="c-b">青</label><input type="range"
-                        id="colorBlue" min="0" max="100" value="0"><span class="val" id="blueVal">0</span></div>
-                <div class="control-group"><label for="whiteHairRatio">白髪率</label><input type="range"
-                        id="whiteHairRatio" min="0" max="100" value="0"><span class="val"
-                        id="whiteHairRatioVal">0%</span></div>
+                <div class="control-group"><label for="colorBlue" class="c-b">青</label><input type="range" id="colorBlue" min="0"
+                        max="100" value="0"><span class="val" id="blueVal">0</span></div>
+                
+                <!-- ★追加：全体ぼかし (0=なし, 1〜50px) -->
+                <div class="control-group"><label for="globalBlur">全体ぼかし</label><input type="range" id="globalBlur" min="0" max="50"
+                        value="0"><span class="val" id="globalBlurVal">0</span></div>
+                
+                <!-- ★追加：毛全体の明るさ (-50% 〜 +50%) -->
+                <div class="control-group"><label for="hairBrightness">明るさ</label><input type="range" id="hairBrightness" min="-50"
+                        max="50" value="0"><span class="val" id="hairBrightnessVal">0%</span></div>
+                
+                <div class="control-group"><label for="whiteHairRatio">白髪率</label><input type="range" id="whiteHairRatio" min="0"
+                        max="100" value="0"><span class="val" id="whiteHairRatioVal">0%</span></div>
                 <div class="control-group" style="justify-content: flex-start; gap: 4px;">
                     <input type="checkbox" id="whiteHairTipOnly">
                     <label for="whiteHairTipOnly" style="min-width: auto; cursor: pointer;">先端50%</label>
                 </div>
-                <div class="control-group"><label for="strokeStabilizer">補正</label><input type="range"
-                        id="strokeStabilizer" min="1" max="10" value="5"><span class="val"
-                        id="strokeStabilizerVal">5</span></div>
-                <div class="control-group"><label for="hairLength">長さ</label><input type="range" id="hairLength" min="5"
-                        max="200" value="40"><span class="val" id="lengthVal">40</span></div>
-                <div class="control-group"><label for="strokeSpeed">スピード</label><input type="range" id="strokeSpeed"
-                        min="1" max="100" value="100"><span class="val" id="strokeSpeedVal">100</span></div>
-                <div class="control-group"><label for="hairOpacity">濃さ</label><input type="range" id="hairOpacity"
-                        min="0.1" max="1" step="0.1" value="0.8"><span class="val" id="opacityVal">0.8</span></div>
-                <div class="control-group"><label for="hairThickness">太さ</label><input type="range" id="hairThickness"
-                        min="0.1" max="2" step="0.1" value="1.5"><span class="val" id="thicknessVal">1.5</span></div>
+                <div class="control-group"><label for="strokeStabilizer">補正</label><input type="range" id="strokeStabilizer" min="1"
+                        max="10" value="5"><span class="val" id="strokeStabilizerVal">5</span></div>
+                
+                <!-- ★修正：maxを 500 に変更 -->
+                <div class="control-group"><label for="hairLength">長さ</label><input type="range" id="hairLength" min="5" max="500"
+                        value="40"><span class="val" id="lengthVal">40</span></div>
+                <div class="control-group"><label for="strokeSpeed">スピード</label><input type="range" id="strokeSpeed" min="1" max="100"
+                        value="100"><span class="val" id="strokeSpeedVal">100</span></div>
+                
+                <!-- ★修正：maxを 5 に変更 -->
+                <div class="control-group"><label for="hairOpacity">濃さ</label><input type="range" id="hairOpacity" min="0.1" max="5"
+                        step="0.1" value="0.8"><span class="val" id="opacityVal">0.8</span></div>
+                
+                <!-- ★修正：maxを 5 に変更 -->
+                <div class="control-group"><label for="hairThickness">太さ</label><input type="range" id="hairThickness" min="0.1" max="5"
+                        step="0.1" value="1.5"><span class="val" id="thicknessVal">1.5</span></div>
                 <div class="control-group"><label for="taperEffect">入減衰</label><input type="range" id="taperEffect"
                         min="0" max="100" value="0"><span class="val" id="taperVal">0</span></div>
                 <div class="control-group"><label for="hairGlobalScale">スケール</label><input type="range"
@@ -448,8 +463,10 @@
         const colorRed = document.getElementById('colorRed');
         const colorGreen = document.getElementById('colorGreen');
         const colorBlue = document.getElementById('colorBlue');
-        const whiteHairRatio = document.getElementById('whiteHairRatio');
-        const whiteHairTipOnly = document.getElementById('whiteHairTipOnly');
+            const globalBlur = document.getElementById('globalBlur');             // ★追加
+            const hairBrightness = document.getElementById('hairBrightness');     // ★追加
+            const whiteHairRatio = document.getElementById('whiteHairRatio');
+            const whiteHairTipOnly = document.getElementById('whiteHairTipOnly');
         const strokeStabilizer = document.getElementById('strokeStabilizer');
 
         const hairLength = document.getElementById('hairLength');
@@ -486,7 +503,19 @@
         bindSlider(colorRed, 'redVal');
         bindSlider(colorGreen, 'greenVal');
         bindSlider(colorBlue, 'blueVal');
-        whiteHairRatio.addEventListener('input', () => { document.getElementById('whiteHairRatioVal').textContent = `${whiteHairRatio.value}%`; });
+
+            // ★追加：スライダーを動かした瞬間に再描画(redraw)を呼んで全体に反映
+            globalBlur.addEventListener('input', (e) => {
+                document.getElementById('globalBlurVal').textContent = e.target.value;
+                redraw();
+            });
+            hairBrightness.addEventListener('input', (e) => {
+                const val = e.target.value;
+                document.getElementById('hairBrightnessVal').textContent = `${val > 0 ? '+' : ''}${val}%`;
+                redraw();
+            });
+
+            whiteHairRatio.addEventListener('input', () => { document.getElementById('whiteHairRatioVal').textContent = `${whiteHairRatio.value}%`; });
         bindSlider(strokeStabilizer, 'strokeStabilizerVal');
         bindSlider(hairLength, 'lengthVal');
         bindSlider(strokeSpeed, 'strokeSpeedVal');
@@ -632,13 +661,27 @@
         }
 
         function redraw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            if (state.img.src) {
-                ctx.drawImage(state.img, 0, 0, canvas.width, canvas.height);
-                ctx.drawImage(hairCanvas, 0, 0);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                if (state.img.src) {
+                    ctx.drawImage(state.img, 0, 0, canvas.width, canvas.height);
+
+                    // ★ぼかし と 明るさ(50%〜150%) のフィルターを毛レイヤー全体に適用
+                    const blurVal = parseFloat(globalBlur.value) || 0;
+                    const brightVal = 100 + (parseFloat(hairBrightness.value) || 0);
+
+                    const filters = [];
+                    if (blurVal > 0) filters.push(`blur(${blurVal}px)`);
+                    if (brightVal !== 100) filters.push(`brightness(${brightVal}%)`);
+
+                    if (filters.length > 0) {
+                        ctx.filter = filters.join(' ');
+                    }
+
+                    ctx.drawImage(hairCanvas, 0, 0);
+                    ctx.filter = 'none'; // フィルター解除
+                }
+                updateCanvasTransform();
             }
-            updateCanvasTransform();
-        }
 
         function getCanvasCoordinates(e) {
             const rect = dropArea.getBoundingClientRect();
@@ -761,6 +804,8 @@
                 colorRed.value = preset.cRed !== undefined ? preset.cRed : 0;
                 colorGreen.value = preset.cGreen !== undefined ? preset.cGreen : 0;
                 colorBlue.value = preset.cBlue !== undefined ? preset.cBlue : 0;
+                globalBlur.value = preset.globalBlur !== undefined ? preset.globalBlur : 0;             // ★追加
+                hairBrightness.value = preset.hairBrightness !== undefined ? preset.hairBrightness : 0; // ★追加
                 whiteHairRatio.value = preset.whiteHairRatio !== undefined ? preset.whiteHairRatio : 0;
                 whiteHairTipOnly.checked = preset.whiteHairTipOnly !== undefined ? preset.whiteHairTipOnly : false;
 
@@ -784,6 +829,11 @@
             document.getElementById('redVal').textContent = colorRed.value;
             document.getElementById('greenVal').textContent = colorGreen.value;
             document.getElementById('blueVal').textContent = colorBlue.value;
+            // ★追加：表示数値の更新
+            document.getElementById('globalBlurVal').textContent = globalBlur.value;
+            const bVal = hairBrightness.value;
+            document.getElementById('hairBrightnessVal').textContent = `${bVal > 0 ? '+' : ''}${bVal}%`;
+
             document.getElementById('whiteHairRatioVal').textContent = `${whiteHairRatio.value}%`;
             document.getElementById('lengthVal').textContent = hairLength.value;
             document.getElementById('strokeSpeedVal').textContent = strokeSpeed.value;
@@ -799,8 +849,10 @@
             document.getElementById('curlAmpVal').textContent = hairCurlAmp.value;
 
             updateDrawColorPreview();
+            redraw(); // ★追加：プリセット切り替え時に画面のぼかし・明るさフィルターも即反映
             localStorage.setItem('beard_selected_slot', slot);
         }
+        
 
         savePresetBtn.addEventListener('click', () => {
             const slot = presetSelect.value;
@@ -813,6 +865,8 @@
                 cRed: colorRed.value,
                 cGreen: colorGreen.value,
                 cBlue: colorBlue.value,
+                globalBlur: globalBlur.value,             // ★追加
+                hairBrightness: hairBrightness.value,     // ★追加
                 whiteHairRatio: whiteHairRatio.value,
                 whiteHairTipOnly: whiteHairTipOnly.checked,
                 length: hairLength.value,
