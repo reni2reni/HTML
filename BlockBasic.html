@@ -995,6 +995,8 @@
       height: 480px;
       aspect-ratio: auto;
       background: #ffffff;
+      image-rendering: pixelated;    /* ★ドット絵くっきり表示 */
+      image-rendering: crisp-edges;  /* ★レトロPC風輪郭強調 */
     }
 
     .canvas-overlay-layer {
@@ -1112,6 +1114,42 @@
       color: #94a3b8;
     }
 
+/* 256色パレットピッカー独自パネル */
+    .palette-picker-popup {
+      position: fixed;
+      z-index: 100006;
+      display: none;
+      background: #111c2b;
+      border: 1px solid #5eead4;
+      border-radius: 6px;
+      padding: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75);
+    }
+    .palette-grid-16 {
+      display: grid;
+      grid-template-columns: repeat(16, 12px);
+      grid-template-rows: repeat(16, 12px);
+      gap: 0;
+      width: 192px;
+      height: 192px;
+      cursor: crosshair;
+    }
+    .palette-cell {
+      width: 12px;
+      height: 12px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      outline: none;
+      display: block;
+    }
+    .palette-cell:hover {
+      outline: 1px solid #ffffff;
+      outline-offset: -1px;
+      z-index: 2;
+    }
+    
+    
     .drag-ghost {
       position: fixed;
       z-index: 99999;
@@ -1246,7 +1284,7 @@
     .multi-edit-row .var-input-wrap { flex: 1 1 0; width: auto; }
     .multi-edit-row .var-input-wrap > input { width: 100%; flex: 1 1 auto; }
 
-
+    
     /* ブロック配色モード */
     body[data-theme="night"] .blk-rule-start { background:#344d78; color:#edf3ff; }
     body[data-theme="night"] .blk-rule-event { background:#75405f; color:#fff0f6; }
@@ -1291,6 +1329,47 @@
     .multi-item-fields label.wide{min-width:180px}
     .multi-item>.small-action-btn{flex:0 0 auto;margin-top:3px}
 
+/* スプライト・BG画像ピッカー（16列/32列 コンパクト表示） */
+    .atlas-grid-box {
+      display: grid;
+      gap: 1px;
+      background: #1e293b;
+      padding: 4px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      overflow-y: auto;
+      max-height: 60vh;
+      width: max-content;
+      max-width: 100%;
+      margin: 0 auto;
+    }
+    .atlas-grid-box.cols-16 {
+      grid-template-columns: repeat(16, 24px);
+    }
+    .atlas-grid-box.cols-32 {
+      grid-template-columns: repeat(32, 16px);
+    }
+    .atlas-cell {
+      position: relative;
+      cursor: pointer;
+      background: #000000;
+      line-height: 0;
+      box-sizing: border-box;
+    }
+    .atlas-grid-box.cols-16 .atlas-cell { width: 24px; height: 24px; }
+    .atlas-grid-box.cols-32 .atlas-cell { width: 16px; height: 16px; }
+
+    .atlas-cell canvas {
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      display: block;
+    }
+    .atlas-cell:hover {
+      outline: 2px solid #38bdf8;
+      outline-offset: -1px;
+      z-index: 10;
+    }
 </style>
 </head>
 
@@ -1335,12 +1414,17 @@
           <button id="btnBasSave">BASICコードをTXT保存</button>
           <button id="btnBasLoad">BASICコードTXT読み込み</button>
           <hr>
+          <button id="btnLoadCustomSprite">👾 スプライト画像PNG読込</button>
+          <button id="btnLoadCustomBg">🌄 BG画像PNG読込</button>
+          <hr>
           <button id="btnLanguage">🌐 日本語 / English</button>
         </div>
       </details>
 
       <input type="file" id="basFileInput" accept=".txt,.bas,text/plain" hidden>
       <input type="file" id="backupFileInput" accept=".txt,text/plain" hidden>
+      <input type="file" id="customSpriteFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <input type="file" id="customBgFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
     </div>
   </header>
 
@@ -1363,6 +1447,9 @@
           <button class="ws-tab active" id="tabMain">📋 メインプログラム</button>
           <button class="ws-tab" id="tabSub">🧩 サブルーチン定義</button>
           <button class="ws-tab" id="btnBasicView">💻 BASICコード</button>
+          <button class="ws-tab" id="btnBasicView">💻 BASICコード</button>
+          <button class="ws-tab" id="btnViewSprites">👾 スプライト画像一覧</button>
+          <button class="ws-tab" id="btnViewBg">🌄 BG画像一覧</button>
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button class="small-action-btn" id="btnToggleAllSummary">▸ すべて簡易表示</button>
@@ -1449,7 +1536,25 @@
     <button type="button" data-menu-act="cut">切り取り</button>
     <button type="button" data-menu-act="paste">貼り付け</button>
   </div>
-
+  <div id="palettePickerPopup" class="palette-picker-popup" role="dialog">
+    <div id="paletteGrid16" class="palette-grid-16"></div>
+  </div>
+  <div id="imageAtlasModal" class="modal-backdrop" style="display:none; align-items:center; justify-content:center;">
+    <div class="modal-box"
+      style="width:auto; max-width:90vw; max-height:85vh; display:flex; flex-direction:column; padding:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:8px;">
+        <h3 id="atlasModalTitle" style="margin:0; font-size:15px; color:#6ee7b7;">👾 登録画像一覧</h3>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:12px; color:var(--text-muted);">列数:</span>
+          <button type="button" id="btnCols16" style="padding:2px 8px; font-size:12px;">16列</button>
+          <button type="button" id="btnCols32" style="padding:2px 8px; font-size:12px;">32列</button>
+          <button type="button" id="btnAtlasModalClose"
+            style="padding:2px 8px; font-size:16px; margin-left:8px;">✕</button>
+        </div>
+      </div>
+      <div id="atlasItemsGrid" class="atlas-grid-box cols-16"></div>
+    </div>
+  </div>
   <script>
     // =========================================================
     // 1. Palette Categories & Block Definitions
@@ -1494,7 +1599,7 @@
           { sig: 'HEX_G(hex)', insert: 'HEX_G(', desc: 'カラーコード数値からG成分' },
           { sig: 'HEX_B(hex)', insert: 'HEX_B(', desc: 'カラーコード数値からB成分' },
           { sig: 'RGBHEX(r,g,b)', insert: 'RGBHEX(', desc: 'RGBをカラーコード整数に変換（0xFFFFFF）' },
-          { sig: 'PAL(n)', insert: 'PAL(', desc: '256色パレット（0〜255）' }
+          { sig: 'PAL(n)', insert: 'PAL(', desc: '256色パレット' }
         ]
       },
       {
@@ -2034,7 +2139,7 @@
       '幅W': 'Width W',
       '高H': 'Height H',
       '中心基準(0=左上/1=中心)': 'Center Mode(0=TL/1=Center)',
-      '塗り指定（枠=0 / 塗る=1・変数可）': 'Fill (0=Stroke / 1=Fill)',
+      '塗り指定（枠=0 / 塗る=1）': 'Fill (0=Stroke / 1=Fill)',
       '中心X': 'Center X',
       '中心Y': 'Center Y',
       '中心X(cx)': 'Pivot X(cx)',
@@ -2053,8 +2158,6 @@
       'TEXT色': 'Text Color',
       '背景色': 'Background Color',
       'パレット番号': 'Palette Index',
-      'パレット番号(0〜255・変数可)': 'Palette Index (0–255; expression/variable)',
-      'パレット番号(0〜255・変数可)': 'Palette Index (0–255; expr/var)',
       '最小': 'Minimum',
       '最大': 'Maximum',
       '刻み': 'Step',
@@ -2113,7 +2216,7 @@
       'TEXTのみ': 'Text Only',
       'TEXT＋グラフィック': 'Text + Graphics',
       'TEXT＋グラフィック＋スプライト': 'Text + Graphics + Sprites',
-      '256色パレット(0〜255)': '256-Color Palette (0–255)',
+      '256色パレット': '256-Color Palette',
       '256色レインボーパレット': '256-color rainbow palette',
       'ON': 'ON', 'OFF': 'OFF'
     };
@@ -2283,6 +2386,7 @@
     screenBackCanvas.width = mainCanvasEl.width;
     screenBackCanvas.height = mainCanvasEl.height;
     const screenBackCtx = screenBackCanvas.getContext('2d');
+    screenBackCtx.imageSmoothingEnabled = false;
     let screenRefreshRaf = 0;
     let screenRefreshLastTime = 0;
     let screenRefreshRunning = false;
@@ -2305,7 +2409,24 @@
     let bgRegistry = new Map();
     let screenBgInstances = [];
     let screenBgFrameOpen = false;
-    function resetSpriteAtlas(size = spriteSizePixels) { spriteSizePixels = size === 16 ? 16 : 8; spriteAtlasCanvas = document.createElement('canvas'); spriteAtlasCanvas.width = 256; spriteAtlasCanvas.height = spriteSizePixels; spriteAtlasCtx = spriteAtlasCanvas.getContext('2d'); spriteRegistry = new Map(); bgAtlasCanvas = document.createElement('canvas'); bgAtlasCanvas.width = 256; bgAtlasCanvas.height = spriteSizePixels; bgAtlasCtx = bgAtlasCanvas.getContext('2d'); bgRegistry = new Map(); }
+    function resetSpriteAtlas(size = spriteSizePixels) {
+        spriteSizePixels = size === 16 ? 16 : 8;
+        spriteAtlasCanvas = document.createElement('canvas');
+        spriteAtlasCanvas.width = 256;
+        spriteAtlasCanvas.height = spriteSizePixels;
+        spriteAtlasCtx = spriteAtlasCanvas.getContext('2d');
+        spriteRegistry = new Map();
+        bgAtlasCanvas = document.createElement('canvas');
+        bgAtlasCanvas.width = 256;
+        bgAtlasCanvas.height = spriteSizePixels;
+        bgAtlasCtx = bgAtlasCanvas.getContext('2d');
+        bgRegistry = new Map();
+
+        // ★保存・読み込み済みの画像があれば即座に再適用して復元
+        if (typeof restoreCachedCustomAtlas === 'function') {
+          restoreCachedCustomAtlas();
+        }
+      }
     function ensureSpriteAtlasRow(row) { const h = (row + 1) * spriteSizePixels; if (spriteAtlasCanvas.height < h) { const old = spriteAtlasCanvas; const next = document.createElement('canvas'); next.width = 256; next.height = h; next.getContext('2d').drawImage(old, 0, 0); spriteAtlasCanvas = next; spriteAtlasCtx = next.getContext('2d'); } }
     function ensureBgAtlasRow(row) { const h = (row + 1) * spriteSizePixels; if (bgAtlasCanvas.height < h) { const old = bgAtlasCanvas; const next = document.createElement('canvas'); next.width = 256; next.height = h; next.getContext('2d').drawImage(old, 0, 0); bgAtlasCanvas = next; bgAtlasCtx = next.getContext('2d'); } }
     const execStatusEl = document.getElementById('execStatus');
@@ -2849,9 +2970,12 @@
     }
 
     function evalExpr(raw, vars) {
-      if (typeof raw === 'number') return raw;
-      const text = String(raw ?? '').trim();
-      if (text === '') return 0;
+        if (typeof raw === 'number') return raw;
+        if (typeof raw === 'boolean') return raw ? 1 : 0; // ★追加
+        const text = String(raw ?? '').trim();
+        if (text.toLowerCase() === 'true') return 1;       // ★追加
+        if (text.toLowerCase() === 'false') return 0;      // ★追加
+        if (text === '') return 0;
 
       if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
         return text.slice(1, -1);
@@ -2951,6 +3075,8 @@
             if (!fn) throw new Error(`未対応の関数: ${ident}`);
             return Number(fn(...args));
           }
+          if (ident.toLowerCase() === 'true') return 1;
+          if (ident.toLowerCase() === 'false') return 0;
           if (ident === 'PI') return Math.PI;
           if (Object.prototype.hasOwnProperty.call(vars, ident)) {
             const num = Number(vars[ident]);
@@ -3760,15 +3886,15 @@
         <option value="screen" ${mode === 'screen' ? 'selected' : ''}>SCREEN TEXT色</option>
         <option value="picker" ${mode === 'picker' ? 'selected' : ''}>Picker</option>
         <option value="rgb" ${mode === 'rgb' ? 'selected' : ''}>${esc(trOptionText('RGB(変数可)'))}</option>
-        <option value="palette" ${mode === 'palette' ? 'selected' : ''}>${esc(trOptionText('256色パレット(0〜255)'))}</option>
+        <option value="palette" ${mode === 'palette' ? 'selected' : ''}>${esc(trOptionText('256色パレット'))}</option>
         <option value="expr" ${mode === 'expr' ? 'selected' : ''}>${esc(trOptionText('式を保持'))}</option>
       </select></label>`;
       if (mode === 'screen') return modeSel;
       if (mode === 'expr') return modeSel + fld('colorExpr', '色の式', b.colorExpr ?? 'RGB(0, 0, 0)', '', 'expr');
       if (mode === 'palette') {
         const idx = b.paletteIndex ?? '0';
-        return modeSel + fld('paletteIndex', 'パレット番号(0〜255・変数可)', idx, 'narrow', 'expr') +
-          `<span title="${esc(trOptionText('256色レインボーパレット'))}" style="display:inline-block;width:24px;height:24px;border:1px solid #334155;border-radius:5px;background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red)"></span>`;
+        return modeSel + fld('paletteIndex', 'パレット番号', idx, 'narrow', 'expr') +
+          `<button type="button" class="palette-picker-trigger" title="${esc(trOptionText('256色レインボーパレット'))}" style="width:24px;height:24px;padding:0;border:1px solid #334155;border-radius:5px;background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;flex:0 0 auto;"></button>`;
       }
       if (mode === 'rgb') {
         return modeSel +
@@ -3785,7 +3911,9 @@
       const mode = b[modeKey] || 'picker';
       let html = `<div class="screen-color-group"><strong>${esc(trFieldLabel(caption))}</strong><label>${esc(trFieldLabel('色指定'))}<select data-key="${modeKey}"><option value="picker" ${mode==='picker'?'selected':''}>${esc(trOptionText('Picker'))}</option><option value="rgb" ${mode==='rgb'?'selected':''}>${esc(trOptionText('RGB(変数可)'))}</option><option value="palette" ${mode==='palette'?'selected':''}>${esc(trOptionText('256色パレット'))}</option><option value="expr" ${mode==='expr'?'selected':''}>${esc(trOptionText('式を保持'))}</option></select></label>`;
       if (mode === 'rgb') html += fld(`${cap}R`, 'R', b[`${cap}R`] ?? '0', 'narrow', 'expr') + fld(`${cap}G`, 'G', b[`${cap}G`] ?? '0', 'narrow', 'expr') + fld(`${cap}B`, 'B', b[`${cap}B`] ?? '0', 'narrow', 'expr');
-      else if (mode === 'palette') html += fld(palKey, 'パレット番号', b[palKey] ?? '0', 'narrow', 'expr');
+      else if (mode === 'palette') html += fld(palKey, 'パレット番号', b[palKey] ?? '0', 'narrow', 'expr') +
+        `<button type="button" class="palette-picker-trigger" title="${esc(trOptionText('256色レインボーパレット'))}" style="width:24px;height:24px;padding:0;border:1px solid #334155;border-radius:5px;background:linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,red);cursor:pointer;flex:0 0 auto;"></button>`;
+
       else if (mode === 'expr') html += fld(exprKey, '色の式', b[exprKey] ?? '#ffffff', '', 'expr');
       else html += `<label>${esc(trFieldLabel('色'))}<input type="color" data-key="${colorKey}" value="${esc(hexOrDefault(b[colorKey] || (prefix==='text'?'#0f172a':'#ffffff')))}"></label>`;
       return html + '</div>';
@@ -4102,8 +4230,8 @@
         case 'print': h = fld('text','文字',item.text,'wide') + c('x','X') + c('y','Y') + c('size','サイズ') + colorControls({...item,type}); break;
         case 'point': h = c('x','X') + c('y','Y') + c('size','半径') + colorControls({...item,type}); break;
         case 'point_get': h = c('x','X') + c('y','Y') + fld('rVar','R格納変数',item.rVar,'','replace') + fld('gVar','G格納変数',item.gVar,'','replace') + fld('bVar','B格納変数',item.bVar,'','replace'); break;
-        case 'rect': h = c('x', 'X') + c('y', 'Y') + c('w', '幅W') + c('h', '高H') + c('cx', '中心X(cx)') + c('cy', '中心Y(cy)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({ ...item, type }); break;
-        case 'circle': h = c('x', '中心X') + c('y', '中心Y') + c('r', '半径R') + c('ex', '比率X(ex)') + c('ey', '比率Y(ey)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1・変数可）') + colorControls({ ...item, type }); break;
+        case 'rect': h = c('x', 'X') + c('y', 'Y') + c('w', '幅W') + c('h', '高H') + c('cx', '中心X(cx)') + c('cy', '中心Y(cy)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
+        case 'circle': h = c('x', '中心X') + c('y', '中心Y') + c('r', '半径R') + c('ex', '比率X(ex)') + c('ey', '比率Y(ey)') + c('deg', '回転θ(度)') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
         case 'line': h = c('x1','X1') + c('y1','Y1') + c('x2','X2') + c('y2','Y2') + c('width','太さ') + colorControls({...item,type}); break;
         case 'button': h = fld('label','表示文字',item.label) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
         case 'textbox': h = fld('variable','変数',item.variable,'','replace') + fld('placeholder','案内',trFieldValue(item.placeholder)) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
@@ -4200,14 +4328,18 @@
             nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
             break;
           case 'sprite_show':
-            fields = fld('number', 'スプライト番号', b.number ?? '0', 'narrow', 'expr') + fld('x', '表示X座標', b.x ?? '0', 'narrow', 'expr') + fld('y', '表示Y座標', b.y ?? '0', 'narrow', 'expr') + fld('scale', '表示倍率', b.scale ?? '1', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"sprite\" ${(b.source ?? 'sprite') === 'sprite' ? 'selected' : ''}>スプライト画像</option><option value=\"bg\" ${b.source === 'bg' ? 'selected' : ''}>BG画像</option></select></label>`;
+            fields = fld('number', 'スプライト番号', b.number ?? '0', 'narrow', 'expr') +
+              `<button type="button" class="atlas-picker-trigger atlas-preview-btn" data-atlas-type="sprite" title="現在の画像を表示。クリックで画像を変更" style="margin-right:4px;padding:2px;width:38px;height:38px;line-height:0;"><canvas width="32" height="32" style="display:block;width:32px;height:32px;image-rendering:pixelated;"></canvas></button>` +
+              fld('x', '表示X座標', b.x ?? '0', 'narrow', 'expr') + fld('y', '表示Y座標', b.y ?? '0', 'narrow', 'expr') + fld('scale', '表示倍率', b.scale ?? '1', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"sprite\" ${(b.source ?? 'sprite') === 'sprite' ? 'selected' : ''}>スプライト画像</option><option value=\"bg\" ${b.source === 'bg' ? 'selected' : ''}>BG画像</option></select></label>`;
             break;
           case 'bg_register':
             fields = fld('number', '開始BG番号', b.number ?? '0', 'narrow', 'expr');
             nested = `<div class="sprite-slot-list">${(b.body || []).map((slot, i) => `<div class="sprite-slot-wrap"><div class="nested-label">BGタイル ${i + 1}（番号 ${esc(Number.isFinite(Number(b.number)) ? String(Number(b.number) + i) : `${b.number}+${i}`)}）</div>${renderBlocksHtml([slot])}</div>`).join('')}</div>`;
             break;
-          case 'bg_slot':
-            nested = `<div class="nested-dropzone" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>`;
+          case 'bg_show':
+            fields = fld('number', 'BG番号', b.number ?? '0', 'narrow', 'expr') +
+              `<button type="button" class="atlas-picker-trigger atlas-preview-btn" data-atlas-type="bg" title="現在の画像を表示。クリックで画像を変更" style="margin-right:4px;padding:2px;width:38px;height:38px;line-height:0;"><canvas width="32" height="32" style="display:block;width:32px;height:32px;image-rendering:pixelated;"></canvas></button>` +
+              fld('x', 'タイルX座標', b.x ?? '0', 'narrow', 'expr') + fld('y', 'タイルY座標', b.y ?? '0', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"bg\" ${(b.source ?? 'bg') === 'bg' ? 'selected' : ''}>BG画像</option><option value=\"sprite\" ${b.source === 'sprite' ? 'selected' : ''}>スプライト画像</option></select></label>`;
             break;
           case 'bg_show':
             fields = fld('number', 'BG番号', b.number ?? '0', 'narrow', 'expr') + fld('x', 'タイルX座標', b.x ?? '0', 'narrow', 'expr') + fld('y', 'タイルY座標', b.y ?? '0', 'narrow', 'expr') + `<label>読み出す画像<select data-key=\"source\"><option value=\"bg\" ${(b.source ?? 'bg') === 'bg' ? 'selected' : ''}>BG画像</option><option value=\"sprite\" ${b.source === 'sprite' ? 'selected' : ''}>スプライト画像</option></select></label>`;
@@ -5178,6 +5310,7 @@
         : '';
 
       wsBodyEl.innerHTML = setupPart + renderBlocksHtml(root) + emptyPart;
+      syncAtlasPreviewButtons();
       fitBlockParameterWidths(wsBodyEl);
       // 入力中も文字列の長さに応じて即時に幅を追従させる
       wsBodyEl.querySelectorAll('input:not([type="color"])').forEach(inp => {
@@ -5696,6 +5829,7 @@
         // ROBON.htmlと同様、表Canvasを毎フレーム消去して完成済みの画面を再描画する。
         // 裏Canvasは保持し、スプライトは登録画像から毎フレーム描き直す。
         ctx.save();
+        ctx.imageSmoothingEnabled = false;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, mainCanvasEl.width, mainCanvasEl.height);
         ctx.fillStyle = screenBackgroundColor;
@@ -6318,6 +6452,16 @@
               const previousCtx = activeDrawCtx, previousSprite = activeSpriteDrawing, previousGraphics = screenGraphicsEnabled;
               activeDrawCtx = offCtx; activeSpriteDrawing = true; screenGraphicsEnabled = true;
               try { await executeSequence(slot.body || [], vars, callCtx, sessionId); } finally { activeDrawCtx = previousCtx; activeSpriteDrawing = previousSprite; screenGraphicsEnabled = previousGraphics; }
+
+              // ★パレット0番（黒）を透明色として抜く
+              const offData = offCtx.getImageData(0, 0, spriteSizePixels, spriteSizePixels);
+              for (let px = 0; px < offData.data.length; px += 4) {
+                if (offData.data[px] === 0 && offData.data[px + 1] === 0 && offData.data[px + 2] === 0) {
+                  offData.data[px + 3] = 0;
+                }
+              }
+              offCtx.putImageData(offData, 0, 0);
+
               spriteAtlasCtx.clearRect(col * spriteSizePixels, row * spriteSizePixels, spriteSizePixels, spriteSizePixels);
               spriteAtlasCtx.drawImage(off, col * spriteSizePixels, row * spriteSizePixels);
               spriteRegistry.set(spriteNo, { x: col * spriteSizePixels, y: row * spriteSizePixels });
@@ -6335,6 +6479,16 @@
               const previousCtx = activeDrawCtx, previousSprite = activeSpriteDrawing, previousGraphics = screenGraphicsEnabled;
               activeDrawCtx = offCtx; activeSpriteDrawing = true; screenGraphicsEnabled = true;
               try { await executeSequence(slot.body || [], vars, callCtx, sessionId); } finally { activeDrawCtx = previousCtx; activeSpriteDrawing = previousSprite; screenGraphicsEnabled = previousGraphics; }
+
+              // ★パレット0番（黒）を透明色として抜く
+              const offData = offCtx.getImageData(0, 0, spriteSizePixels, spriteSizePixels);
+              for (let px = 0; px < offData.data.length; px += 4) {
+                if (offData.data[px] === 0 && offData.data[px + 1] === 0 && offData.data[px + 2] === 0) {
+                  offData.data[px + 3] = 0;
+                }
+              }
+              offCtx.putImageData(offData, 0, 0);
+
               bgAtlasCtx.clearRect(col * spriteSizePixels, row * spriteSizePixels, spriteSizePixels, spriteSizePixels);
               bgAtlasCtx.drawImage(off, col * spriteSizePixels, row * spriteSizePixels);
               bgRegistry.set(tileNo, { x: col * spriteSizePixels, y: row * spriteSizePixels });
@@ -6345,10 +6499,17 @@
             const n = Math.max(0, Math.floor(Number(evalExpr(b.number ?? 0, vars)) || 0));
             const source = b.source === 'sprite' ? 'sprite' : 'bg';
             const map = source === 'sprite' ? spriteRegistry : bgRegistry;
-            if (map.has(n) && screenGraphicsEnabled && screenSpritesEnabled) {
+            if (map.has(n)) {
+              // ★スプライト/BG描画ループを自動起動
+              if (!screenSpritesEnabled) {
+                screenSpritesEnabled = true;
+                activeDrawCtx = screenBackCtx;
+                startScreenRefresh();
+              }
               const x = Number(evalExpr(b.x ?? 0, vars)) || 0, y = Number(evalExpr(b.y ?? 0, vars)) || 0;
               if (!screenBgFrameOpen) { screenBgInstances = []; screenBgFrameOpen = true; }
               screenBgInstances.push({ number: n, x: x * spriteSizePixels, y: y * spriteSizePixels, source });
+              screenBackDirty = true;
             }
             break;
           }
@@ -6357,11 +6518,15 @@
             const source = b.source === 'bg' ? 'bg' : 'sprite';
             const spriteMap = source === 'bg' ? bgRegistry : spriteRegistry;
             const pos = spriteMap.get(n);
-            if (pos && screenGraphicsEnabled && screenSpritesEnabled) {
+            if (pos) {
+              // ★スプライト/BG描画ループを自動起動
+              if (!screenSpritesEnabled) {
+                screenSpritesEnabled = true;
+                activeDrawCtx = screenBackCtx;
+                startScreenRefresh();
+              }
               const x = Number(evalExpr(b.x ?? 0, vars)) || 0, y = Number(evalExpr(b.y ?? 0, vars)) || 0;
               const scale = Math.max(0.01, Number(evalExpr(b.scale ?? 1, vars)) || 1);
-              // WAITをまたいだ最初のSPRITE SHOWで前フレームのスプライト群を置き換える。
-              // 同じフレーム内の複数SPRITE SHOWはすべて一緒に表示する。
               if (!screenSpriteFrameOpen) {
                 screenSpriteInstances = [];
                 screenSpriteFrameOpen = true;
@@ -6407,9 +6572,10 @@
               activeDrawCtx.strokeStyle = col;
               activeDrawCtx.lineWidth = 2;
 
-              const fm = Number(evalExpr(item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0'), vars));
-              // 回転軸から見て左上(-cx, -cy)を基準に幅w・高hを描画
-              if (fm === 1) {
+              const fm = evalExpr(item.fill ?? '0', vars);
+              const isFilled = fm === 1 || fm === true || String(fm).trim() === '1' || String(fm).trim().toLowerCase() === 'true';
+
+              if (isFilled) {
                 activeDrawCtx.fillRect(-cx, -cy, w, h);
               } else {
                 activeDrawCtx.strokeRect(-cx, -cy, w, h);
@@ -6441,8 +6607,10 @@
               activeDrawCtx.beginPath();
               activeDrawCtx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
 
-              const fm = Number(evalExpr(item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0'), vars));
-              if (fm === 1) activeDrawCtx.fill();
+              const rawFill = typeof item.fill === 'boolean' ? item.fill : evalExpr(item.fill ?? '0', vars);
+              const isFilled = rawFill === true || rawFill === 1 || String(rawFill).trim().toLowerCase() === 'true' || String(rawFill).trim() === '1';
+
+              if (isFilled) activeDrawCtx.fill();
               else activeDrawCtx.stroke();
             }
             markScreenDirty();
@@ -6842,8 +7010,9 @@
         };
         scan(program);
         scan(subroutines);
-        if (!registrations.length && !bgRegistrations.length) return;
+        // SCREEN MODE の保存設定は、画像登録ブロックがなくても起動時に反映する。
         resetSpriteAtlas(savedSize);
+        if (!registrations.length && !bgRegistrations.length) return;
         const preloadVars = { __color: '#0f172a', __textColor: '#0f172a' };
         for (const sv of setupVars || []) {
           const key = String(sv.name || '').trim();
@@ -6857,6 +7026,45 @@
       } catch (e) {
         // 起動時のプレビュー用プリロードに失敗しても、通常実行には影響させない。
       }
+    }
+
+    function applyRestoredScreenSettings() {
+      let screenBlock = null;
+      const scan = list => {
+        for (const b of (list || [])) {
+          if (!screenBlock && b.type === 'screen') screenBlock = b;
+          if (!screenBlock) { scan(b.body); scan(b.elseBody); }
+          if (!screenBlock && Array.isArray(b.cases)) for (const c of b.cases) scan(c.body);
+          if (screenBlock) return;
+        }
+      };
+      scan(program);
+      if (!screenBlock) scan(subroutines);
+      if (!screenBlock) return;
+
+      const vars = { __color: '#0f172a', __textColor: '#0f172a' };
+      for (const sv of setupVars || []) {
+        const key = String(sv.name || '').trim();
+        if (key) vars[key] = evalExpr(sv.value, vars);
+      }
+      const res = Number(evalExpr(screenBlock.resolution ?? 1, vars)) === 0 ? 0 : 1;
+      const mode = Number(evalExpr(screenBlock.display ?? 1, vars));
+      const requestedSize = Number(evalExpr(screenBlock.spriteSize ?? 0, vars)) === 1 ? 16 : 8;
+      if (requestedSize !== spriteSizePixels) resetSpriteAtlas(requestedSize);
+      screenGraphicsEnabled = mode !== 0;
+      screenSpritesEnabled = mode === 3;
+      screenBackgroundColor = resolveScreenColor(screenBlock, vars, 'bg');
+      vars.__textColor = resolveScreenColor(screenBlock, vars, 'text');
+      vars.__bgColor = screenBackgroundColor;
+      screenScale = res === 0 ? 2 : 1;
+      ctx.setTransform(screenScale, 0, 0, screenScale, 0, 0);
+      if (screenSpritesEnabled) {
+        screenBackCtx.setTransform(screenScale, 0, 0, screenScale, 0, 0);
+        activeDrawCtx = screenBackCtx;
+      } else {
+        activeDrawCtx = ctx;
+      }
+      clearScreenOnly();
     }
 
     async function runProgram() {
@@ -7265,10 +7473,400 @@
           obs.observe(document.body, { childList: true, subtree: true });
         }
 
+        // =========================================================
+          // 256色パレット（16×16）独自パネル処理
+          // =========================================================
+          const palettePickerPopupEl = document.getElementById('palettePickerPopup');
+          const paletteGrid16El = document.getElementById('paletteGrid16');
+          let activePaletteTargetInput = null;
+
+          // 16×16マス（1マス6×6px）を生成
+          if (paletteGrid16El) {
+            paletteGrid16El.innerHTML = BMP_PALETTE.map((hex, idx) =>
+              `<div class="palette-cell" data-pal-idx="${idx}" style="background-color:${hex};" title="No.${idx} (${hex})"></div>`
+            ).join('');
+          }
+
+          function openPalettePicker(btnEl, targetInput) {
+            activePaletteTargetInput = targetInput;
+            palettePickerPopupEl.style.display = 'block';
+
+            const rect = btnEl.getBoundingClientRect();
+            const popW = palettePickerPopupEl.offsetWidth || 210;
+            const popH = palettePickerPopupEl.offsetHeight || 210;
+
+            // 画面端で見切れないように位置調整
+            let left = rect.right + 6;
+            if (left + popW > window.innerWidth - 8) {
+              left = Math.max(8, rect.left - popW - 6);
+            }
+            let top = rect.top;
+            if (top + popH > window.innerHeight - 8) {
+              top = Math.max(8, window.innerHeight - popH - 8);
+            }
+
+            palettePickerPopupEl.style.left = `${left}px`;
+            palettePickerPopupEl.style.top = `${top}px`;
+          }
+
+          function hidePalettePicker() {
+            palettePickerPopupEl.style.display = 'none';
+            activePaletteTargetInput = null;
+          }
+
+          // パレットマスをクリックして番号をセット
+          paletteGrid16El?.addEventListener('click', e => {
+            const cell = e.target.closest('[data-pal-idx]');
+            if (!cell || !activePaletteTargetInput) return;
+            const idx = cell.dataset.palIdx;
+
+            if (editStartSnapshot === null) editStartSnapshot = snapshotState();
+            activePaletteTargetInput.value = idx;
+            activePaletteTargetInput.dispatchEvent(new Event('input', { bubbles: true }));
+            activePaletteTargetInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+            hidePalettePicker();
+          });
+
+          // レインボーボタンのクリックイベント（wsBodyEl全体で委譲処理）
+          wsBodyEl.addEventListener('click', e => {
+            const trigger = e.target.closest('.palette-picker-trigger');
+            if (!trigger) return;
+            e.stopPropagation();
+
+            // 直前にあるパレット番号の入力欄を取得
+            const wrap = trigger.previousElementSibling;
+            const input = wrap ? wrap.querySelector('input') : null;
+            if (!input) return;
+
+            if (palettePickerPopupEl.style.display === 'block' && activePaletteTargetInput === input) {
+              hidePalettePicker();
+            } else {
+              openPalettePicker(trigger, input);
+            }
+          });
+
+          // 枠外クリックで閉じる
+          document.addEventListener('click', e => {
+            if (!palettePickerPopupEl.contains(e.target) && !e.target.closest('.palette-picker-trigger')) {
+              hidePalettePicker();
+            }
+          });
+
+          // =========================================================
+            // スプライト画像・BG画像一覧パネル処理（16列/32列）
+            // =========================================================
+            const imageAtlasModalEl = document.getElementById('imageAtlasModal');
+            const atlasModalTitleEl = document.getElementById('atlasModalTitle');
+            const atlasItemsGridEl = document.getElementById('atlasItemsGrid');
+            const btnAtlasModalClose = document.getElementById('btnAtlasModalClose');
+            const btnViewSprites = document.getElementById('btnViewSprites');
+            const btnViewBg = document.getElementById('btnViewBg');
+            const btnCols16 = document.getElementById('btnCols16');
+            const btnCols32 = document.getElementById('btnCols32');
+            let activeAtlasTargetInput = null;
+            let currentOpenAtlasType = null;
+            let atlasGridColumns = 16;
+
+            btnCols16?.addEventListener('click', () => {
+              atlasGridColumns = 16;
+              atlasItemsGridEl.className = 'atlas-grid-box cols-16';
+            });
+            btnCols32?.addEventListener('click', () => {
+              atlasGridColumns = 32;
+              atlasItemsGridEl.className = 'atlas-grid-box cols-32';
+            });
+
+            function syncAtlasPreviewButtons() {
+              if (typeof spriteRegistry === 'undefined' || typeof bgRegistry === 'undefined') return;
+              wsBodyEl.querySelectorAll('.atlas-preview-btn').forEach(button => {
+                const block = button.closest('.block-node');
+                if (!block) return;
+                const numberInput = block.querySelector('.block-fields .var-input-wrap input, .block-fields input[data-key="number"], .block-fields input');
+                const sourceSelect = block.querySelector('.block-fields select[data-key="source"]');
+                const source = sourceSelect?.value || button.dataset.atlasType || 'sprite';
+                const n = Math.max(0, Math.floor(Number(numberInput?.value ?? 0) || 0));
+                const isSprite = source === 'sprite';
+                const registry = isSprite ? spriteRegistry : bgRegistry;
+                const atlas = isSprite ? spriteAtlasCanvas : bgAtlasCanvas;
+                const pos = registry.get(n);
+                const canvas = button.querySelector('canvas');
+                const ctx = canvas?.getContext('2d');
+                if (ctx) {
+                  ctx.clearRect(0, 0, canvas.width, canvas.height);
+                  ctx.fillStyle = '#050b12'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                  if (pos) {
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(atlas, pos.x, pos.y, spriteSizePixels, spriteSizePixels, 0, 0, canvas.width, canvas.height);
+                  }
+                }
+                button.dataset.atlasType = source;
+                button.title = `${isSprite ? 'スプライト' : 'BG'}画像 No.${n} を表示中。クリックで画像を変更`;
+              });
+            }
+
+            async function openAtlasViewer(type, targetInput = null) {
+              if (imageAtlasModalEl.style.display === 'flex' && currentOpenAtlasType === type && !targetInput) {
+                closeAtlasViewer();
+                return;
+              }
+
+              currentOpenAtlasType = type;
+              activeAtlasTargetInput = targetInput;
+
+              // 保存済みキャッシュがあれば即座にアトラスへ復元
+              if (typeof restoreCachedCustomAtlas === 'function') {
+                restoreCachedCustomAtlas();
+              }
+              await preloadSpriteImagesFromRestoredProgram();
+              syncAtlasPreviewButtons();
+
+              const isSprite = type === 'sprite';
+              atlasModalTitleEl.textContent = isSprite ? '👾 登録スプライト画像一覧' : '🌄 登録BGタイル画像一覧';
+
+              const atlas = isSprite ? spriteAtlasCanvas : bgAtlasCanvas;
+              const registry = isSprite ? spriteRegistry : bgRegistry;
+              atlasItemsGridEl.innerHTML = '';
+              atlasItemsGridEl.className = `atlas-grid-box cols-${atlasGridColumns}`;
+
+              const keys = Array.from(registry.keys()).sort((a, b) => a - b);
+              if (keys.length === 0) {
+                atlasItemsGridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--text-muted);">登録されている画像がありません。</div>`;
+              } else {
+                for (const num of keys) {
+                  const pos = registry.get(num);
+                  const cell = document.createElement('div');
+                  cell.className = 'atlas-cell';
+                  cell.title = `No.${num}（クリックで選択）`;
+
+                  const cvs = document.createElement('canvas');
+                  cvs.width = spriteSizePixels;
+                  cvs.height = spriteSizePixels;
+                  const cctx = cvs.getContext('2d');
+                  cctx.drawImage(atlas, pos.x, pos.y, spriteSizePixels, spriteSizePixels, 0, 0, spriteSizePixels, spriteSizePixels);
+
+                  cell.appendChild(cvs);
+                  cell.addEventListener('click', () => {
+                    if (activeAtlasTargetInput) {
+                      if (editStartSnapshot === null) editStartSnapshot = snapshotState();
+                      activeAtlasTargetInput.value = String(num);
+                      activeAtlasTargetInput.dispatchEvent(new Event('input', { bubbles: true }));
+                      activeAtlasTargetInput.dispatchEvent(new Event('change', { bubbles: true }));
+                      syncAtlasPreviewButtons();
+                    }
+                    closeAtlasViewer();
+                  });
+                  atlasItemsGridEl.appendChild(cell);
+                }
+              }
+
+              imageAtlasModalEl.style.display = 'flex';
+            }
+
+            function closeAtlasViewer() {
+              imageAtlasModalEl.style.display = 'none';
+              activeAtlasTargetInput = null;
+              currentOpenAtlasType = null;
+            }
+
+            btnAtlasModalClose?.addEventListener('click', closeAtlasViewer);
+            btnViewSprites?.addEventListener('click', () => openAtlasViewer('sprite'));
+            btnViewBg?.addEventListener('click', () => openAtlasViewer('bg'));
+
+            wsBodyEl.addEventListener('click', e => {
+              const trigger = e.target.closest('.atlas-picker-trigger');
+              if (!trigger) return;
+              e.stopPropagation();
+              const block = trigger.closest('.block-node');
+              const source = block?.querySelector('select[data-key="source"]')?.value || trigger.dataset.atlasType;
+              const wrap = trigger.previousElementSibling;
+              const input = wrap?.querySelector('input') || block?.querySelector('input[data-key="number"]') || block?.querySelector('.block-fields input');
+              openAtlasViewer(source, input);
+            });
+
+            wsBodyEl.addEventListener('input', e => {
+              if (e.target.matches('input')) syncAtlasPreviewButtons();
+            });
+            wsBodyEl.addEventListener('change', e => {
+              if (e.target.matches('select, input')) syncAtlasPreviewButtons();
+            });
+
+            imageAtlasModalEl.addEventListener('click', e => {
+              if (e.target === imageAtlasModalEl) closeAtlasViewer();
+            });
+
+            // =========================================================
+              // 外部画像（スプライト／BG）読込・自動保存・復元処理
+              // =========================================================
+              const STORAGE_CUSTOM_SPRITE_KEY = 'blockbasic.customSpriteSheet.v1';
+              const STORAGE_CUSTOM_BG_KEY = 'blockbasic.customBgSheet.v1';
+
+              // 実行リセット時にも一瞬で復元できるようにメモリ保持
+              let cachedCustomSpriteImg = null;
+              let cachedCustomBgImg = null;
+
+              const btnLoadCustomSprite = document.getElementById('btnLoadCustomSprite');
+              const btnLoadCustomBg = document.getElementById('btnLoadCustomBg');
+              const customSpriteFileInput = document.getElementById('customSpriteFileInput');
+              const customBgFileInput = document.getElementById('customBgFileInput');
+
+              // 内蔵パレット256色のRGBキャッシュ
+                const BMP_PALETTE_RGB = BMP_PALETTE.map(hex => [
+                  parseInt(hex.slice(1, 3), 16),
+                  parseInt(hex.slice(3, 5), 16),
+                  parseInt(hex.slice(5, 7), 16)
+                ]);
+
+                // 読み込んだ画像を内蔵パレットの最も近い色に変換し、パレット0番を透明化してアトラスへ登録
+                function applyImageToAtlas(img, type) {
+                  if (!img) return;
+                  const isSprite = type === 'sprite';
+                  const atlas = isSprite ? spriteAtlasCanvas : bgAtlasCanvas;
+                  const registry = isSprite ? spriteRegistry : bgRegistry;
+
+                  const w = img.naturalWidth || img.width;
+                  const h = img.naturalHeight || img.height;
+                  atlas.width = Math.max(256, w);
+                  atlas.height = Math.max(spriteSizePixels, h);
+                  const actx = atlas.getContext('2d');
+                  actx.clearRect(0, 0, atlas.width, atlas.height);
+                  actx.drawImage(img, 0, 0);
+
+                  // 内蔵パレットへの近似色検索（高速化のためのキャッシュ）
+                  const colorCache = new Map();
+                  const getNearestPal = (r, g, b) => {
+                    const key = (r << 16) | (g << 8) | b;
+                    if (colorCache.has(key)) return colorCache.get(key);
+
+                    let bestIdx = 0;
+                    let minDist = Infinity;
+                    for (let p = 0; p < 256; p++) {
+                      const pr = BMP_PALETTE_RGB[p][0];
+                      const pg = BMP_PALETTE_RGB[p][1];
+                      const pb = BMP_PALETTE_RGB[p][2];
+                      // 色の近さ（ユークリッド距離の2乗）
+                      const dist = (r - pr) * (r - pr) + (g - pg) * (g - pg) + (b - pb) * (b - pb);
+                      if (dist < minDist) {
+                        minDist = dist;
+                        bestIdx = p;
+                        if (dist === 0) break; // 完全一致
+                      }
+                    }
+                    const res = {
+                      idx: bestIdx,
+                      r: BMP_PALETTE_RGB[bestIdx][0],
+                      g: BMP_PALETTE_RGB[bestIdx][1],
+                      b: BMP_PALETTE_RGB[bestIdx][2]
+                    };
+                    colorCache.set(key, res);
+                    return res;
+                  };
+
+                  const imgData = actx.getImageData(0, 0, w, h);
+                  const data = imgData.data;
+
+                  // 各ピクセルを内蔵パレット色に置き換え、パレット0番は完全透明にする
+                  for (let i = 0; i < data.length; i += 4) {
+                    // 元画像ですでに透明(アルファ0)ならそのまま
+                    if (data[i + 3] === 0) continue;
+
+                    const near = getNearestPal(data[i], data[i + 1], data[i + 2]);
+
+                    // ★内蔵パレットの0番に近似された色は透明色として抜く
+                    if (near.idx === 0) {
+                      data[i + 3] = 0; // 完全透明
+                    } else {
+                      // それ以外の色は内蔵パレットの正確な色に変換
+                      data[i] = near.r;
+                      data[i + 1] = near.g;
+                      data[i + 2] = near.b;
+                      data[i + 3] = 255;
+                    }
+                  }
+                  actx.putImageData(imgData, 0, 0);
+
+                  // 横・縦のタイル数を計算して No.0 から順に登録
+                  registry.clear();
+                  const cols = Math.floor(w / spriteSizePixels);
+                  const rows = Math.floor(h / spriteSizePixels);
+                  let count = 0;
+                  for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                      registry.set(count++, { x: c * spriteSizePixels, y: r * spriteSizePixels });
+                    }
+                  }
+                }
+
+              // 実行時やリセット時に同期的に画像を再復元する関数
+              function restoreCachedCustomAtlas() {
+                if (cachedCustomSpriteImg) applyImageToAtlas(cachedCustomSpriteImg, 'sprite');
+                if (cachedCustomBgImg) applyImageToAtlas(cachedCustomBgImg, 'bg');
+              }
+
+              // ファイルから画像を読み込んでキャッシュ＆自動保存
+              function handleCustomAtlasFile(file, type) {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = e => {
+                  const dataUrl = e.target.result;
+                  const img = new Image();
+                  img.onload = () => {
+                    if (type === 'sprite') cachedCustomSpriteImg = img;
+                    else cachedCustomBgImg = img;
+
+                    applyImageToAtlas(img, type);
+                    try {
+                      const key = type === 'sprite' ? STORAGE_CUSTOM_SPRITE_KEY : STORAGE_CUSTOM_BG_KEY;
+                      localStorage.setItem(key, dataUrl);
+                      alert(`${type === 'sprite' ? 'スプライト' : 'BG'}画像を読み込みました。（${img.width}x${img.height}、全${(type === 'sprite' ? spriteRegistry : bgRegistry).size}タイル登録）\n実行時や次回起動時も自動で維持されます。`);
+                    } catch (err) {
+                      console.warn('ローカルストレージ容量上限のため自動保存できませんでした。', err);
+                    }
+                  };
+                  img.src = dataUrl;
+                };
+                reader.readAsDataURL(file);
+              }
+
+              // 起動時に保存済み画像があればキャッシュに読み込んで復元
+              function loadSavedCustomAtlas() {
+                const load = (key, type) => {
+                  try {
+                    const dataUrl = localStorage.getItem(key);
+                    if (dataUrl) {
+                      const img = new Image();
+                      img.onload = () => {
+                        if (type === 'sprite') cachedCustomSpriteImg = img;
+                        else cachedCustomBgImg = img;
+                        applyImageToAtlas(img, type);
+                      };
+                      img.src = dataUrl;
+                    }
+                  } catch (e) { }
+                };
+                load(STORAGE_CUSTOM_SPRITE_KEY, 'sprite');
+                load(STORAGE_CUSTOM_BG_KEY, 'bg');
+              }
+
+              btnLoadCustomSprite?.addEventListener('click', () => customSpriteFileInput.click());
+              btnLoadCustomBg?.addEventListener('click', () => customBgFileInput.click());
+
+              customSpriteFileInput?.addEventListener('change', e => {
+                handleCustomAtlasFile(e.target.files?.[0], 'sprite');
+                e.target.value = '';
+              });
+              customBgFileInput?.addEventListener('change', e => {
+                handleCustomAtlasFile(e.target.files?.[0], 'bg');
+                e.target.value = '';
+              });
+
+
         installHalfWidthInputAttrs();
         applyStaticTranslations();
         restoreLastProgram();
+        loadSavedCustomAtlas();
         preloadSpriteImagesFromRestoredProgram();
+        applyRestoredScreenSettings();
         clearScreenOnly();
         clearUiStripsAndOverlay();
         renderPalette();
