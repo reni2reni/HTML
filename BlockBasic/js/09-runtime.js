@@ -1102,7 +1102,17 @@
           case 'play': {
             const rawVol = evalExpr(b.volume ?? 8, vars);
             const masterVol = Math.max(0, Math.min(10, Number.isFinite(Number(rawVol)) ? Number(rawVol) : 8));
-            await runMml(masterVol, renderTemplate(b.mml ?? '', vars), sessionId);
+            const isLoopOn = () => {
+              const lv = evalExpr(b.loop ?? 0, vars);
+              return lv === 1 || lv === '1' || String(lv).trim().toLowerCase() === 'true';
+            };
+
+            do {
+              if (sessionId !== runSessionId) break;
+              const mmlText = renderTemplate(b.mml ?? '', vars);
+              if (!mmlText.trim()) break; // 空MML時の無限ループ防止
+              await runMml(masterVol, mmlText, sessionId);
+            } while (isLoopOn() && sessionId === runSessionId);
             break;
           }
           case 'beep': {

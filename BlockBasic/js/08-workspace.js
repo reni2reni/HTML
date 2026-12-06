@@ -671,7 +671,9 @@
             fields = fld('ms', '待機時間(ms)', b.ms, '', 'expr');
             break;
           case 'play':
-            fields = `<label>マスターボリューム(0-10)<input type="number" data-key="volume" min="0" max="10" step="1" value="${esc(b.volume ?? '8')}" class="narrow"></label><button type="button" class="mml-editor-btn" data-act="open-mml-editor" title="MIDIシーケンサー風の画面でメロディ・コード・ベース・ドラムを打ち込みます">🎹 MMLエディタ</button><label class="mml-field">MML入力<textarea data-key="mml" spellcheck="false" placeholder="t120 o4 l4 c d e f g a b">${esc(b.mml ?? '')}</textarea></label>`;
+            fields = `<label>マスターボリューム(0-10)<input type="number" data-key="volume" min="0" max="10" step="1" value="${esc(b.volume ?? '8')}" class="narrow"></label>` +
+              fld('loop', 'LOOP(0/1)', b.loop ?? '0', 'narrow', 'expr') +
+              `<button type="button" class="mml-editor-btn" data-act="open-mml-editor" title="MIDIシーケンサー風の画面でメロディ・コード・ベース・ドラムを打ち込みます">🎹 MMLエディタ</button><label class="mml-field">MML入力<textarea data-key="mml" spellcheck="false" placeholder="t120 o4 l4 c d e f g a b">${esc(b.mml ?? '')}</textarea></label>`;
             break;
           case 'beep':
             fields = `<label>音色<select data-key="waveform">${buildInstrumentOptionsHtml(b.waveform ?? 0, 'short')}</select></label>` + fld('frequency', '音の高さ(Hz)', b.frequency ?? '440', 'narrow', 'expr') + fld('duration', '音長(ms)', b.duration ?? '200', 'narrow', 'expr') + fld('tail', '余音(ms)', b.tail ?? '120', 'narrow', 'expr');
@@ -1047,7 +1049,7 @@
             out.push(`${pad}WAIT ${b.ms ?? 500}`);
             break;
           case 'play':
-            out.push(`${pad}PLAY ${b.volume ?? 8}, ${JSON.stringify(b.mml ?? '')}`);
+            out.push(`${pad}PLAY ${b.volume ?? 8}, ${b.loop ?? 0}, ${JSON.stringify(b.mml ?? '')}`);
             break;
           case 'beep':
             out.push(`${pad}BEEP ${b.frequency ?? 440}, ${b.duration ?? 200}, ${b.tail ?? 120}, ${b.waveform ?? 0}`);
@@ -1406,7 +1408,7 @@
         else if ((m = line.match(/^INPUT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 2) b = { type: 'input', prompt: a[0], variable: a[1] }; }
         else if (/^CLS$/i.test(line)) b = { type: 'clear' };
         else if ((m = line.match(/^WAIT\s+(.*)$/i))) b = { type: 'wait', ms: m[1] };
-        else if ((m = line.match(/^PLAY\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 3) { b = { type: 'play', volume: '8', mml: a[2] ?? '' }; } else { b = { type: 'play', volume: a[0] ?? '8', mml: a[1] ?? '' }; } }
+        else if ((m = line.match(/^PLAY\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 3) { b = { type: 'play', volume: a[0] ?? '8', loop: a[1] ?? '0', mml: a[2] ?? '' }; } else { b = { type: 'play', volume: a[0] ?? '8', loop: '0', mml: a[1] ?? '' }; } }
         else if ((m = line.match(/^BEEP\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'beep', frequency: a[0] ?? '440', duration: a[1] ?? '200', tail: a[2] ?? '120', waveform: a[3] ?? '0' }; }
         else if ((m = line.match(/^GOTO\s+(\S+)$/i))) b = { type: 'goto', target: m[1] };
         else if ((m = line.match(/^GOSUB\s+(\S+)$/i))) b = { type: 'gosub', target: m[1] };
