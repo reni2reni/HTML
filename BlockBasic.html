@@ -1372,6 +1372,554 @@
       outline-offset: -1px;
       z-index: 10;
     }
+
+/* Integrated SPEDIT character editor */
+  /* =========================================================
+     Sprite Character Editor Modal (8x8 / 16x16)
+     ========================================================= */
+  .sprite-char-editor-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.78);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 100012;
+  }
+
+  .sprite-char-editor-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+    color: var(--text-main);
+  }
+
+  .chr-editor-box {
+    width: min(720px, 96vw);
+    max-width: 720px;
+    max-height: 92vh;
+    overflow: auto;
+  }
+
+  .chr-editor-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .chr-editor-main {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .chr-canvas-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chr-canvas-grid {
+    display: grid;
+    width: 320px;
+    height: 320px;
+    border: 2px solid var(--border-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: #111827;
+    background-image:
+      linear-gradient(45deg, #1f2937 25%, transparent 25%),
+      linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #1f2937 75%),
+      linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    user-select: none;
+    touch-action: none;
+  }
+
+  @media (max-width: 400px) {
+    .chr-canvas-grid {
+      width: 272px;
+      height: 272px;
+    }
+  }
+
+  .chr-pixel {
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    cursor: crosshair;
+    box-sizing: border-box;
+  }
+
+  .chr-pixel:hover { outline: 1px solid rgba(255,255,255,.75); z-index:1; }\n  #chrCanvasGrid:has(.chr-pixel) { cursor: crosshair; }
+  .chr-pixel.selected { outline:2px solid #facc15; outline-offset:-2px; z-index:2; }
+
+   .chr-neighbor-preview-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  #chrNeighborPreview {
+    image-rendering: pixelated;
+    width: auto;
+    height: auto;
+    max-width: min(432px, 86vw);
+    max-height: min(432px, 52vh);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+  }
+
+  .chr-side-panel {
+    flex: 1 1 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chr-tool-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chr-tool-bar button {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+
+  .chr-tool-bar button.active {
+    background: var(--accent-green);
+    border-color: #34d399;
+    color: #052618;
+  }
+
+  .chr-color-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+
+  .chr-active-swatch-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chr-active-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid #ffffff;
+  }
+
+  .chr-palette-16 {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 2px;
+    padding: 6px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    max-height: 225px;
+    overflow-y: auto;
+  }
+
+  .chr-pal-swatch {
+    aspect-ratio: 1 / 1;
+    min-width: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .chr-pal-swatch.active {
+    outline: 2px solid #ffffff;
+    outline-offset: -1px;
+    z-index: 2;
+  }
+
+  .modal-btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+
+.sprite-char-editor-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.82);display:none;align-items:center;justify-content:center;padding:14px;z-index:100500;}
+.sprite-char-editor-box{background:var(--bg-panel);border:1px solid var(--border-strong);border-radius:14px;padding:18px;box-shadow:0 24px 50px rgba(0,0,0,.65);color:var(--text-primary);}
+
+
+/* === MML Sequencer / Piano Roll Editor === */
+.mml-editor-btn {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #fff !important;
+  border: 1px solid #3b82f6 !important;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(37,99,235,0.35);
+}
+.mml-editor-btn:hover {
+  background: linear-gradient(135deg, #3b82f6, #2563eb) !important;
+}
+.mml-seq-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  z-index: 100600;
+}
+.mml-seq-box {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  width: min(1220px, 97vw);
+  height: min(840px, 93vh);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  color: #f1f5f9;
+  overflow: hidden;
+  user-select: none;
+}
+.mml-seq-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mml-seq-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.mml-seq-transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mml-seq-transport label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #cbd5e1;
+  background: #0f172a;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #334155;
+}
+.mml-seq-transport input[type="number"],
+.mml-seq-transport select {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.mml-seq-parts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  background: #0b1120;
+  border-bottom: 1px solid #1e293b;
+  overflow-x: auto;
+  flex-wrap: wrap;
+}
+.mml-part-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.mml-part-tab.active {
+  background: #2563eb;
+  border-color: #60a5fa;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+}
+.mml-part-tab .part-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #e2e8f0;
+}
+.mml-part-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  background: #131c31;
+  border-bottom: 1px solid #1e293b;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.mml-part-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mml-part-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #cbd5e1;
+}
+.mml-part-controls select,
+.mml-part-controls input[type="range"] {
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.mml-seq-roll-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+  background: #090d16;
+}
+.mml-seq-grid-container {
+  position: relative;
+  display: inline-block;
+  min-width: 100%;
+}
+.mml-seq-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  background: #1e293b;
+  border-bottom: 1px solid #475569;
+  height: 24px;
+}
+.mml-seq-ruler-corner {
+  position: sticky;
+  left: 0;
+  z-index: 25;
+  width: 138px;
+  min-width: 138px;
+  background: #1e293b;
+  border-right: 1px solid #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+.mml-seq-ruler-cells {
+  display: flex;
+}
+.mml-ruler-step {
+  width: 28px;
+  min-width: 28px;
+  height: 24px;
+  border-right: 1px solid #334155;
+  font-size: 10px;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.mml-ruler-step.bar-start {
+  border-left: 2px solid #60a5fa;
+  color: #f8fafc;
+  font-weight: 700;
+  background: rgba(59, 130, 246, 0.14);
+}
+.mml-ruler-step.beat-start {
+  border-left: 1px solid #64748b;
+}
+.mml-seq-row {
+  display: flex;
+  height: 22px;
+  border-bottom: 1px solid #172033;
+}
+.mml-seq-key {
+  position: sticky;
+  left: 0;
+  z-index: 15;
+  width: 138px;
+  min-width: 138px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  font-size: 11px;
+  font-family: monospace;
+  border-right: 1px solid #475569;
+  border-bottom: 1px solid #1e293b;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.mml-seq-key.white-key {
+  background: #1e293b;
+  color: #e2e8f0;
+}
+.mml-seq-key.black-key {
+  background: #0f172a;
+  color: #94a3b8;
+}
+.mml-seq-key.c-key {
+  background: #26354d;
+  color: #60a5fa;
+  font-weight: 700;
+}
+.mml-seq-key.drum-key {
+  background: #1a2438;
+  color: #f8fafc;
+  font-family: sans-serif;
+  font-size: 11px;
+}
+.mml-seq-key:hover {
+  background: #334155;
+  color: #fff;
+}
+.mml-seq-cells {
+  display: flex;
+  position: relative;
+}
+.mml-seq-cell {
+  width: 28px;
+  min-width: 28px;
+  height: 22px;
+  border-right: 1px solid #162033;
+  box-sizing: border-box;
+  cursor: crosshair;
+  position: relative;
+}
+.mml-seq-cell.black-row {
+  background: rgba(15, 23, 42, 0.55);
+}
+.mml-seq-cell.bar-start {
+  border-left: 2px solid #3b82f6;
+}
+.mml-seq-cell.beat-start {
+  border-left: 1px solid #2c3e5a;
+}
+.mml-seq-cell:hover {
+  background: rgba(96, 165, 250, 0.16);
+}
+.mml-note-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 1px;
+  border-radius: 4px;
+  z-index: 6;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding-left: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  overflow: hidden;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.mml-note-bar.part-melody { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+.mml-note-bar.part-chord  { background: linear-gradient(90deg, #059669, #10b981); }
+.mml-note-bar.part-bass   { background: linear-gradient(90deg, #d97706, #f59e0b); }
+.mml-note-bar.part-drum1  { background: linear-gradient(90deg, #dc2626, #ef4444); }
+.mml-note-bar.part-drum2  { background: linear-gradient(90deg, #7c3aed, #8b5cf6); }
+.mml-note-bar.part-drum3  { background: linear-gradient(90deg, #db2777, #ec4899); }
+.mml-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #facc15;
+  box-shadow: 0 0 8px #facc15;
+  z-index: 30;
+  pointer-events: none;
+  display: none;
+}
+.mml-seq-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: #1e293b;
+  border-top: 1px solid #334155;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mml-preview-code {
+  flex: 1 1 320px;
+  min-width: 200px;
+  background: #090d16;
+  color: #38bdf8;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-family: monospace;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 </style>
 </head>
 
@@ -1412,6 +1960,8 @@
         <div class="settings-dropdown">
           <button id="btnStorage">ストレージ</button>
           <button id="btnBulkBackup">一括バックアップ</button>
+          <button id="btnBackupSpriteAtlas">🖼 スプライト元画像をPNG保存</button>
+          <button id="btnBackupBgAtlas">🌄 BG元画像をPNG保存</button>
           <hr>
           <button id="btnBasSave">BASICコードをTXT保存</button>
           <button id="btnBasLoad">BASICコードTXT読み込み</button>
@@ -1586,7 +2136,163 @@
       </div>
     </div>
   </div>
-  <script>
+  <!-- Sprite Character Editor Modal -->
+<div class="sprite-char-editor-backdrop" id="bbSpriteCharEditorModal">
+  <div class="sprite-char-editor-box chr-editor-box">
+    <div class="chr-editor-head">
+      <h3 id="chrEditorTitle" style="margin:0; font-size:16px;">👾 スプライト編集</h3>
+      <div style="display:flex;gap:6px;align-items:center"><button type="button" id="btnChrEditorClose" aria-label="閉じる">✕</button></div>
+    </div>
+
+    <div class="chr-editor-main">
+      <div class="chr-canvas-wrap">
+        <div id="chrCanvasGrid" class="chr-canvas-grid"></div>
+        <div class="chr-neighbor-preview-wrap">
+          <span data-ja="周辺チップ（3倍表示）" data-en="Nearby chips (3x)">周辺チップ（3倍表示）</span>
+          <canvas id="chrNeighborPreview" class="checker-box" width="24" height="24"></canvas>
+        </div>
+      </div>
+
+      <div class="chr-side-panel">
+        <div class="chr-tool-bar" id="chrToolBar">
+          <button type="button" data-chr-tool="pen" class="active" data-ja="✏ ペン" data-en="✏ Pen">✏ ペン</button>
+          <button type="button" data-chr-tool="eraser" data-ja="🧽 消しゴム(0)" data-en="🧽 Eraser (0)">🧽 消しゴム(0)</button>
+          <button type="button" data-chr-tool="fill" data-ja="🪣 塗りつぶし" data-en="🪣 Fill">🪣 塗りつぶし</button>
+          <button type="button" data-chr-tool="line" data-ja="／ LINE" data-en="／ LINE">／ LINE</button>
+          <button type="button" data-chr-tool="box" data-ja="□ BOX" data-en="□ BOX">□ BOX</button>
+          <button type="button" data-chr-tool="boxfill" data-ja="▣ BOXFILL" data-en="▣ BOX FILL">▣ BOXFILL</button>
+          <button type="button" data-chr-tool="select" data-ja="▧ 選択範囲" data-en="▧ Select">▧ 選択範囲</button>
+        </div>
+        <div class="chr-tool-bar" id="chrClipboardBar">
+          <button type="button" id="btnChrCopy" data-ja="COPY" data-en="COPY">COPY</button>
+          <button type="button" id="btnChrCut" data-ja="CUT" data-en="CUT">CUT</button>
+          <button type="button" id="btnChrPaste" data-ja="PASTE" data-en="PASTE">PASTE</button>
+        </div>
+        <div class="chr-tool-bar" id="chrHistoryBar">
+          <button type="button" id="btnChrUndo" data-ja="↶ 元に戻す" data-en="↶ Undo" disabled>↶ 元に戻す</button>
+          <button type="button" id="btnChrRedo" data-ja="↷ やり直し" data-en="↷ Redo" disabled>↷ やり直し</button>
+        </div>
+        <div class="chr-tool-bar">
+          <button type="button" id="btnChrFlipH" data-ja="↔ 左右反転" data-en="↔ Flip H">↔ 左右反転</button>
+          <button type="button" id="btnChrFlipV" data-ja="↕ 上下反転" data-en="↕ Flip V">↕ 上下反転</button>
+          <button type="button" id="btnChrClear" data-ja="🗑 全消去" data-en="🗑 Clear">🗑 全消去</button>
+        </div>
+
+        <div class="chr-color-status">
+          <div class="chr-active-swatch-box">
+            <span id="chrActiveSwatch" class="chr-active-swatch checker-box"></span>
+            <span><span data-ja="選択色:" data-en="Selected color:">選択色:</span> <strong id="chrSelectedColorLabel">No.1</strong></span>
+          </div>
+          <span id="chrRightClickHint" style="font-size:11px;">右クリック=色取得</span>
+        </div>
+
+        <div id="chrPaletteGrid" class="chr-palette-16"></div>
+      </div>
+    </div>
+
+    <div class="modal-btns">
+      <button type="button" id="btnChrEditorCancel">キャンセル</button>
+      <button type="button" class="btn-run" id="btnChrEditorSave">スプライトに反映</button>
+    </div>
+  </div>
+</div>
+
+
+
+  <!-- Visual MML Sequencer Modal -->
+  <div class="mml-seq-backdrop" id="mmlSequencerModal">
+    <div class="mml-seq-box">
+      <div class="mml-seq-header">
+        <div class="mml-seq-title">
+          <span>🎹 ビジュアル MML シーケンサー</span>
+          <span style="font-size:11px;color:#94a3b8;font-weight:normal;">クリックで配置・右ドラッグで長さ調整・音符クリックで削除</span>
+        </div>
+        <div class="mml-seq-transport">
+          <button type="button" class="btn-run" id="btnMmlSeqPlay">▶ エディタ試聴</button>
+          <button type="button" class="btn-stop" id="btnMmlSeqStop">■ 停止</button>
+          <label>テンポ(BPM)<input type="number" id="mmlSeqTempo" min="40" max="300" value="120" style="width:56px;"></label>
+          <label>小節数
+            <select id="mmlSeqBars">
+              <option value="1">1小節</option>
+              <option value="2" selected>2小節</option>
+              <option value="4">4小節</option>
+              <option value="8">8小節</option>
+            </select>
+          </label>
+          <button type="button" id="btnMmlSeqClearPart" style="font-size:12px;">このパート消去</button>
+          <button type="button" id="btnMmlSeqClearAll" style="font-size:12px;">全パート消去</button>
+          <button type="button" id="btnMmlSeqClose" aria-label="閉じる">✕</button>
+        </div>
+      </div>
+
+      <div class="mml-seq-parts" id="mmlSeqPartTabs">
+        <button type="button" class="mml-part-tab active" data-part="melody">🎵 メロディ <span class="part-badge" id="badge-melody">0</span></button>
+        <button type="button" class="mml-part-tab" data-part="chord">🎹 コード <span class="part-badge" id="badge-chord">0</span></button>
+        <button type="button" class="mml-part-tab" data-part="bass">🎸 ベース <span class="part-badge" id="badge-bass">0</span></button>
+        <button type="button" class="mml-part-tab" data-part="drum1">🥁 ドラム1 (BD/SD) <span class="part-badge" id="badge-drum1">0</span></button>
+        <button type="button" class="mml-part-tab" data-part="drum2">🥂 ドラム2 (HH/CYM) <span class="part-badge" id="badge-drum2">0</span></button>
+        <button type="button" class="mml-part-tab" data-part="drum3">🪘 ドラム3 (太鼓:小/中/大) <span class="part-badge" id="badge-drum3">0</span></button>
+      </div>
+
+      <div class="mml-part-subbar">
+        <div class="mml-part-controls" id="mmlPartWaveWrap">
+          <label>音源（波形）
+            <select id="mmlPartWaveform">
+              <option value="0">0: 矩形波 (Square)</option>
+              <option value="1">1: ノコギリ波 (Sawtooth)</option>
+              <option value="2">2: 三角波 (Triangle)</option>
+              <option value="3">3: サイン波 (Sine)</option>
+              <option value="4">4: ピアノ (Piano)</option>
+              <option value="5">5: エレピ (E.Piano)</option>
+              <option value="6">6: 弦プラック (Pluck)</option>
+              <option value="7">7: フルート (Flute)</option>
+              <option value="8">8: リード (Clarinet/Reed)</option>
+              <option value="9">9: ブラス (Brass)</option>
+              <option value="10">10: ストリングス (Strings)</option>
+              <option value="11">11: ベース (Synth Bass)</option>
+              <option value="12">12: マリンバ/ベル (Bell)</option>
+              <option value="13">13: 太鼓/パーカッション</option>
+              <option value="14">14: SFX/シンセ効果</option>
+              <option value="15">15: ノイズ (White Noise)</option>
+            </select>
+          </label>
+          <label>音量 (V1〜V15)
+            <select id="mmlPartVolume">
+              <option value="15">15 (最大)</option>
+              <option value="13">13</option>
+              <option value="11" selected>11 (標準)</option>
+              <option value="9">9</option>
+              <option value="7">7</option>
+              <option value="5">5</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="mmlPartMute"> ミュート</label>
+        </div>
+        <div style="color:#94a3b8;font-size:11px;" id="mmlPartHintText">
+          左の鍵盤クリックで単音試聴 / 1マス＝16分音符
+        </div>
+      </div>
+
+      <div class="mml-seq-roll-wrap" id="mmlSeqRollWrap">
+        <div class="mml-seq-grid-container" id="mmlSeqGridContainer">
+          <div class="mml-seq-ruler" id="mmlSeqRuler"></div>
+          <div id="mmlSeqRows"></div>
+          <div class="mml-playhead" id="mmlSeqPlayhead"></div>
+        </div>
+      </div>
+
+      <div class="mml-seq-footer">
+        <div class="mml-preview-code" id="mmlSeqGeneratedPreview" title="生成されるMMLコード">t120 ...</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" id="btnMmlSeqSample" style="font-size:12px;">✨ サンプル読込</button>
+          <button type="button" id="btnMmlSeqCancel">キャンセル</button>
+          <button type="button" class="btn-run" id="btnMmlSeqApply">✅ MMLに変換して反映</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
     // =========================================================
     // 1. Palette Categories & Block Definitions
     // =========================================================
@@ -3465,6 +4171,7 @@
 
     // ★キーボードのコピー (CTRL+C) / 貼り付け (CTRL+V) リスナー
       document.addEventListener('keydown', e => {
+        
         if (arrayMapModalEl.style.display !== 'flex') return;
 
         // コピー (CTRL+C)
@@ -4627,10 +5334,10 @@
             fields = fld('ms', '待機時間(ms)', b.ms, '', 'expr');
             break;
           case 'play':
-            fields = `<label>音色<select data-key="waveform"><option value="0" ${String(b.waveform ?? 0)==='0'?'selected':''}>0 矩形波</option><option value="1" ${String(b.waveform)==='1'?'selected':''}>1 ノコギリ波</option><option value="2" ${String(b.waveform)==='2'?'selected':''}>2 三角波</option><option value="3" ${String(b.waveform)==='3'?'selected':''}>3 サイン波</option></select></label><label>余音(ms)<input type="number" data-key="tail" min="10" max="5000" step="1" value="${esc(b.tail ?? '120')}" class="narrow"></label><label class="mml-field">MML入力<textarea data-key="mml" spellcheck="false" placeholder="t120 o4 l4 c d e f g a b">${esc(b.mml ?? '')}</textarea></label>`;
+            fields = `<label>音色<select data-key="waveform">${buildInstrumentOptionsHtml(b.waveform ?? 0, 'short')}</select></label><label>余音(ms)<input type="number" data-key="tail" min="10" max="5000" step="1" value="${esc(b.tail ?? '120')}" class="narrow"></label><button type="button" class="mml-editor-btn" data-act="open-mml-editor" title="MIDIシーケンサー風の画面でメロディ・コード・ベース・ドラムを打ち込みます">🎹 MMLエディタ</button><label class="mml-field">MML入力<textarea data-key="mml" spellcheck="false" placeholder="t120 o4 l4 c d e f g a b">${esc(b.mml ?? '')}</textarea></label>`;
             break;
           case 'beep':
-            fields = `<label>音色<select data-key="waveform"><option value="0" ${String(b.waveform ?? 0)==='0'?'selected':''}>0 矩形波</option><option value="1" ${String(b.waveform)==='1'?'selected':''}>1 ノコギリ波</option><option value="2" ${String(b.waveform)==='2'?'selected':''}>2 三角波</option><option value="3" ${String(b.waveform)==='3'?'selected':''}>3 サイン波</option></select></label>` + fld('frequency', '音の高さ(Hz)', b.frequency ?? '440', 'narrow', 'expr') + fld('duration', '音長(ms)', b.duration ?? '200', 'narrow', 'expr') + fld('tail', '余音(ms)', b.tail ?? '120', 'narrow', 'expr');
+            fields = `<label>音色<select data-key="waveform">${buildInstrumentOptionsHtml(b.waveform ?? 0, 'short')}</select></label>` + fld('frequency', '音の高さ(Hz)', b.frequency ?? '440', 'narrow', 'expr') + fld('duration', '音長(ms)', b.duration ?? '200', 'narrow', 'expr') + fld('tail', '余音(ms)', b.tail ?? '120', 'narrow', 'expr');
             break;
           case 'label':
             fields = fld('name', 'ラベル名', b.name, 'wide');
@@ -6678,40 +7385,512 @@
       if (!soundAudioContext) soundAudioContext = new AudioCtx();
       return soundAudioContext;
     }
-    function waveformName(value) { return ['square','sawtooth','triangle','sine'][Math.max(0,Math.min(3,Math.floor(Number(value)||0)))]; }
+    const INSTRUMENT_DEFS = [
+      { id: 0,  label: '0: 矩形波 (Square)',      short: '0 矩形波',     oscType: 'square',   kind: 'basic' },
+      { id: 1,  label: '1: ノコギリ波 (Sawtooth)', short: '1 ノコギリ波', oscType: 'sawtooth', kind: 'basic' },
+      { id: 2,  label: '2: 三角波 (Triangle)',   short: '2 三角波',     oscType: 'triangle', kind: 'basic' },
+      { id: 3,  label: '3: サイン波 (Sine)',       short: '3 サイン波',   oscType: 'sine',     kind: 'basic' },
+      { id: 4,  label: '4: ピアノ (Piano)',        short: '4 ピアノ',     oscType: 'triangle', kind: 'piano' },
+      { id: 5,  label: '5: エレピ (E.Piano)',      short: '5 エレピ',     oscType: 'sine',     kind: 'epiano' },
+      { id: 6,  label: '6: 弦プラック (Pluck)',    short: '6 弦プラック', oscType: 'sawtooth', kind: 'pluck' },
+      { id: 7,  label: '7: フルート (Flute)',      short: '7 フルート',   oscType: 'sine',     kind: 'flute' },
+      { id: 8,  label: '8: リード (Clarinet/Reed)',short: '8 リード',     oscType: 'square',   kind: 'reed' },
+      { id: 9,  label: '9: ブラス (Brass)',        short: '9 ブラス',     oscType: 'sawtooth', kind: 'brass' },
+      { id: 10, label: '10: ストリングス (Strings)',short: '10 ストリングス',oscType: 'sawtooth', kind: 'strings' },
+      { id: 11, label: '11: ベース (Synth Bass)',  short: '11 ベース',    oscType: 'sawtooth', kind: 'bass' },
+      { id: 12, label: '12: マリンバ/ベル (Bell)', short: '12 ベル/打鍵', oscType: 'sine',     kind: 'bell' },
+      { id: 13, label: '13: 太鼓/パーカッション',  short: '13 太鼓/打楽', oscType: 'triangle', kind: 'perc' },
+      { id: 14, label: '14: SFX/シンセ効果',       short: '14 SFX',       oscType: 'sawtooth', kind: 'sfx' },
+      { id: 15, label: '15: ノイズ (White Noise)', short: '15 ノイズ',    oscType: 'white',    kind: 'noise' }
+    ];
+    function getInstrumentDef(value) {
+      const idx = Math.max(0, Math.min(INSTRUMENT_DEFS.length - 1, Math.floor(Number(value) || 0)));
+      return INSTRUMENT_DEFS[idx];
+    }
+    function waveformName(value) {
+      return getInstrumentDef(value).oscType;
+    }
+    function buildInstrumentOptionsHtml(selectedVal, mode = 'full') {
+      const sel = String(Math.max(0, Math.min(INSTRUMENT_DEFS.length - 1, Math.floor(Number(selectedVal ?? 0) || 0))));
+      return INSTRUMENT_DEFS.map(d => {
+        const text = mode === 'short' ? d.short : d.label;
+        return `<option value="${d.id}" ${sel === String(d.id) ? 'selected' : ''}>${text}</option>`;
+      }).join('');
+    }
+    let sharedNoiseBuffer = null;
+    function getDrumNoiseBuffer(ctx) {
+      if (sharedNoiseBuffer && sharedNoiseBuffer.sampleRate === ctx.sampleRate) return sharedNoiseBuffer;
+      const len = ctx.sampleRate * 1.5;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      sharedNoiseBuffer = buf;
+      return buf;
+    }
+    function playDrumAt(ctx, drumBank, pitchIdx, start, volume = 0.25) {
+      const vol = Math.max(0.01, Math.min(0.6, volume));
+      const p = ((pitchIdx % 12) + 12) % 12;
+      if (drumBank === 1) {
+        // Drum 1: Bass Drum & Snare & Clap
+        if (p <= 4) {
+          // Bass Drums (0: Heavy BD, 1: Standard BD, 2: Punch BD, 3: Sub BD, 4: Rim/Low Kick)
+          const baseFreq = [135, 115, 155, 95, 175][p];
+          const endFreq = [36, 32, 42, 28, 48][p];
+          const dur = [0.22, 0.26, 0.18, 0.32, 0.14][p];
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = p === 2 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(baseFreq, start);
+          osc.frequency.exponentialRampToValueAtTime(endFreq, start + dur * 0.75);
+          g.gain.setValueAtTime(vol * 1.45, start);
+          g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(start); osc.stop(start + dur + 0.02);
+        } else {
+          // Snares & Claps (5..11)
+          const dur = [0.18, 0.14, 0.24, 0.11, 0.22, 0.16, 0.28][p - 5];
+          const toneFreq = [195, 230, 170, 280, 150, 320, 210][p - 5];
+          const hpFreq = [900, 1200, 750, 1500, 1100, 1800, 850][p - 5];
+          const noise = ctx.createBufferSource();
+          noise.buffer = getDrumNoiseBuffer(ctx);
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'highpass';
+          filter.frequency.setValueAtTime(hpFreq, start);
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(vol * 0.95, start);
+          ng.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          noise.connect(filter); filter.connect(ng); ng.connect(ctx.destination);
+          noise.start(start); noise.stop(start + dur + 0.02);
+          if (p !== 9) {
+            const osc = ctx.createOscillator(), og = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(toneFreq, start);
+            osc.frequency.exponentialRampToValueAtTime(toneFreq * 0.45, start + dur * 0.6);
+            og.gain.setValueAtTime(vol * 0.85, start);
+            og.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.7);
+            osc.connect(og); og.connect(ctx.destination);
+            osc.start(start); osc.stop(start + dur + 0.02);
+          }
+        }
+      } else if (drumBank === 2) {
+        // Drum 2: Hi-Hat & Cymbals
+        const isOpen = p >= 4;
+        const dur = [0.045, 0.065, 0.09, 0.12, 0.28, 0.42, 0.55, 0.75, 0.35, 0.48, 0.65, 0.85][p];
+        const hpFreq = [7500, 6500, 5500, 8200, 5200, 4400, 3800, 3200, 4800, 4000, 3500, 2900][p];
+        const noise = ctx.createBufferSource();
+        noise.buffer = getDrumNoiseBuffer(ctx);
+        const filter = ctx.createBiquadFilter();
+        filter.type = isOpen ? 'bandpass' : 'highpass';
+        filter.frequency.setValueAtTime(hpFreq, start);
+        if (isOpen) filter.Q.setValueAtTime(1.4, start);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol * (isOpen ? 0.72 : 0.65), start);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        noise.connect(filter); filter.connect(g); g.connect(ctx.destination);
+        noise.start(start); noise.stop(start + dur + 0.02);
+      } else {
+        // Drum 3: Taiko (Small / Medium / Large) & Toms
+        // 0..3: 大太鼓 (Large Taiko), 4..7: 中太鼓 (Medium Taiko), 8..11: 小太鼓 (Small Shime-Daiko)
+        const startF = [92, 108, 124, 140, 165, 190, 215, 240, 290, 340, 410, 520][p];
+        const endF   = [38, 44, 50, 58, 68, 78, 88, 98, 125, 150, 185, 240][p];
+        const dur    = [0.46, 0.40, 0.35, 0.30, 0.27, 0.24, 0.21, 0.19, 0.15, 0.13, 0.11, 0.09][p];
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = p < 8 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(startF, start);
+        osc.frequency.exponentialRampToValueAtTime(endF, start + dur * 0.8);
+        g.gain.setValueAtTime(vol * 1.35, start);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(start); osc.stop(start + dur + 0.02);
+        if (p >= 6) {
+          // Rim / Bachi attack click for small/medium taiko
+          const clickOsc = ctx.createOscillator(), cg = ctx.createGain();
+          clickOsc.type = 'square';
+          clickOsc.frequency.setValueAtTime(startF * 2.4, start);
+          cg.gain.setValueAtTime(vol * 0.35, start);
+          cg.gain.exponentialRampToValueAtTime(0.0001, start + 0.025);
+          clickOsc.connect(cg); cg.connect(ctx.destination);
+          clickOsc.start(start); clickOsc.stop(start + 0.03);
+        }
+      }
+    }
     function playToneAt(ctx, frequency, start, duration, tailSeconds, waveform, volume=0.22) {
       if (!(frequency>0) || !(duration>0)) return;
-      const osc=ctx.createOscillator(), gain=ctx.createGain();
-      osc.type=waveform; osc.frequency.setValueAtTime(Math.max(1,Math.min(20000,frequency)),start);
-      const end=start+duration, stop=end+Math.max(.01,tailSeconds);
-      gain.gain.setValueAtTime(.0001,start); gain.gain.linearRampToValueAtTime(volume,Math.min(end,start+.008));
-      gain.gain.setValueAtTime(volume,end); gain.gain.exponentialRampToValueAtTime(.0001,stop);
-      osc.connect(gain); gain.connect(ctx.destination); osc.start(start); osc.stop(stop+.015);
+      const freq = Math.max(1, Math.min(20000, frequency));
+      const end = start + duration;
+      const stop = end + Math.max(0.015, tailSeconds);
+      const inst = (typeof waveform === 'object' && waveform !== null)
+        ? waveform
+        : (INSTRUMENT_DEFS.find(d => d.oscType === waveform) || INSTRUMENT_DEFS.find(d => d.id === Number(waveform)) || INSTRUMENT_DEFS[0]);
+      const kind = inst.kind || 'basic';
+
+      if (kind === 'noise') {
+        const src = ctx.createBufferSource();
+        src.buffer = getDrumNoiseBuffer(ctx);
+        src.loop = true;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(Math.min(14000, Math.max(250, freq * 2.5)), start);
+        filter.Q.setValueAtTime(1.2, start);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 0.85, Math.min(end, start + 0.006));
+        gain.gain.setValueAtTime(volume * 0.75, end);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        src.start(start); src.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'perc') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(Math.min(900, freq * 1.45), start);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(32, freq * 0.42), Math.min(stop, start + Math.min(0.28, duration + 0.08)));
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 1.35, start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, Math.min(stop, start + Math.max(0.12, duration + tailSeconds * 0.6)));
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'sfx') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, start);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(18000, freq * 1.85)), end);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * 0.65), stop);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.01);
+        gain.gain.setValueAtTime(volume * 0.8, end);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'piano') {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.frequency.setValueAtTime(freq * 2, start);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.min(16000, freq * 7.5), start);
+        filter.frequency.exponentialRampToValueAtTime(Math.min(12000, Math.max(220, freq * 1.8)), stop);
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.28, start);
+        subGain.gain.exponentialRampToValueAtTime(0.01, Math.min(stop, start + 0.25));
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 1.1, start + 0.006);
+        gain.gain.exponentialRampToValueAtTime(volume * 0.45, start + Math.min(0.35, duration * 0.6 + 0.05));
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        osc1.connect(filter);
+        osc2.connect(subGain); subGain.connect(filter);
+        filter.connect(gain); gain.connect(ctx.destination);
+        osc1.start(start); osc2.start(start);
+        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'epiano') {
+        const carrier = ctx.createOscillator();
+        const mod = ctx.createOscillator();
+        const modGain = ctx.createGain();
+        const gain = ctx.createGain();
+        carrier.type = 'sine';
+        mod.type = 'sine';
+        carrier.frequency.setValueAtTime(freq, start);
+        mod.frequency.setValueAtTime(freq * 2, start);
+        modGain.gain.setValueAtTime(freq * 0.85, start);
+        modGain.gain.exponentialRampToValueAtTime(0.5, Math.min(stop, start + 0.22));
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 1.05, start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(volume * 0.35, Math.min(stop, end + 0.05));
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        mod.connect(modGain); modGain.connect(carrier.frequency);
+        carrier.connect(gain); gain.connect(ctx.destination);
+        mod.start(start); carrier.start(start);
+        mod.stop(stop + 0.02); carrier.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'pluck') {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, start);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.min(16000, freq * 9), start);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(160, freq * 1.2), Math.min(stop, start + Math.max(0.12, duration * 0.85)));
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 0.95, start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, Math.min(stop, start + Math.max(0.14, duration + tailSeconds * 0.7)));
+        osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'flute') {
+        const osc = ctx.createOscillator();
+        const over = ctx.createOscillator();
+        const overGain = ctx.createGain();
+        const vib = ctx.createOscillator();
+        const vibGain = ctx.createGain();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        over.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+        over.frequency.setValueAtTime(freq * 2, start);
+        overGain.gain.setValueAtTime(0.14, start);
+        vib.type = 'sine';
+        vib.frequency.setValueAtTime(5.2, start);
+        vibGain.gain.setValueAtTime(freq * 0.012, start);
+        const att = Math.min(0.06, duration * 0.35);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 1.05, start + att);
+        gain.gain.setValueAtTime(volume * 0.92, end);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        vib.connect(vibGain); vibGain.connect(osc.frequency);
+        osc.connect(gain); over.connect(overGain); overGain.connect(gain);
+        gain.connect(ctx.destination);
+        vib.start(start); osc.start(start); over.start(start);
+        vib.stop(stop + 0.02); osc.stop(stop + 0.02); over.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'reed') {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, start);
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(Math.min(9000, freq * 2.8), start);
+        filter.Q.setValueAtTime(1.8, start);
+        const att = Math.min(0.045, duration * 0.3);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 0.95, start + att);
+        gain.gain.setValueAtTime(volume * 0.85, end);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'brass') {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.frequency.setValueAtTime(freq * 1.004, start);
+        filter.type = 'lowpass';
+        const att = Math.min(0.07, duration * 0.35);
+        filter.frequency.setValueAtTime(Math.max(180, freq * 1.5), start);
+        filter.frequency.linearRampToValueAtTime(Math.min(15000, freq * 5.8), start + att);
+        filter.frequency.setValueAtTime(Math.min(12000, freq * 4.2), end);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(140, freq * 1.3), stop);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 0.92, start + att);
+        gain.gain.setValueAtTime(volume * 0.85, end);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        osc1.connect(filter); osc2.connect(filter);
+        filter.connect(gain); gain.connect(ctx.destination);
+        osc1.start(start); osc2.start(start);
+        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'strings') {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq * 0.996, start);
+        osc2.frequency.setValueAtTime(freq * 1.004, start);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.min(11000, freq * 4.2), start);
+        const att = Math.min(0.14, Math.max(0.03, duration * 0.45));
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 0.85, start + att);
+        gain.gain.setValueAtTime(volume * 0.8, end);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        osc1.connect(filter); osc2.connect(filter);
+        filter.connect(gain); gain.connect(ctx.destination);
+        osc1.start(start); osc2.start(start);
+        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'bass') {
+        const osc = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        sub.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        sub.frequency.setValueAtTime(freq * 0.5, start);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.min(6000, freq * 5.5), start);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(90, freq * 1.4), Math.min(stop, start + Math.max(0.12, duration * 0.8)));
+        const subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.45, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 1.1, start + 0.005);
+        gain.gain.setValueAtTime(volume * 0.9, end);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        osc.connect(filter); sub.connect(subGain); subGain.connect(filter);
+        filter.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); sub.start(start);
+        osc.stop(stop + 0.02); sub.stop(stop + 0.02);
+        return;
+      }
+
+      if (kind === 'bell') {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const g2 = ctx.createGain();
+        const gain = ctx.createGain();
+        osc1.type = 'sine';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.frequency.setValueAtTime(freq * 2.756, start);
+        g2.gain.setValueAtTime(0.32, start);
+        g2.gain.exponentialRampToValueAtTime(0.001, Math.min(stop, start + 0.22));
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(volume * 1.05, start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        osc1.connect(gain); osc2.connect(g2); g2.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start(start); osc2.start(start);
+        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+        return;
+      }
+
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = inst.oscType || 'square';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.linearRampToValueAtTime(volume, Math.min(end, start + .008));
+      gain.gain.setValueAtTime(volume, end);
+      gain.gain.exponentialRampToValueAtTime(.0001, stop);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(start); osc.stop(stop + .015);
     }
-    function parseMmlSequence(source) {
-      const text=String(source||'').toLowerCase(); let i=0,octave=4,defaultLength=4,tempo=120,volume=8,cursor=0,tieNext=false; const events=[];
+    function parseSingleMmlTrack(source, defaultWaveform = null) {
+      const text=String(source||'').toLowerCase();
+      let i=0,octave=4,defaultLength=4,tempo=120,volume=8,cursor=0,tieNext=false;
+      let trackWaveform = defaultWaveform, drumBank = 0;
+      const events=[];
       const readNum=fallback=>{const m=text.slice(i).match(/^\d+/);if(!m)return fallback;i+=m[0].length;return Number(m[0]);};
-      while(i<text.length){const ch=text[i++]; if(/\s|,/.test(ch))continue;
+      const parseNoteToken = () => {
+        const ch = text[i++];
+        if (ch === '>') { octave = Math.min(8, octave + 1); return null; }
+        if (ch === '<') { octave = Math.max(0, octave - 1); return null; }
+        if (!'cdefgab'.includes(ch)) return null;
+        let accidental = 0;
+        if (text[i] === '+' || text[i] === '#') { accidental = 1; i++; }
+        else if (text[i] === '-') { accidental = -1; i++; }
+        const pitchIdx = ({c:0,d:2,e:4,f:5,g:7,a:9,b:11}[ch]) + accidental;
+        const midi = (octave + 1) * 12 + pitchIdx;
+        const frequency = 440 * Math.pow(2, (midi - 69) / 12);
+        return { midi, frequency, pitchIdx };
+      };
+      while(i<text.length){
+        const ch=text[i++];
+        if(/\s|,/.test(ch))continue;
+        if(ch==='@'){
+          const sub=text[i];
+          if(sub==='w'){i++;const w=readNum(0);trackWaveform=getInstrumentDef(w);drumBank=0;continue;}
+          if(sub==='d'){i++;drumBank=Math.max(1,Math.min(3,readNum(1)));continue;}
+          const w=readNum(0);trackWaveform=getInstrumentDef(w);drumBank=0;continue;
+        }
         if(ch==='t'){tempo=Math.max(20,Math.min(400,readNum(tempo)));continue;}
         if(ch==='o'){octave=Math.max(0,Math.min(8,readNum(octave)));continue;}
         if(ch==='l'){defaultLength=Math.max(1,Math.min(128,readNum(defaultLength)));continue;}
         if(ch==='v'){volume=Math.max(0,Math.min(15,readNum(volume)));continue;}
-        if(ch==='>'){octave=Math.min(8,octave+1);continue;} if(ch==='<'){octave=Math.max(0,octave-1);continue;}
+        if(ch==='>'){octave=Math.min(8,octave+1);continue;}
+        if(ch==='<'){octave=Math.max(0,octave-1);continue;}
         if(ch==='&'||ch==='^'){tieNext=true;continue;}
+        if(ch==='['){
+          const chordNotes=[];
+          while(i<text.length && text[i]!==']'){
+            if(/\s|,/.test(text[i])){i++;continue;}
+            const nt=parseNoteToken();
+            if(nt)chordNotes.push(nt);
+            else if(text[i]!==']')i++;
+          }
+          if(text[i]===']')i++;
+          const denom=readNum(defaultLength);
+          const dotted=text[i]==='.';if(dotted)i++;
+          const duration=(60000/tempo)*(4/Math.max(1,denom))*(dotted?1.5:1)/1000;
+          for(const nt of chordNotes){
+            events.push({frequency:nt.frequency,midi:nt.midi,pitchIdx:nt.pitchIdx,start:cursor,duration,volume,waveform:trackWaveform,drumBank});
+          }
+          tieNext=false;
+          cursor+=duration;
+          continue;
+        }
         if(ch==='r'||'cdefgab'.includes(ch)){
           let accidental=0;if(text[i]==='+'||text[i]==='#'){accidental=1;i++;}else if(text[i]==='-'){accidental=-1;i++;}
-          const denom=readNum(defaultLength);const dotted=text[i]==='.';if(dotted)i++;const duration=(60000/tempo)*(4/Math.max(1,denom))*(dotted?1.5:1)/1000;
+          const denom=readNum(defaultLength);const dotted=text[i]==='.';if(dotted)i++;
+          const duration=(60000/tempo)*(4/Math.max(1,denom))*(dotted?1.5:1)/1000;
           if(ch==='r'){events.push({frequency:0,start:cursor,duration,volume:0});tieNext=false;}
-          else {const midi=(octave+1)*12+({c:0,d:2,e:4,f:5,g:7,a:9,b:11}[ch])+accidental,frequency=440*Math.pow(2,(midi-69)/12),prev=events[events.length-1];
-            if(tieNext&&prev&&prev.frequency===frequency&&prev.start+prev.duration>=cursor-.0001)prev.duration+=duration;else events.push({frequency,start:cursor,duration,volume});tieNext=false;}
+          else {
+            const pitchIdx=({c:0,d:2,e:4,f:5,g:7,a:9,b:11}[ch])+accidental;
+            const midi=(octave+1)*12+pitchIdx;
+            const frequency=440*Math.pow(2,(midi-69)/12);
+            const prev=events[events.length-1];
+            if(tieNext&&prev&&!drumBank&&prev.frequency===frequency&&prev.waveform===trackWaveform&&prev.start+prev.duration>=cursor-.0001){
+              prev.duration+=duration;
+            } else {
+              events.push({frequency,midi,pitchIdx,start:cursor,duration,volume,waveform:trackWaveform,drumBank});
+            }
+            tieNext=false;
+          }
           cursor+=duration;continue;
         }
       }
       return {events,total:cursor};
     }
+    function parseMmlSequence(source, defaultWaveform = null) {
+      const tracks = String(source || '').split(/\s*\/\s*/).filter(s => s.trim().length > 0);
+      if (tracks.length <= 1) return parseSingleMmlTrack(source, defaultWaveform);
+      const allEvents = [];
+      let maxTotal = 0;
+      for (const tr of tracks) {
+        const parsed = parseSingleMmlTrack(tr, defaultWaveform);
+        allEvents.push(...parsed.events);
+        if (parsed.total > maxTotal) maxTotal = parsed.total;
+      }
+      allEvents.sort((a, b) => a.start - b.start);
+      return { events: allEvents, total: maxTotal };
+    }
     async function runMml(waveform,tailMs,mml,sessionId){
-      const ctx=getSoundAudioContext();if(ctx.state==='suspended')await ctx.resume();const parsed=parseMmlSequence(mml),start=ctx.currentTime+.025,tail=Math.max(10,Math.min(5000,Number(tailMs)||120))/1000;
-      for(const ev of parsed.events)if(ev.frequency>0&&ev.volume>0){if(sessionId!==runSessionId)return;playToneAt(ctx,ev.frequency,start+ev.start,ev.duration,tail,waveform,.22*(ev.volume/15));}
+      const ctx=getSoundAudioContext();if(ctx.state==='suspended')await ctx.resume();
+      const parsed=parseMmlSequence(mml, waveform),start=ctx.currentTime+.025,tail=Math.max(10,Math.min(5000,Number(tailMs)||120))/1000;
+      for(const ev of parsed.events){
+        if(sessionId!==runSessionId)return;
+        if(ev.volume>0){
+          if(ev.drumBank>0){
+            playDrumAt(ctx, ev.drumBank, ev.pitchIdx, start+ev.start, .26*(ev.volume/15));
+          } else if(ev.frequency>0){
+            playToneAt(ctx,ev.frequency,start+ev.start,ev.duration,tail,ev.waveform||getInstrumentDef(waveform),.22*(ev.volume/15));
+          }
+        }
+      }
       await sleepMs(parsed.total*1000,sessionId);
     }
 
@@ -7784,6 +8963,20 @@
         document.addEventListener('keydown', e => {
           if (!(e.ctrlKey || e.metaKey)) return;
           const k = e.key.toLowerCase();
+          const chrModal = document.getElementById('bbSpriteCharEditorModal');
+          if (chrModal && chrModal.style.display === 'flex') {
+            if (k === 'z' && !e.shiftKey) {
+              e.preventDefault();
+              e.stopPropagation();
+              bbChrUndo();
+              return;
+            } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+              e.preventDefault();
+              e.stopPropagation();
+              bbChrRedo();
+              return;
+            }
+          }
           if (k === 'z' && !e.shiftKey) {
             e.preventDefault();
             doUndo();
@@ -8168,6 +9361,7 @@
                   const pos = registry.get(num);
                   const cell = document.createElement('div');
                   cell.className = 'atlas-cell';
+                  cell.dataset.spriteNo = String(num);
                   cell.title = `No.${num}（クリックで選択）`;
 
                   const cvs = document.createElement('canvas');
@@ -8177,6 +9371,9 @@
                   cctx.drawImage(atlas, pos.x, pos.y, spriteSizePixels, spriteSizePixels, 0, 0, spriteSizePixels, spriteSizePixels);
 
                   cell.appendChild(cvs);
+                  cell.title = `No.${num}（クリックで選択 / 右クリックまたはダブルクリックで編集）`;
+                  cell.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); bbOpenSpriteCharEditor(num,type); });
+                  cell.addEventListener('dblclick', () => bbOpenSpriteCharEditor(num,type));
                   cell.addEventListener('click', () => {
                     if (activeAtlasTargetInput) {
                       if (editStartSnapshot === null) editStartSnapshot = snapshotState();
@@ -8751,7 +9948,1061 @@
         renderPalette();
         renderAll();
         refreshHistoryButtons();
-      </script>
+      
+// =========================================================
+// SPEDIT キャラクターエディタ統合（登録スプライト一覧の右クリック）
+// =========================================================
+const bbSpriteCharEditorModalEl = document.getElementById('bbSpriteCharEditorModal');
+const bbChrEditorTitleEl = document.getElementById('chrEditorTitle');
+const bbChrCanvasGridEl = document.getElementById('chrCanvasGrid');
+const bbChrPaletteGridEl = document.getElementById('chrPaletteGrid');
+const bbChrSelectedColorLabelEl = document.getElementById('chrSelectedColorLabel');
+const bbChrActiveSwatchEl = document.getElementById('chrActiveSwatch');
+const bbChrNeighborPreview = document.getElementById('chrNeighborPreview');
+
+  let bbChrEditState = {
+    imageType: 'sprite', spriteNo: 0, size: 8, grid: [], colorIdx: 1,
+    tool: 'pen', drawing: false, paintBtn: 0, start: null, selection: null,
+    clipboard: null, lang: 'ja', undoStack: [], redoStack: []
+  };
+
+  function bbChrUpdateHistoryButtons() {
+    const u = document.getElementById('btnChrUndo'), r = document.getElementById('btnChrRedo');
+    if (u) u.disabled = bbChrEditState.undoStack.length === 0;
+    if (r) r.disabled = bbChrEditState.redoStack.length === 0;
+  }
+  function bbChrPushUndo() {
+    const st = bbChrEditState;
+    st.undoStack.push(st.grid.map(row => row.slice()));
+    if (st.undoStack.length > 50) st.undoStack.shift();
+    st.redoStack = [];
+    bbChrUpdateHistoryButtons();
+  }
+  function bbChrUndo() {
+    const st = bbChrEditState;
+    if (!st.undoStack.length) return;
+    st.redoStack.push(st.grid.map(row => row.slice()));
+    st.grid = st.undoStack.pop();
+    st.selection = null;
+    bbChrRenderCanvas();
+    bbChrUpdateHistoryButtons();
+  }
+  function bbChrRedo() {
+    const st = bbChrEditState;
+    if (!st.redoStack.length) return;
+    st.undoStack.push(st.grid.map(row => row.slice()));
+    st.grid = st.redoStack.pop();
+    st.selection = null;
+    bbChrRenderCanvas();
+    bbChrUpdateHistoryButtons();
+  }
+
+  function bbChrEmptyGrid(size) { return Array.from({ length: size }, () => Array(size).fill(0)); }
+  function bbChrNearestPalette(r, g, b) {
+    let best = 0, distBest = Infinity;
+    for (let i = 0; i < 256; i++) {
+      const hex = BMP_PALETTE[i], pr = parseInt(hex.slice(1, 3), 16), pg = parseInt(hex.slice(3, 5), 16), pb = parseInt(hex.slice(5, 7), 16);
+      const d = (r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2;
+      if (d < distBest) { distBest = d; best = i; if (d === 0) break; }
+    }
+    return best;
+  }
+  function bbChrReadSprite(no, size, imageType = 'sprite') {
+    const registry = imageType === 'bg' ? bgRegistry : spriteRegistry;
+    const atlas = imageType === 'bg' ? bgAtlasCanvas : spriteAtlasCanvas;
+    const pos = registry.get(no), grid = bbChrEmptyGrid(size);
+    if (!pos) return grid;
+    const ctx = atlas.getContext('2d');
+    const data = ctx.getImageData(pos.x, pos.y, size, size).data;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      grid[y][x] = (data[i + 3] === 0) ? 0 : bbChrNearestPalette(data[i], data[i + 1], data[i + 2]);
+    }
+    return grid;
+  }
+  function bbChrDrawPreview(canvas) {
+    const size = bbChrEditState.size;
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d'), img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++)for (let x = 0; x < size; x++) {
+      const n = bbChrEditState.grid[y][x], i = (y * size + x) * 4;
+      if (n === 0) { img.data[i + 3] = 0; } else {
+        const h = BMP_PALETTE[n]; img.data[i] = parseInt(h.slice(1, 3), 16); img.data[i + 1] = parseInt(h.slice(3, 5), 16); img.data[i + 2] = parseInt(h.slice(5, 7), 16); img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  function bbChrUpdatePreviews() { bbChrDrawNeighborPreview(); }
+  function bbChrDrawNeighborPreview() {
+    const st = bbChrEditState, atlas = st.imageType === 'bg' ? bgAtlasCanvas : spriteAtlasCanvas;
+    const registry = st.imageType === 'bg' ? bgRegistry : spriteRegistry;
+    const pos = registry.get(st.spriteNo) || { x: 0, y: 0 };
+    const size = st.size, canvas = bbChrNeighborPreview, ctx = canvas.getContext('2d');
+    canvas.width = size * 3; canvas.height = size * 3;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    const sx = pos.x - size, sy = pos.y - size;
+
+    for (let ry = 0; ry < 3; ry++)for (let rx = 0; rx < 3; rx++) {
+      const dx = rx * size, dy = ry * size, ax = sx + rx * size, ay = sy + ry * size;
+      if (rx === 1 && ry === 1) continue;
+      if (ax >= 0 && ay >= 0 && ax + size <= atlas.width && ay + size <= atlas.height)
+        ctx.drawImage(atlas, ax, ay, size, size, dx, dy, size, size);
+      else ctx.clearRect(dx, dy, size, size);
+    }
+
+    const img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++)for (let x = 0; x < size; x++) {
+      const n = st.grid[y][x], i = (y * size + x) * 4;
+      if (n === 0) { img.data[i + 3] = 0; }
+      else {
+        const color = BMP_PALETTE[n];
+        img.data[i] = parseInt(color.slice(1, 3), 16);
+        img.data[i + 1] = parseInt(color.slice(3, 5), 16);
+        img.data[i + 2] = parseInt(color.slice(5, 7), 16);
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, size, size);
+
+    ctx.save();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 0.65;
+    ctx.strokeRect(size + 0.35, size + 0.35, size - 0.7, size - 0.7);
+    ctx.restore();
+
+    canvas.style.width = (size * 9) + 'px';
+    canvas.style.height = (size * 9) + 'px';
+  }
+  function bbChrCommitWorkingChip() {
+    const st = bbChrEditState, isSprite = st.imageType === 'sprite';
+    let atlas = isSprite ? spriteAtlasCanvas : bgAtlasCanvas;
+    const registry = isSprite ? spriteRegistry : bgRegistry;
+    const size = st.size;
+    let pos = registry.get(st.spriteNo);
+    if (!pos) {
+      const cols = Math.max(1, Math.floor(atlas.width / size));
+      pos = { x: (st.spriteNo % cols) * size, y: Math.floor(st.spriteNo / cols) * size };
+      registry.set(st.spriteNo, { x: pos.x, y: pos.y });
+    }
+    if (atlas.height < pos.y + size) {
+      const expanded = document.createElement('canvas');
+      expanded.width = Math.max(atlas.width, pos.x + size);
+      expanded.height = pos.y + size;
+      expanded.getContext('2d').drawImage(atlas, 0, 0);
+      if (isSprite) { spriteAtlasCanvas = expanded; spriteAtlasCtx = expanded.getContext('2d'); }
+      else { bgAtlasCanvas = expanded; bgAtlasCtx = expanded.getContext('2d'); }
+      atlas = expanded;
+    }
+    const ctx = atlas.getContext('2d'), img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++)for (let x = 0; x < size; x++) {
+      const n = st.grid[y][x], i = (y * size + x) * 4;
+      if (n === 0) img.data[i + 3] = 0;
+      else {
+        const color = BMP_PALETTE[n];
+        img.data[i] = parseInt(color.slice(1, 3), 16);
+        img.data[i + 1] = parseInt(color.slice(3, 5), 16);
+        img.data[i + 2] = parseInt(color.slice(5, 7), 16);
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, pos.x, pos.y);
+  }
+  function bbChrSelectNeighborAt(clientX, clientY) {
+    const st = bbChrEditState, canvas = bbChrNeighborPreview;
+    const rect = canvas.getBoundingClientRect();
+    const px = (clientX - rect.left) * canvas.width / rect.width;
+    const py = (clientY - rect.top) * canvas.height / rect.height;
+    const rx = Math.floor(px / st.size), ry = Math.floor(py / st.size);
+    if (rx < 0 || ry < 0 || rx > 2 || ry > 2) return;
+    const currentAtlas = st.imageType === 'bg' ? bgAtlasCanvas : spriteAtlasCanvas;
+    const currentRegistry = st.imageType === 'bg' ? bgRegistry : spriteRegistry;
+    const currentPos = currentRegistry.get(st.spriteNo) || { x: 0, y: 0 };
+    const targetX = currentPos.x + (rx - 1) * st.size;
+    const targetY = currentPos.y + (ry - 1) * st.size;
+    if (targetX < 0 || targetY < 0 || targetX + st.size > currentAtlas.width || targetY + st.size > currentAtlas.height) return;
+
+    bbChrCommitWorkingChip();
+    const registry = st.imageType === 'bg' ? bgRegistry : spriteRegistry;
+    let targetNo = null;
+    for (const [no, p] of registry.entries()) {
+      if (p.x === targetX && p.y === targetY) { targetNo = no; break; }
+    }
+    if (targetNo === null) {
+      const cols = Math.max(1, Math.floor(currentAtlas.width / st.size));
+      targetNo = Math.floor(targetY / st.size) * cols + Math.floor(targetX / st.size);
+      registry.set(targetNo, { x: targetX, y: targetY });
+    }
+    if (targetNo === st.spriteNo) return;
+
+    st.spriteNo = targetNo;
+    st.grid = bbChrReadSprite(targetNo, st.size, st.imageType);
+    st.selection = null;
+    st.drawing = false;
+    st.start = null;
+    st.undoStack = [];
+    st.redoStack = [];
+    bbChrUpdateHistoryButtons();
+    const isSprite = st.imageType === 'sprite';
+    bbChrEditorTitleEl.textContent = `${isSprite ? '👾 Sprite' : '🌄 BG'} No.${targetNo} ${st.lang === 'en' ? 'Editor' : '編集'} (${st.size}×${st.size})`;
+    bbChrRenderCanvas();
+    bbChrApplyLanguage();
+  }
+  bbChrNeighborPreview.addEventListener('click', e => bbChrSelectNeighborAt(e.clientX, e.clientY));
+  bbChrNeighborPreview.style.cursor = 'pointer';
+  bbChrNeighborPreview.title = '周囲のチップをクリックして編集対象を切り替え';
+  function bbChrUpdateColor() {
+    const n = bbChrEditState.colorIdx;
+    bbChrSelectedColorLabelEl.textContent = n === 0 ? (bbChrEditState.lang === 'en' ? 'No.0 (Transparent)' : 'No.0 (透明)') : `No.${n} (${BMP_PALETTE[n]})`;
+    bbChrActiveSwatchEl.style.backgroundColor = n === 0 ? 'transparent' : BMP_PALETTE[n];
+  }
+  function bbChrSetTool(tool) {
+    bbChrEditState.tool = tool;
+    document.querySelectorAll('#chrToolBar [data-chr-tool]').forEach(b => b.classList.toggle('active', b.dataset.chrTool === tool));
+  }
+  function bbChrRenderPalette() {
+    bbChrPaletteGridEl.innerHTML = '';
+    BMP_PALETTE.forEach((hex, n) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'chr-pal-swatch' + (bbChrEditState.colorIdx === n ? ' active' : '');
+      b.style.backgroundColor = n === 0 ? 'transparent' : hex; b.title = n === 0 ? 'No.0 (透明)' : `No.${n} (${hex})`;
+      b.addEventListener('click', () => { bbChrEditState.colorIdx = n; if (bbChrEditState.tool === 'eraser' && n !== 0) bbChrSetTool('pen'); bbChrUpdateColor(); bbChrRenderPalette(); });
+      bbChrPaletteGridEl.appendChild(b);
+    });
+  }
+  function bbChrFill(x, y, next) {
+    const g = bbChrEditState.grid, size = bbChrEditState.size, target = g[y][x]; if (target === next) return;
+    const stack = [[x, y]], seen = new Set();
+    while (stack.length) {
+      const [a, b] = stack.pop(); if (a < 0 || b < 0 || a >= size || b >= size) continue;
+      const k = a + ',' + b; if (seen.has(k)) continue; seen.add(k); if (g[b][a] !== target) continue;
+      g[b][a] = next; stack.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+  }
+  function bbChrSetPixel(x, y, color) { const st = bbChrEditState; if (x >= 0 && y >= 0 && x < st.size && y < st.size) st.grid[y][x] = color; }
+  function bbChrDrawShape(tool, x0, y0, x1, y1, color) {
+    const st = bbChrEditState, dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1; let err = dx + dy, x = x0, y = y0;
+    if (tool === 'line') { while (true) { bbChrSetPixel(x, y, color); if (x === x1 && y === y1) break; const e = 2 * err; if (e >= dy) { err += dy; x += sx; } if (e <= dx) { err += dx; y += sy; } } }
+    else { const xa = Math.min(x0, x1), xb = Math.max(x0, x1), ya = Math.min(y0, y1), yb = Math.max(y0, y1); for (let yy = ya; yy <= yb; yy++)for (let xx = xa; xx <= xb; xx++)if (tool === 'boxfill' || xx === xa || xx === xb || yy === ya || yy === yb) bbChrSetPixel(xx, yy, color); }
+  }
+  function bbChrPaint(x, y, right = false) {
+    const st = bbChrEditState; if (x < 0 || y < 0 || x >= st.size || y >= st.size) return;
+    if (right) { st.colorIdx = st.grid[y][x]; bbChrUpdateColor(); bbChrRenderPalette(); return; }
+    if (st.tool === 'eraser') { st.grid[y][x] = 0; bbChrRenderCanvas(); return; }
+    if (st.tool === 'fill') { bbChrFill(x, y, st.colorIdx); bbChrRenderCanvas(); return; }
+    if (st.tool === 'paste' && st.clipboard) {
+      bbChrPushUndo();
+      const c = st.clipboard;
+      for (let yy = 0; yy < c.length; yy++)for (let xx = 0; xx < c[yy].length; xx++)bbChrSetPixel(x + xx, y + yy, c[yy][xx]);
+      st.selection = { x1: x, y1: y, x2: Math.min(st.size - 1, x + c[0].length - 1), y2: Math.min(st.size - 1, y + c.length - 1) };
+      st.tool = 'select'; bbChrSetTool('select'); bbChrRenderCanvas(); return;
+    }
+    if (['line', 'box', 'boxfill'].includes(st.tool)) { if (st.start) { st.grid = st.start.base.map(r => r.slice()); bbChrDrawShape(st.tool, st.start.x, st.start.y, x, y, st.colorIdx); } bbChrRenderCanvas(); return; }
+    if (st.tool === 'select') { if (st.start) { st.selection = { x1: Math.min(st.start.x, x), y1: Math.min(st.start.y, y), x2: Math.max(st.start.x, x), y2: Math.max(st.start.y, y) }; } bbChrRenderCanvas(); return; }
+    st.grid[y][x] = st.colorIdx; bbChrRenderCanvas();
+  }
+  function bbChrRenderCanvas() {
+    const { size, grid, selection } = bbChrEditState; bbChrCanvasGridEl.style.gridTemplateColumns = `repeat(${size},1fr)`; bbChrCanvasGridEl.style.gridTemplateRows = `repeat(${size},1fr)`; bbChrCanvasGridEl.innerHTML = '';
+    for (let y = 0; y < size; y++)for (let x = 0; x < size; x++) {
+      const px = document.createElement('div'); px.className = 'chr-pixel'; if (selection && x >= selection.x1 && x <= selection.x2 && y >= selection.y1 && y <= selection.y2) px.classList.add('selected'); px.style.backgroundColor = grid[y][x] === 0 ? 'transparent' : BMP_PALETTE[grid[y][x]];
+      px.addEventListener('mousedown', e => {
+        e.preventDefault();
+        if (e.button === 2) { bbChrPaint(x, y, true); return; }
+        const st = bbChrEditState;
+        if (st.tool !== 'select' && st.tool !== 'paste') {
+          bbChrPushUndo();
+        }
+        st.drawing = true; st.paintBtn = e.button; st.start = { x, y, base: st.grid.map(r => r.slice()) };
+        if (st.tool === 'select') st.selection = { x1: x, y1: y, x2: x, y2: y };
+        bbChrPaint(x, y, false);
+      });
+      px.addEventListener('mouseenter', () => {
+        const st = bbChrEditState;
+        if (st.tool === 'paste' && st.clipboard && !st.drawing) {
+          const w = st.clipboard[0].length, h = st.clipboard.length;
+          st.selection = { x1: x, y1: y, x2: Math.min(size - 1, x + w - 1), y2: Math.min(size - 1, y + h - 1) };
+          bbChrCanvasGridEl.querySelectorAll('.chr-pixel').forEach((el, i) => {
+            const xx = i % size, yy = Math.floor(i / size);
+            el.classList.toggle('selected', xx >= st.selection.x1 && xx <= st.selection.x2 && yy >= st.selection.y1 && yy <= st.selection.y2);
+          });
+        }
+        if (st.drawing) bbChrPaint(x, y, false);
+      }); px.addEventListener('contextmenu', e => e.preventDefault()); bbChrCanvasGridEl.appendChild(px);
+    }
+    bbChrUpdatePreviews();
+  }
+  function bbChrCopy(cut = false) {
+    const st = bbChrEditState, r = st.selection;
+    if (!r) { alert(st.lang === 'en' ? 'Select an area first.' : '先に選択範囲を指定してください。'); return; }
+    st.clipboard = st.grid.slice(r.y1, r.y2 + 1).map(row => row.slice(r.x1, r.x2 + 1));
+    if (cut) {
+      bbChrPushUndo();
+      for (let y = r.y1; y <= r.y2; y++)for (let x = r.x1; x <= r.x2; x++)st.grid[y][x] = 0;
+      bbChrRenderCanvas();
+    }
+  }
+  function bbChrApplyLanguage() {
+    const en = bbChrEditState.lang === 'en';
+    bbChrEditorTitleEl.textContent = `${bbChrEditState.imageType === 'sprite' ? '👾 Sprite' : '🌄 BG'} No.${bbChrEditState.spriteNo} ${en ? 'Editor' : '編集'} (${bbChrEditState.size}×${bbChrEditState.size})`;
+    document.querySelectorAll('#bbSpriteCharEditorModal [data-ja]').forEach(el => el.textContent = el.dataset[en ? 'en' : 'ja']);
+    document.getElementById('chrRightClickHint').textContent = en ? 'Right-click = Pick color' : '右クリック=色取得';
+    document.getElementById('btnChrEditorCancel').textContent = en ? 'Cancel' : 'キャンセル';
+    document.getElementById('btnChrEditorSave').textContent = bbChrEditState.imageType === 'sprite' ? (en ? 'Apply to Sprite' : 'スプライトに反映') : (en ? 'Apply to BG' : 'BG画像に反映');
+    bbChrUpdateColor();
+    bbChrUpdateHistoryButtons();
+  }
+  window.addEventListener('mouseup', () => { const st = bbChrEditState; if (st.drawing && st.start && ['line', 'box', 'boxfill'].includes(st.tool)) {/* final geometry already drawn */ } st.drawing = false; st.start = null; bbChrRenderCanvas(); });
+  function bbOpenSpriteCharEditor(no, imageType = 'sprite') {
+    const size = spriteSizePixels, isSprite = imageType === 'sprite';
+    bbChrEditState = {
+      imageType, spriteNo: no, size, grid: bbChrReadSprite(no, size, imageType),
+      colorIdx: bbChrEditState.colorIdx || 1, tool: 'pen', drawing: false, paintBtn: 0,
+      selection: null, clipboard: bbChrEditState.clipboard,
+      lang: (localStorage.getItem('Block_basic_lang') || 'ja'), start: null,
+      undoStack: [], redoStack: []
+    };
+    bbChrEditorTitleEl.textContent = `${isSprite ? '👾 スプライト' : '🌄 BG'} No.${no} 編集（${size}×${size}）`;
+    document.getElementById('btnChrEditorSave').textContent = isSprite ? 'スプライトに反映' : 'BG画像に反映';
+    bbChrEditState.lang = (localStorage.getItem('Block_basic_lang') || 'ja');
+    bbChrSetTool('pen'); bbChrUpdateColor(); bbChrRenderPalette(); bbChrRenderCanvas(); bbChrApplyLanguage(); bbChrUpdateHistoryButtons();
+    bbSpriteCharEditorModalEl.style.display = 'flex';
+  }
+  function bbCloseSpriteCharEditor() { bbSpriteCharEditorModalEl.style.display = 'none'; bbChrEditState.drawing = false; }
+  document.querySelectorAll('#chrToolBar [data-chr-tool]').forEach(b => b.addEventListener('click', () => bbChrSetTool(b.dataset.chrTool)));
+  document.getElementById('btnChrCopy').addEventListener('click', () => bbChrCopy(false));
+  document.getElementById('btnChrCut').addEventListener('click', () => bbChrCopy(true));
+  document.getElementById('btnChrPaste').addEventListener('click', () => {
+    const st = bbChrEditState;
+    if (st.clipboard) { bbChrSetTool('paste'); st.selection = { x1: 0, y1: 0, x2: Math.min(st.size - 1, st.clipboard[0].length - 1), y2: Math.min(st.size - 1, st.clipboard.length - 1) }; bbChrRenderCanvas(); }
+  });
+
+  document.getElementById('btnChrUndo').addEventListener('click', bbChrUndo);
+  document.getElementById('btnChrRedo').addEventListener('click', bbChrRedo);
+
+  document.getElementById('btnChrFlipH').addEventListener('click', () => { bbChrPushUndo(); bbChrEditState.grid = bbChrEditState.grid.map(r => r.slice().reverse()); bbChrRenderCanvas(); });
+  document.getElementById('btnChrFlipV').addEventListener('click', () => { bbChrPushUndo(); bbChrEditState.grid = bbChrEditState.grid.slice().reverse(); bbChrRenderCanvas(); });
+  document.getElementById('btnChrClear').addEventListener('click', () => { bbChrPushUndo(); bbChrEditState.grid = bbChrEmptyGrid(bbChrEditState.size); bbChrRenderCanvas(); });
+document.getElementById('btnChrEditorClose').addEventListener('click',bbCloseSpriteCharEditor);
+document.getElementById('btnChrEditorCancel').addEventListener('click',bbCloseSpriteCharEditor);
+bbSpriteCharEditorModalEl.addEventListener('click',e=>{if(e.target===bbSpriteCharEditorModalEl)bbCloseSpriteCharEditor();});
+function bbPersistEditedAtlas(imageType){
+  const isSprite=imageType==='sprite',atlas=isSprite?spriteAtlasCanvas:bgAtlasCanvas;
+  const key=isSprite?'blockbasic.customSpriteSheet.v1':'blockbasic.customBgSheet.v1';
+  try{
+    const dataUrl=atlas.toDataURL('image/png');localStorage.setItem(key,dataUrl);
+    if(isSprite)cachedCustomSpriteImg=null;else cachedCustomBgImg=null;
+    const cached=new Image();cached.onload=()=>{if(isSprite)cachedCustomSpriteImg=cached;else cachedCustomBgImg=cached;};cached.src=dataUrl;
+    return true;
+  }catch(err){console.error('編集済みアトラスの保存に失敗しました',err);alert('画像の保存に失敗しました。ブラウザーの保存容量が不足している可能性があります。');return false;}
+}
+document.getElementById('btnChrEditorSave').addEventListener('click',()=>{
+  const {spriteNo,size,grid,imageType}=bbChrEditState,isSprite=imageType==='sprite';
+  const atlas=isSprite?spriteAtlasCanvas:bgAtlasCanvas,registry=isSprite?spriteRegistry:bgRegistry;
+  let pos=registry.get(spriteNo);
+  if(!pos){const cols=Math.max(1,Math.floor(atlas.width/size));pos={x:(spriteNo%cols)*size,y:Math.floor(spriteNo/cols)*size};}
+  const {x,y}=pos,needed=y+size;
+  if(atlas.height<needed){const next=document.createElement('canvas');next.width=Math.max(atlas.width,x+size);next.height=needed;next.getContext('2d').drawImage(atlas,0,0);if(isSprite){spriteAtlasCanvas=next;spriteAtlasCtx=next.getContext('2d');}else{bgAtlasCanvas=next;bgAtlasCtx=next.getContext('2d');}}
+  const targetAtlas=isSprite?spriteAtlasCanvas:bgAtlasCanvas,ctx=targetAtlas.getContext('2d'),img=ctx.createImageData(size,size);
+  for(let py=0;py<size;py++)for(let px=0;px<size;px++){const n=grid[py][px],i=(py*size+px)*4;if(n===0){img.data[i+3]=0;}else{const h=BMP_PALETTE[n];img.data[i]=parseInt(h.slice(1,3),16);img.data[i+1]=parseInt(h.slice(3,5),16);img.data[i+2]=parseInt(h.slice(5,7),16);img.data[i+3]=255;}}
+  ctx.putImageData(img,x,y);registry.set(spriteNo,{x,y});
+  if(!bbPersistEditedAtlas(imageType))return;
+  bbCloseSpriteCharEditor();
+  if(currentOpenAtlasType===imageType){const cell=Array.from(atlasItemsGridEl.children).find(el=>el.dataset.spriteNo===String(spriteNo));const cvs=cell?.querySelector('canvas');if(cvs){const c=cvs.getContext('2d');c.clearRect(0,0,cvs.width,cvs.height);c.drawImage(targetAtlas,x,y,size,size,0,0,cvs.width,cvs.height);}}
+  syncAtlasPreviewButtons();if(typeof showToast==='function')showToast(`${isSprite?'スプライト':'BG'} No.${spriteNo} を更新し、元画像へ保存しました`);
+});
+function bbDownloadAtlasBackup(imageType){
+  const atlas=imageType==='sprite'?spriteAtlasCanvas:bgAtlasCanvas;
+  const name=imageType==='sprite'?'sprite-atlas-backup.png':'bg-atlas-backup.png';
+  try{const a=document.createElement('a');a.href=atlas.toDataURL('image/png');a.download=name;document.body.appendChild(a);a.click();a.remove();}catch(err){alert('バックアップ画像を作成できませんでした。');}
+}
+document.getElementById('btnBackupSpriteAtlas')?.addEventListener('click',()=>bbDownloadAtlasBackup('sprite'));
+document.getElementById('btnBackupBgAtlas')?.addEventListener('click',()=>bbDownloadAtlasBackup('bg'));
+
+
+    // =========================================================
+    // Visual MML Sequencer Editor (6-Part Piano Roll & Drums)
+    // =========================================================
+    (function initVisualMmlEditor() {
+      const modalEl = document.getElementById('mmlSequencerModal');
+      if (!modalEl) return;
+
+      const PART_DEFS = {
+        melody: { id: 'melody', label: 'メロディ', isDrum: false, defaultWave: '0', defaultVol: '12' },
+        chord:  { id: 'chord',  label: 'コード',   isDrum: false, defaultWave: '2', defaultVol: '9'  },
+        bass:   { id: 'bass',   label: 'ベース',   isDrum: false, defaultWave: '1', defaultVol: '11' },
+        drum1:  { id: 'drum1',  label: 'ドラム1',  isDrum: true,  drumBank: 1, defaultVol: '13' },
+        drum2:  { id: 'drum2',  label: 'ドラム2',  isDrum: true,  drumBank: 2, defaultVol: '11' },
+        drum3:  { id: 'drum3',  label: 'ドラム3',  isDrum: true,  drumBank: 3, defaultVol: '13' }
+      };
+
+      const DRUM_ROWS = {
+        drum1: [
+          { row: 11, pitchIdx: 11, name: 'B: クラップ残響', note: 'b' },
+          { row: 10, pitchIdx: 10, name: 'A#: ハイスネア',  note: 'a+' },
+          { row: 9,  pitchIdx: 9,  name: 'A: ハンドクラップ', note: 'a' },
+          { row: 8,  pitchIdx: 8,  name: 'G#: リムショット', note: 'g+' },
+          { row: 7,  pitchIdx: 7,  name: 'G: ロー・スネア', note: 'g' },
+          { row: 6,  pitchIdx: 6,  name: 'F#: タイトスネア', note: 'f+' },
+          { row: 5,  pitchIdx: 5,  name: 'F: 標準スネア',  note: 'f' },
+          { row: 4,  pitchIdx: 4,  name: 'E: ライトキック', note: 'e' },
+          { row: 3,  pitchIdx: 3,  name: 'D#: サブベースBD', note: 'd+' },
+          { row: 2,  pitchIdx: 2,  name: 'D: パンチBD',    note: 'd' },
+          { row: 1,  pitchIdx: 1,  name: 'C#: 重厚バスドラ', note: 'c+' },
+          { row: 0,  pitchIdx: 0,  name: 'C: 標準バスドラ', note: 'c' }
+        ],
+        drum2: [
+          { row: 11, pitchIdx: 11, name: 'B: チャイナシンバル', note: 'b' },
+          { row: 10, pitchIdx: 10, name: 'A#: クラッシュ2',    note: 'a+' },
+          { row: 9,  pitchIdx: 9,  name: 'A: ライドベル',     note: 'a' },
+          { row: 8,  pitchIdx: 8,  name: 'G#: ライドシンバル', note: 'g+' },
+          { row: 7,  pitchIdx: 7,  name: 'G: クラッシュ1',    note: 'g' },
+          { row: 6,  pitchIdx: 6,  name: 'F#: オープンHH(長)', note: 'f+' },
+          { row: 5,  pitchIdx: 5,  name: 'F: オープンHH(中)', note: 'f' },
+          { row: 4,  pitchIdx: 4,  name: 'E: オープンHH(短)', note: 'e' },
+          { row: 3,  pitchIdx: 3,  name: 'D#: チキ音(鋭)',    note: 'd+' },
+          { row: 2,  pitchIdx: 2,  name: 'D: ペダルHH',       note: 'd' },
+          { row: 1,  pitchIdx: 1,  name: 'C#: クローズHH(中)', note: 'c+' },
+          { row: 0,  pitchIdx: 0,  name: 'C: クローズHH(短)', note: 'c' }
+        ],
+        drum3: [
+          { row: 11, pitchIdx: 11, name: 'B: 小太鼓・縁打ち(高)', note: 'b' },
+          { row: 10, pitchIdx: 10, name: 'A#: 小太鼓・締太鼓(高)', note: 'a+' },
+          { row: 9,  pitchIdx: 9,  name: 'A: 小太鼓・締太鼓(中)', note: 'a' },
+          { row: 8,  pitchIdx: 8,  name: 'G#: 小太鼓・締太鼓(低)', note: 'g+' },
+          { row: 7,  pitchIdx: 7,  name: 'G: 中太鼓・長胴(高)',   note: 'g' },
+          { row: 6,  pitchIdx: 6,  name: 'F#: 中太鼓・長胴(中高)', note: 'f+' },
+          { row: 5,  pitchIdx: 5,  name: 'F: 中太鼓・長胴(中)',   note: 'f' },
+          { row: 4,  pitchIdx: 4,  name: 'E: 中太鼓・長胴(低)',   note: 'e' },
+          { row: 3,  pitchIdx: 3,  name: 'D#: 大太鼓・桶胴(高)',  note: 'd+' },
+          { row: 2,  pitchIdx: 2,  name: 'D: 大太鼓・宮太鼓(中)', note: 'd' },
+          { row: 1,  pitchIdx: 1,  name: 'C#: 大太鼓・宮太鼓(低)', note: 'c+' },
+          { row: 0,  pitchIdx: 0,  name: 'C: 大太鼓・重低音',     note: 'c' }
+        ]
+      };
+
+      const NOTE_NAMES_12 = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const MML_NAMES_12  = ['c', 'c+', 'd', 'd+', 'e', 'f', 'f+', 'g', 'g+', 'a', 'a+', 'b'];
+      const BLACK_SET = new Set([1, 3, 6, 8, 10]);
+
+      // Build 60 melodic rows from O6 B (midi 95) down to O2 C (midi 36)
+      const MELODIC_ROWS = [];
+      for (let midi = 95; midi >= 36; midi--) {
+        const oct = Math.floor(midi / 12) - 1;
+        const pc = midi % 12;
+        MELODIC_ROWS.push({
+          midi,
+          oct,
+          pc,
+          label: `${NOTE_NAMES_12[pc]}${oct}`,
+          isBlack: BLACK_SET.has(pc),
+          isC: pc === 0
+        });
+      }
+
+      const seqState = {
+        targetBlockId: null,
+        activePart: 'melody',
+        tempo: 120,
+        bars: 2,
+        parts: {
+          melody: { waveform: '0', volume: '12', mute: false, notes: [] },
+          chord:  { waveform: '2', volume: '9',  mute: false, notes: [] },
+          bass:   { waveform: '1', volume: '11', mute: false, notes: [] },
+          drum1:  { waveform: '0', volume: '13', mute: false, notes: [] },
+          drum2:  { waveform: '0', volume: '11', mute: false, notes: [] },
+          drum3:  { waveform: '0', volume: '13', mute: '0' === '1', notes: [] }
+        },
+        dragInfo: null,
+        previewTimer: null,
+        playheadRaf: null
+      };
+      seqState.parts.drum3.mute = false;
+
+      const tempoEl = document.getElementById('mmlSeqTempo');
+      const barsEl = document.getElementById('mmlSeqBars');
+      const waveEl = document.getElementById('mmlPartWaveform');
+      const volEl = document.getElementById('mmlPartVolume');
+      const muteEl = document.getElementById('mmlPartMute');
+      const rulerEl = document.getElementById('mmlSeqRuler');
+      const rowsEl = document.getElementById('mmlSeqRows');
+      const playheadEl = document.getElementById('mmlSeqPlayhead');
+      const previewCodeEl = document.getElementById('mmlSeqGeneratedPreview');
+      const rollWrapEl = document.getElementById('mmlSeqRollWrap');
+
+      function totalSteps() {
+        return Math.max(16, (Number(seqState.bars) || 2) * 16);
+      }
+
+      function previewSingleTrigger(partId, rowObj) {
+        try {
+          const ctx = getSoundAudioContext();
+          if (ctx.state === 'suspended') ctx.resume();
+          const def = PART_DEFS[partId];
+          const pData = seqState.parts[partId];
+          const vol = 0.22 * ((Number(pData.volume) || 11) / 15);
+          if (def.isDrum) {
+            playDrumAt(ctx, def.drumBank, rowObj.pitchIdx, ctx.currentTime + 0.01, vol * 1.15);
+          } else {
+            const freq = 440 * Math.pow(2, (rowObj.midi - 69) / 12);
+            playToneAt(ctx, freq, ctx.currentTime + 0.01, 0.22, 0.14, getInstrumentDef(pData.waveform), vol);
+          }
+        } catch (e) {}
+      }
+
+      function updateBadgesAndControls() {
+        Object.keys(PART_DEFS).forEach(pid => {
+          const badge = document.getElementById(`badge-${pid}`);
+          if (badge) badge.textContent = String(seqState.parts[pid].notes.length);
+        });
+        document.querySelectorAll('#mmlSeqPartTabs .mml-part-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.part === seqState.activePart);
+        });
+        const def = PART_DEFS[seqState.activePart];
+        const pData = seqState.parts[seqState.activePart];
+        waveEl.parentElement.style.display = def.isDrum ? 'none' : 'inline-flex';
+        waveEl.value = String(pData.waveform ?? def.defaultWave ?? '0');
+        volEl.value = String(pData.volume ?? def.defaultVol ?? '11');
+        muteEl.checked = Boolean(pData.mute);
+        document.getElementById('mmlPartHintText').textContent = def.isDrum
+          ? 'ドラム打ち込み：1マス＝16分音符 / 複数行の同時打ち込みOK'
+          : (seqState.activePart === 'chord'
+              ? 'コード打ち込み：同じ列に複数音を重ねて和音を作成できます'
+              : 'メロディ/ベース打ち込み：クリックで配置・右ドラッグで音の長さを延長');
+      }
+
+      function stepLengthToMmlTokens(steps, baseNoteStr) {
+        // Decompose 16th-note steps into standard MML lengths tied with &
+        const table = [
+          { s: 16, tok: '1' },
+          { s: 12, tok: '2.' },
+          { s: 8,  tok: '2' },
+          { s: 6,  tok: '4.' },
+          { s: 4,  tok: '4' },
+          { s: 3,  tok: '8.' },
+          { s: 2,  tok: '8' },
+          { s: 1,  tok: '16' }
+        ];
+        let rem = Math.max(1, Math.round(steps));
+        const parts = [];
+        while (rem > 0) {
+          const found = table.find(item => item.s <= rem) || { s: 1, tok: '16' };
+          parts.push(`${baseNoteStr}${found.tok}`);
+          rem -= found.s;
+        }
+        return parts.join('&');
+      }
+
+      function restStepsToMml(steps) {
+        const table = [
+          { s: 16, tok: 'r1' },
+          { s: 12, tok: 'r2.' },
+          { s: 8,  tok: 'r2' },
+          { s: 6,  tok: 'r4.' },
+          { s: 4,  tok: 'r4' },
+          { s: 3,  tok: 'r8.' },
+          { s: 2,  tok: 'r8' },
+          { s: 1,  tok: 'r16' }
+        ];
+        let rem = Math.max(1, Math.round(steps));
+        const out = [];
+        while (rem > 0) {
+          const found = table.find(item => item.s <= rem) || { s: 1, tok: 'r16' };
+          out.push(found.tok);
+          rem -= found.s;
+        }
+        return out.join('');
+      }
+
+      function compilePartToMml(partId) {
+        const def = PART_DEFS[partId];
+        const pData = seqState.parts[partId];
+        if (!pData || pData.mute || !pData.notes.length) return '';
+
+        const stepsMax = totalSteps();
+        const notes = pData.notes
+          .filter(n => n.step >= 0 && n.step < stepsMax)
+          .map(n => ({ ...n, len: Math.max(1, Math.min(stepsMax - n.step, n.len || 1)) }))
+          .sort((a, b) => a.step - b.step || a.pitch - b.pitch);
+
+        if (!notes.length) return '';
+
+        const header = def.isDrum
+          ? `t${seqState.tempo} @d${def.drumBank} v${pData.volume} o4 l16`
+          : `t${seqState.tempo} @w${pData.waveform} v${pData.volume} l16`;
+
+        if (def.isDrum) {
+          // Group simultaneous drum hits per step
+          const byStep = new Map();
+          for (const n of notes) {
+            if (!byStep.has(n.step)) byStep.set(n.step, []);
+            byStep.get(n.step).push(n);
+          }
+          const sortedSteps = [...byStep.keys()].sort((a, b) => a - b);
+          let cursor = 0;
+          const tokens = [header];
+          for (const st of sortedSteps) {
+            if (st > cursor) tokens.push(restStepsToMml(st - cursor));
+            const hits = byStep.get(st);
+            if (hits.length === 1) {
+              tokens.push(`${MML_NAMES_12[hits[0].pitch % 12]}16`);
+            } else {
+              tokens.push(`[${hits.map(h => MML_NAMES_12[h.pitch % 12]).join('')}]16`);
+            }
+            cursor = st + 1;
+          }
+          return tokens.join(' ');
+        }
+
+        // Melodic / Chord / Bass
+        // Group notes starting at the same step
+        const byStep = new Map();
+        for (const n of notes) {
+          if (!byStep.has(n.step)) byStep.set(n.step, []);
+          byStep.get(n.step).push(n);
+        }
+        const sortedSteps = [...byStep.keys()].sort((a, b) => a - b);
+        let cursor = 0;
+        let curOct = null;
+        const tokens = [header];
+
+        for (let idx = 0; idx < sortedSteps.length; idx++) {
+          const st = sortedSteps[idx];
+          if (st > cursor) {
+            tokens.push(restStepsToMml(st - cursor));
+            cursor = st;
+          }
+          const group = byStep.get(st);
+          const nextStep = idx + 1 < sortedSteps.length ? sortedSteps[idx + 1] : stepsMax;
+          const maxAvail = Math.max(1, nextStep - st);
+          const durSteps = Math.min(maxAvail, Math.max(...group.map(g => g.len)));
+
+          if (group.length === 1) {
+            const midi = group[0].pitch;
+            const oct = Math.floor(midi / 12) - 1;
+            const pc = midi % 12;
+            if (curOct !== oct) {
+              tokens.push(`o${oct}`);
+              curOct = oct;
+            }
+            tokens.push(stepLengthToMmlTokens(durSteps, MML_NAMES_12[pc]));
+          } else {
+            // Chord bracket with octave shifts inside if needed
+            let inner = '';
+            for (const g of group) {
+              const oct = Math.floor(g.pitch / 12) - 1;
+              const pc = g.pitch % 12;
+              if (curOct !== oct) {
+                inner += `o${oct}`;
+                curOct = oct;
+              }
+              inner += MML_NAMES_12[pc];
+            }
+            tokens.push(stepLengthToMmlTokens(durSteps, `[${inner}]`));
+          }
+          cursor = st + durSteps;
+        }
+        return tokens.join(' ');
+      }
+
+      function compileAllMml() {
+        const order = ['melody', 'chord', 'bass', 'drum1', 'drum2', 'drum3'];
+        const compiled = order.map(compilePartToMml).filter(Boolean);
+        const result = compiled.join(' / ');
+        previewCodeEl.textContent = result || '(ノートが配置されていません)';
+        return result;
+      }
+
+      function parseMmlIntoEditor(mmlText) {
+        // Reset parts
+        Object.keys(PART_DEFS).forEach(pid => {
+          const def = PART_DEFS[pid];
+          seqState.parts[pid].waveform = def.defaultWave || '0';
+          seqState.parts[pid].volume = def.defaultVol || '11';
+          seqState.parts[pid].mute = false;
+          seqState.parts[pid].notes = [];
+        });
+
+        const raw = String(mmlText || '').trim();
+        if (!raw) return;
+
+        const tracks = raw.split(/\s*\/\s*/).filter(Boolean);
+        let detectedTempo = 120;
+        let maxEndStep = 32;
+        const melodicSlots = ['melody', 'chord', 'bass'];
+        let melodicIdx = 0;
+
+        tracks.forEach((tr, idx) => {
+          const lower = tr.toLowerCase();
+          const tMatch = lower.match(/t(\d+)/);
+          if (tMatch && idx === 0) detectedTempo = Math.max(40, Math.min(300, Number(tMatch[1]) || 120));
+
+          const dMatch = lower.match(/@d([1-3])/);
+          const wMatch = lower.match(/@w?(1[0-5]|[0-9])/);
+          const vMatch = lower.match(/v(\d+)/);
+
+          let targetPart = null;
+          if (dMatch) {
+            targetPart = `drum${dMatch[1]}`;
+          } else {
+            targetPart = melodicSlots[Math.min(melodicIdx++, melodicSlots.length - 1)];
+            if (wMatch) seqState.parts[targetPart].waveform = wMatch[1];
+          }
+          if (vMatch) {
+            seqState.parts[targetPart].volume = String(Math.max(5, Math.min(15, Number(vMatch[1]) || 11)));
+          }
+
+          const parsed = parseSingleMmlTrack(tr, waveformName(seqState.parts[targetPart].waveform));
+          const secPer16th = (60 / detectedTempo) / 4;
+          const isDrum = PART_DEFS[targetPart].isDrum;
+
+          for (const ev of parsed.events) {
+            if (!(ev.volume > 0)) continue;
+            const step = Math.round(ev.start / secPer16th);
+            const len = Math.max(1, Math.round(ev.duration / secPer16th));
+            if (step + len > maxEndStep) maxEndStep = step + len;
+            if (isDrum) {
+              const pitch = ((ev.pitchIdx % 12) + 12) % 12;
+              seqState.parts[targetPart].notes.push({ step, pitch, len: 1 });
+            } else if (ev.midi >= 36 && ev.midi <= 95) {
+              seqState.parts[targetPart].notes.push({ step, pitch: ev.midi, len });
+            }
+          }
+        });
+
+        seqState.tempo = detectedTempo;
+        tempoEl.value = String(detectedTempo);
+        const neededBars = maxEndStep <= 16 ? 1 : maxEndStep <= 32 ? 2 : maxEndStep <= 64 ? 4 : 8;
+        seqState.bars = neededBars;
+        barsEl.value = String(neededBars);
+      }
+
+      function renderRoll() {
+        const steps = totalSteps();
+        const partId = seqState.activePart;
+        const def = PART_DEFS[partId];
+        const pData = seqState.parts[partId];
+
+        // 1. Ruler
+        let rulerHtml = `<div class="mml-seq-ruler-corner">${def.isDrum ? 'ドラム音色' : '音階 (O2〜O6)'}</div><div class="mml-seq-ruler-cells">`;
+        for (let s = 0; s < steps; s++) {
+          const isBar = s % 16 === 0;
+          const isBeat = s % 4 === 0;
+          const label = isBar ? `${Math.floor(s / 16) + 1}小節` : (isBeat ? `${(s % 16) / 4 + 1}` : '');
+          rulerHtml += `<div class="mml-ruler-step ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''}">${label}</div>`;
+        }
+        rulerHtml += `</div>`;
+        rulerEl.innerHTML = rulerHtml;
+
+        // 2. Rows
+        const rowList = def.isDrum ? DRUM_ROWS[partId] : MELODIC_ROWS;
+        const noteMap = new Map();
+        for (const n of pData.notes) {
+          noteMap.set(`${n.pitch}:${n.step}`, n);
+        }
+
+        let rowsHtml = '';
+        for (const r of rowList) {
+          const pitchVal = def.isDrum ? r.pitchIdx : r.midi;
+          const keyClass = def.isDrum
+            ? 'drum-key'
+            : (r.isC ? 'c-key' : r.isBlack ? 'black-key' : 'white-key');
+          const keyTitle = def.isDrum ? r.name : r.label;
+          let cellsHtml = '';
+          for (let s = 0; s < steps; s++) {
+            const isBar = s % 16 === 0;
+            const isBeat = s % 4 === 0;
+            const n = noteMap.get(`${pitchVal}:${s}`);
+            let barHtml = '';
+            if (n) {
+              const wPx = Math.max(24, n.len * 28 - 3);
+              const barLabel = def.isDrum ? '●' : r.label;
+              barHtml = `<div class="mml-note-bar part-${partId}" data-note-step="${s}" data-note-pitch="${pitchVal}" style="width:${wPx}px;">${barLabel}</div>`;
+            }
+            cellsHtml += `<div class="mml-seq-cell ${!def.isDrum && r.isBlack ? 'black-row' : ''} ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''}" data-step="${s}" data-pitch="${pitchVal}">${barHtml}</div>`;
+          }
+          rowsHtml += `<div class="mml-seq-row"><div class="mml-seq-key ${keyClass}" data-key-pitch="${pitchVal}"><span>${esc(keyTitle)}</span><span style="opacity:.6;font-size:10px;">♪</span></div><div class="mml-seq-cells">${cellsHtml}</div></div>`;
+        }
+        rowsEl.innerHTML = rowsHtml;
+
+        updateBadgesAndControls();
+        compileAllMml();
+      }
+
+      function stopEditorPreview() {
+        if (seqState.previewTimer) {
+          clearTimeout(seqState.previewTimer);
+          seqState.previewTimer = null;
+        }
+        if (seqState.playheadRaf) {
+          cancelAnimationFrame(seqState.playheadRaf);
+          seqState.playheadRaf = null;
+        }
+        playheadEl.style.display = 'none';
+        if (soundAudioContext && soundAudioContext.state === 'running') {
+          try { soundAudioContext.close(); } catch (e) {}
+          soundAudioContext = null;
+        }
+      }
+
+      async function playEditorPreview() {
+        stopEditorPreview();
+        const mml = compileAllMml();
+        if (!mml) return;
+        const ctx = getSoundAudioContext();
+        if (ctx.state === 'suspended') await ctx.resume();
+        const parsed = parseMmlSequence(mml, 'square');
+        const start = ctx.currentTime + 0.03;
+        const totalSec = Math.max(parsed.total, (totalSteps() * (60 / seqState.tempo)) / 4);
+
+        for (const ev of parsed.events) {
+          if (ev.volume > 0) {
+            if (ev.drumBank > 0) {
+              playDrumAt(ctx, ev.drumBank, ev.pitchIdx, start + ev.start, 0.26 * (ev.volume / 15));
+            } else if (ev.frequency > 0) {
+              playToneAt(ctx, ev.frequency, start + ev.start, ev.duration, 0.15, ev.waveform || getInstrumentDef(0), 0.22 * (ev.volume / 15));
+            }
+          }
+        }
+
+        const secPerStep = (60 / seqState.tempo) / 4;
+        const stepsMax = totalSteps();
+        playheadEl.style.display = 'block';
+        const tick = () => {
+          if (!soundAudioContext) return;
+          const elapsed = soundAudioContext.currentTime - start;
+          const curStep = elapsed / secPerStep;
+          if (curStep >= stepsMax) {
+            stopEditorPreview();
+            return;
+          }
+          playheadEl.style.left = `${138 + Math.max(0, curStep) * 28}px`;
+          seqState.playheadRaf = requestAnimationFrame(tick);
+        };
+        seqState.playheadRaf = requestAnimationFrame(tick);
+        seqState.previewTimer = setTimeout(stopEditorPreview, (totalSec + 0.15) * 1000);
+      }
+
+      modalEl.addEventListener('contextmenu', e => {
+        e.preventDefault();
+      });
+
+      // Grid mouse interactions (add, drag-extend, click-delete)
+      rowsEl.addEventListener('mousedown', e => {
+        const keyEl = e.target.closest('.mml-seq-key');
+        if (keyEl) {
+          const pitch = Number(keyEl.dataset.keyPitch);
+          const def = PART_DEFS[seqState.activePart];
+          const rowObj = def.isDrum
+            ? DRUM_ROWS[seqState.activePart].find(r => r.pitchIdx === pitch)
+            : MELODIC_ROWS.find(r => r.midi === pitch);
+          if (rowObj) previewSingleTrigger(seqState.activePart, rowObj);
+          return;
+        }
+
+        const noteBar = e.target.closest('.mml-note-bar');
+        if (noteBar) {
+          e.stopPropagation();
+          const st = Number(noteBar.dataset.noteStep);
+          const pt = Number(noteBar.dataset.notePitch);
+          const pData = seqState.parts[seqState.activePart];
+          pData.notes = pData.notes.filter(n => !(n.step === st && n.pitch === pt));
+          renderRoll();
+          return;
+        }
+
+        const cell = e.target.closest('.mml-seq-cell');
+        if (!cell) return;
+        const step = Number(cell.dataset.step);
+        const pitch = Number(cell.dataset.pitch);
+        const def = PART_DEFS[seqState.activePart];
+        const pData = seqState.parts[seqState.activePart];
+
+        // Remove overlapping note on same pitch if any
+        pData.notes = pData.notes.filter(n => !(n.pitch === pitch && step >= n.step && step < n.step + n.len));
+        const newNote = { step, pitch, len: 1 };
+        pData.notes.push(newNote);
+
+        const rowObj = def.isDrum
+          ? DRUM_ROWS[seqState.activePart].find(r => r.pitchIdx === pitch)
+          : MELODIC_ROWS.find(r => r.midi === pitch);
+        if (rowObj) previewSingleTrigger(seqState.activePart, rowObj);
+
+        if (!def.isDrum) {
+          seqState.dragInfo = { note: newNote, startStep: step };
+        }
+        renderRoll();
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (!seqState.dragInfo) return;
+        const rect = rowsEl.getBoundingClientRect();
+        const x = e.clientX - rect.left - 138;
+        const hoverStep = Math.max(seqState.dragInfo.startStep, Math.min(totalSteps() - 1, Math.floor(x / 28)));
+        const newLen = Math.max(1, hoverStep - seqState.dragInfo.startStep + 1);
+        if (seqState.dragInfo.note.len !== newLen) {
+          seqState.dragInfo.note.len = newLen;
+          renderRoll();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        seqState.dragInfo = null;
+      });
+
+      // Part tab switching
+      document.getElementById('mmlSeqPartTabs').addEventListener('click', e => {
+        const btn = e.target.closest('.mml-part-tab');
+        if (!btn) return;
+        seqState.activePart = btn.dataset.part;
+        renderRoll();
+      });
+
+      tempoEl.addEventListener('change', () => {
+        seqState.tempo = Math.max(40, Math.min(300, Number(tempoEl.value) || 120));
+        tempoEl.value = String(seqState.tempo);
+        compileAllMml();
+      });
+
+      barsEl.addEventListener('change', () => {
+        seqState.bars = Number(barsEl.value) || 2;
+        renderRoll();
+      });
+
+      waveEl.addEventListener('change', () => {
+        seqState.parts[seqState.activePart].waveform = waveEl.value;
+        compileAllMml();
+      });
+
+      volEl.addEventListener('change', () => {
+        seqState.parts[seqState.activePart].volume = volEl.value;
+        compileAllMml();
+      });
+
+      muteEl.addEventListener('change', () => {
+        seqState.parts[seqState.activePart].mute = muteEl.checked;
+        compileAllMml();
+      });
+
+      document.getElementById('btnMmlSeqPlay').addEventListener('click', playEditorPreview);
+      document.getElementById('btnMmlSeqStop').addEventListener('click', stopEditorPreview);
+
+      document.getElementById('btnMmlSeqClearPart').addEventListener('click', () => {
+        seqState.parts[seqState.activePart].notes = [];
+        renderRoll();
+      });
+
+      document.getElementById('btnMmlSeqClearAll').addEventListener('click', () => {
+        Object.keys(PART_DEFS).forEach(pid => { seqState.parts[pid].notes = []; });
+        renderRoll();
+      });
+
+      document.getElementById('btnMmlSeqSample').addEventListener('click', () => {
+        seqState.tempo = 128;
+        tempoEl.value = '128';
+        seqState.bars = 2;
+        barsEl.value = '2';
+        seqState.parts.melody.waveform = '0';
+        seqState.parts.melody.volume = '12';
+        seqState.parts.melody.notes = [
+          { step: 0, pitch: 72, len: 2 }, { step: 2, pitch: 76, len: 2 }, { step: 4, pitch: 79, len: 2 }, { step: 6, pitch: 84, len: 2 },
+          { step: 8, pitch: 83, len: 2 }, { step: 10, pitch: 79, len: 2 }, { step: 12, pitch: 76, len: 4 },
+          { step: 16, pitch: 74, len: 2 }, { step: 18, pitch: 77, len: 2 }, { step: 20, pitch: 81, len: 2 }, { step: 22, pitch: 86, len: 2 },
+          { step: 24, pitch: 84, len: 2 }, { step: 26, pitch: 83, len: 2 }, { step: 28, pitch: 84, len: 4 }
+        ];
+        seqState.parts.chord.waveform = '2';
+        seqState.parts.chord.volume = '8';
+        seqState.parts.chord.notes = [
+          { step: 0, pitch: 60, len: 8 }, { step: 0, pitch: 64, len: 8 }, { step: 0, pitch: 67, len: 8 },
+          { step: 8, pitch: 57, len: 8 }, { step: 8, pitch: 60, len: 8 }, { step: 8, pitch: 64, len: 8 },
+          { step: 16, pitch: 53, len: 8 }, { step: 16, pitch: 57, len: 8 }, { step: 16, pitch: 60, len: 8 },
+          { step: 24, pitch: 55, len: 8 }, { step: 24, pitch: 59, len: 8 }, { step: 24, pitch: 62, len: 8 }
+        ];
+        seqState.parts.bass.waveform = '1';
+        seqState.parts.bass.volume = '11';
+        seqState.parts.bass.notes = [
+          { step: 0, pitch: 48, len: 2 }, { step: 4, pitch: 48, len: 2 }, { step: 8, pitch: 45, len: 2 }, { step: 12, pitch: 45, len: 2 },
+          { step: 16, pitch: 41, len: 2 }, { step: 20, pitch: 41, len: 2 }, { step: 24, pitch: 43, len: 2 }, { step: 28, pitch: 43, len: 2 }
+        ];
+        seqState.parts.drum1.notes = [
+          { step: 0, pitch: 0, len: 1 }, { step: 4, pitch: 5, len: 1 }, { step: 8, pitch: 0, len: 1 }, { step: 10, pitch: 0, len: 1 }, { step: 12, pitch: 5, len: 1 },
+          { step: 16, pitch: 0, len: 1 }, { step: 20, pitch: 5, len: 1 }, { step: 24, pitch: 0, len: 1 }, { step: 26, pitch: 0, len: 1 }, { step: 28, pitch: 5, len: 1 }, { step: 30, pitch: 6, len: 1 }
+        ];
+        seqState.parts.drum2.notes = [
+          { step: 0, pitch: 0, len: 1 }, { step: 2, pitch: 0, len: 1 }, { step: 4, pitch: 0, len: 1 }, { step: 6, pitch: 5, len: 1 },
+          { step: 8, pitch: 0, len: 1 }, { step: 10, pitch: 0, len: 1 }, { step: 12, pitch: 0, len: 1 }, { step: 14, pitch: 5, len: 1 },
+          { step: 16, pitch: 0, len: 1 }, { step: 18, pitch: 0, len: 1 }, { step: 20, pitch: 0, len: 1 }, { step: 22, pitch: 5, len: 1 },
+          { step: 24, pitch: 0, len: 1 }, { step: 26, pitch: 0, len: 1 }, { step: 28, pitch: 0, len: 1 }, { step: 30, pitch: 7, len: 1 }
+        ];
+        seqState.parts.drum3.notes = [
+          { step: 14, pitch: 9, len: 1 }, { step: 15, pitch: 5, len: 1 }, { step: 30, pitch: 1, len: 1 }, { step: 31, pitch: 0, len: 1 }
+        ];
+        renderRoll();
+      });
+
+      function closeModal() {
+        stopEditorPreview();
+        modalEl.style.display = 'none';
+        seqState.targetBlockId = null;
+      }
+
+      document.getElementById('btnMmlSeqClose').addEventListener('click', closeModal);
+      document.getElementById('btnMmlSeqCancel').addEventListener('click', closeModal);
+
+      function findAnyBlockById(blockId) {
+        const numId = Number(blockId);
+        return (typeof findBlock === 'function' ? (findBlock(program, numId) || findBlock(subroutines, numId)) : null);
+      }
+
+      document.getElementById('btnMmlSeqApply').addEventListener('click', () => {
+        const mml = compileAllMml();
+        if (seqState.targetBlockId) {
+          const blk = findAnyBlockById(seqState.targetBlockId);
+          if (blk) {
+            if (typeof mutateWithUndo === 'function') {
+              mutateWithUndo(() => {
+                blk.mml = mml;
+                if (seqState.parts.melody.notes.length > 0) {
+                  blk.waveform = String(seqState.parts.melody.waveform || '0');
+                }
+              });
+            } else {
+              blk.mml = mml;
+              if (seqState.parts.melody.notes.length > 0) {
+                blk.waveform = String(seqState.parts.melody.waveform || '0');
+              }
+            }
+            if (typeof renderAll === 'function') renderAll();
+          }
+        }
+        closeModal();
+      });
+
+      // Delegate click on "🎹 MMLエディタ" button inside any play block
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-act="open-mml-editor"]');
+        if (!btn) return;
+        const node = btn.closest('.block-node');
+        if (!node) return;
+        const blockId = Number(node.dataset.id);
+        const blk = findAnyBlockById(blockId);
+        if (!blk) return;
+
+        seqState.targetBlockId = blockId;
+        seqState.activePart = 'melody';
+        parseMmlIntoEditor(blk.mml || '');
+        if (!blk.mml && blk.waveform != null) {
+          seqState.parts.melody.waveform = String(blk.waveform);
+        }
+        modalEl.style.display = 'flex';
+        renderRoll();
+        // Scroll melodic roll to middle C4 (row index ~35)
+        setTimeout(() => {
+          rollWrapEl.scrollTop = 26 * 22;
+        }, 10);
+      });
+    })();
+
+</script>
   </body>
   
   </html>
