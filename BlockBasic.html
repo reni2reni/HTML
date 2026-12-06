@@ -1617,6 +1617,7 @@
           { sig: 'clamp(x, min, max)', insert: 'clamp(', desc: '範囲制限' },
           { sig: 'sqrt(x)', insert: 'sqrt(', desc: '平方根' },
           { sig: 'pow(x, y)', insert: 'pow(', desc: 'x の y 乗' },
+          { sig: 'x ^ y', insert: ' ^ ', desc: 'べき乗 (自乗・乗数)' },
           { sig: 'sin(x)', insert: 'sin(', desc: '正弦 (rad)' },
           { sig: 'cos(x)', insert: 'cos(', desc: '余弦 (rad)' },
           { sig: 'tan(x)', insert: 'tan(', desc: '正接 (rad)' },
@@ -3024,11 +3025,28 @@
           out.push({ kind: 'id', val: idBuf });
           continue;
         }
-        if ('+-*/%(),'.includes(ch)) {
-          out.push({ kind: 'op', val: ch });
-          i++;
-          continue;
-        }
+        if ('+-*/%(),^'.includes(ch) || '＾（）'.includes(ch)) {
+            const norm = ch === '＾' ? '^' : ch === '（' ? '(' : ch === '）' ? ')' : ch;
+            out.push({ kind: 'op', val: norm });
+            i++;
+            continue;
+          }
+          // ★ここから追加（比較記号 =, <>, !=, <=, >=, <, >）
+          if (ch === '<' || ch === '>' || ch === '=' || ch === '!') {
+            let op = ch;
+            if (i + 1 < exprStr.length) {
+              const nextCh = exprStr[i + 1];
+              if ((ch === '<' && (nextCh === '=' || nextCh === '>')) ||
+                (ch === '>' && nextCh === '=') ||
+                (ch === '!' && nextCh === '=')) {
+                op += nextCh;
+                i++;
+              }
+            }
+            out.push({ kind: 'op', val: op });
+            i++;
+            continue;
+          }
         return null;
       }
       return out;
@@ -3107,36 +3125,91 @@
         const peek = () => tokens[cursor] || null;
         const next = () => tokens[cursor++];
 
-        function exprAdditive() {
-          let left = exprMultiplicative();
-          while (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
-            const op = next().val;
-            const right = exprMultiplicative();
-            left = op === '+' ? left + right : (Number(left) || 0) - (Number(right) || 0);
-          }
-          return left;
+
+        const isId = (tok, name) => tok && tok.kind === 'id' && tok.val.toUpperCase() === name;
+      const isTruthy = v => (typeof v === 'string' ? (v.trim() !== '' && v !== '0') : (Number(v) !== 0));
+
+      function exprLogicalOr() {
+        let left = exprLogicalAnd();
+        while (peek() && (isId(peek(), 'OR') || (peek().kind === 'op' && peek().val === '||'))) {
+          next();
+          const right = exprLogicalAnd();
+          left = (isTruthy(left) || isTruthy(right)) ? 1 : 0;
         }
+        return left;
+      }
+
+      function exprLogicalAnd() {
+        let left = exprLogicalNot();
+        while (peek() && (isId(peek(), 'AND') || (peek().kind === 'op' && peek().val === '&&'))) {
+          next();
+          const right = exprLogicalNot();
+          left = (isTruthy(left) && isTruthy(right)) ? 1 : 0;
+        }
+        return left;
+      }
+
+      function exprLogicalNot() {
+        if (peek() && (isId(peek(), 'NOT') || (peek().kind === 'op' && peek().val === '!'))) {
+          next();
+          const val = exprLogicalNot();
+          return isTruthy(val) ? 0 : 1;
+        }
+        return exprRelational();
+      }
+
+      function exprRelational() {
+        let left = exprAdditive();
+        while (peek() && peek().kind === 'op' && ['=', '<>', '!=', '<=', '>=', '<', '>'].includes(peek().val)) {
+          const op = next().val;
+          const right = exprAdditive();
+          left = evalCondition(left, op, right) ? 1 : 0;
+        }
+        return left;
+      }
+
+      function exprAdditive() {
+        let left = exprMultiplicative();
+        while (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
+          const op = next().val;
+          const right = exprMultiplicative();
+          left = op === '+' ? left + right : (Number(left) || 0) - (Number(right) || 0);
+        }
+        return left;
+      }
 
         function exprMultiplicative() {
-          let left = exprUnary();
-          while (peek() && peek().kind === 'op' && (peek().val === '*' || peek().val === '/' || peek().val === '%')) {
-            const op = next().val;
-            const right = exprUnary();
-            if (op === '*') left = left * right;
-            else if (op === '/') left = right === 0 ? 0 : left / right;
-            else left = right === 0 ? 0 : left % right;
-          }
-          return left;
+        let left = exprPower(); // ★exprUnary から exprPower に変更
+        while (peek() && peek().kind === 'op' && (peek().val === '*' || peek().val === '/' || peek().val === '%')) {
+          const op = next().val;
+          const right = exprPower(); // ★exprUnary から exprPower に変更
+          if (op === '*') left = left * right;
+          else if (op === '/') left = right === 0 ? 0 : left / right;
+          else left = right === 0 ? 0 : left % right;
         }
+        return left;
+      }
 
-        function exprUnary() {
-          if (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
-            const op = next().val;
-            const val = exprUnary();
-            return op === '-' ? -val : val;
-          }
-          return exprPrimary();
+      // ★ここから追加（べき乗 ^ の処理）
+      function exprPower() {
+        let left = exprUnary();
+        if (peek() && peek().kind === 'op' && peek().val === '^') {
+          next(); // '^' を消費
+          const right = exprPower(); // 右結合（2^3^2 = 2^9）
+          return Math.pow(Number(left) || 0, Number(right) || 0);
         }
+        return left;
+      }
+      // ★ここまで追加
+
+      function exprUnary() {
+        if (peek() && peek().kind === 'op' && (peek().val === '+' || peek().val === '-')) {
+          const op = next().val;
+          const val = exprUnary();
+          return op === '-' ? -val : val;
+        }
+        return exprPrimary();
+      }
 
         function exprPrimary() {
           const tok = peek();
@@ -3154,7 +3227,7 @@
 
           if (tok.kind === 'op' && tok.val === '(') {
             next();
-            const inside = exprAdditive();
+            const inside = exprLogicalOr(); // ★exprAdditive() から exprLogicalOr() に変更
             if (!peek() || peek().kind !== 'op' || peek().val !== ')') {
               throw new Error('閉じカッコ ) が不足しています');
             }
@@ -3171,10 +3244,10 @@
               next();
               const args = [];
               if (peek() && !(peek().kind === 'op' && peek().val === ')')) {
-                args.push(exprAdditive());
+                args.push(exprLogicalOr()); // ★exprLogicalOr() に変更
                 while (peek() && peek().kind === 'op' && peek().val === ',') {
                   next();
-                  args.push(exprAdditive());
+                  args.push(exprLogicalOr()); // ★exprLogicalOr() に変更
                 }
               }
               if (!peek() || peek().kind !== 'op' || peek().val !== ')') {
@@ -3221,15 +3294,16 @@
         }
 
         try {
-          const res = exprAdditive();
-          if (cursor !== tokens.length) return text;
-          if (typeof res === 'string') return res;
-          return Number.isFinite(res) ? res : 0;
-        } catch {
-          return text;
-        }
+        const res = exprLogicalOr(); // ★exprAdditive() から exprLogicalOr() に変更
+        if (cursor !== tokens.length) return text;
+        if (typeof res === 'string') return res;
+        return Number.isFinite(res) ? res : 0;
+      } catch {
+        return text;
+      }
       }
 
+       const isTruthy = v => (typeof v === 'string' ? (v.trim() !== '' && v !== '0') : (Number(v) !== 0));
     function evalCondition(aRaw, op, bRaw) {
       const numA = Number(aRaw);
       const numB = Number(bRaw);
@@ -4253,7 +4327,10 @@
         case 'radio': return `grp:${b.groupName} (${b.options}) → ${b.variable} W:${b.width}`;
         case 'checkbox': return `"${b.label}" → ${b.variable} (${b.checkedVal}/${b.uncheckedVal}) W:${b.width}`;
         case 'slider': return `var:${b.variable} [${b.min}..${b.max} step:${b.step}] W:${b.width}`;
-        case 'if': return `${b.leftExpr} ${b.op} ${b.rightExpr} [THEN:${countBlocks(b.body)} / ELSE:${countBlocks(b.elseBody)}]`;
+        case 'if': {
+          const condText = (b.condMode === 'expr' && b.condExpr) ? b.condExpr : `${b.leftExpr} ${b.op} ${b.rightExpr}`;
+          return `${condText} [THEN:${countBlocks(b.body)} / ELSE:${countBlocks(b.elseBody)}]`;
+        }
         case 'for': return `${b.variable}=${b.start} TO ${b.end} STEP ${b.step} [${countBlocks(b.body)}件]`;
         case 'while': return `(${b.cond}) [${countBlocks(b.body)}件]`;
         case 'loop_count': return `(${b.count}回) [${countBlocks(b.body)}件]`;
@@ -4603,12 +4680,18 @@
             `;
             break;
           }
-          case 'if':
-            fields = eventNameExprField('leftExpr', '左辺', b.leftExpr) +
-              `<label>${esc(trFieldLabel('比較'))}<select data-key="op">
-                        ${['<', '<=', '=', '!=', '>', '>='].map(op => `<option value="${op}" ${b.op === op ? 'selected' : ''}>${op}</option>`).join('')}
-                      </select></label>` +
-              fld('rightExpr', '右辺', b.rightExpr, '', 'expr');
+          case 'if': {
+            const toggleBtn = `<button type="button" class="small-action-btn" data-act="toggle-if-mode" style="margin-right:6px;">${b.condMode === 'expr' ? '切替：標準' : '切替：式直接'}</button>`;
+            if (b.condMode === 'expr') {
+              const currentExpr = b.condExpr || `${b.leftExpr || ''} ${b.op || '='} ${b.rightExpr || ''}`.trim();
+              fields = toggleBtn + fld('condExpr', '条件式', currentExpr, 'wide', 'expr');
+            } else {
+              fields = toggleBtn + eventNameExprField('leftExpr', '左辺', b.leftExpr) +
+                `<label>${esc(trFieldLabel('比較'))}<select data-key="op">
+                          ${['<', '<=', '=', '!=', '<>', '>', '>='].map(op => `<option value="${op}" ${b.op === op ? 'selected' : ''}>${op}</option>`).join('')}
+                        </select></label>` +
+                fld('rightExpr', '右辺', b.rightExpr, '', 'expr');
+            }
             nested = `
               <div class="nested-label">THEN</div>
               <div class="nested-dropzone ${selectedSlot && selectedSlot.parentId === b.id && selectedSlot.slot === 'body' ? 'is-slot-selected' : ''}" data-parent-id="${b.id}" data-slot="body">${renderBlocksHtml(b.body)}</div>
@@ -4617,6 +4700,7 @@
               <div class="nested-label">END IF</div>
             `;
             break;
+          }
           case 'for':
             fields = fld('variable', '変数', b.variable, 'narrow', 'replace') +
               fld('start', '開始', b.start, 'narrow', 'expr') +
@@ -4941,8 +5025,11 @@
           case 'return':
             out.push(`${pad}RETURN`);
             break;
-          case 'if':
-            out.push(`${pad}IF ${b.leftExpr || 'I'} ${b.op || '='} ${b.rightExpr ?? 0} THEN`);
+          case 'if': {
+            const condText = (b.condMode === 'expr' && b.condExpr)
+              ? b.condExpr
+              : `${b.leftExpr || 'I'} ${b.op || '='} ${b.rightExpr ?? 0}`;
+            out.push(`${pad}IF ${condText} THEN`);
             blocksToBasicLines(b.body || [], indent + 1, out);
             if (b.elseBody?.length) {
               out.push(`${pad}ELSE`);
@@ -4950,6 +5037,7 @@
             }
             out.push(`${pad}END IF`);
             break;
+          }
           case 'for':
             out.push(`${pad}FOR ${b.variable || 'I'} = ${b.start ?? 0} TO ${b.end ?? 5} STEP ${b.step ?? 1}`);
             blocksToBasicLines(b.body || [], indent + 1, out);
@@ -5238,7 +5326,16 @@
           try { target = JSON.parse(target); } catch (e) { target = target.replace(/^['"]|['"]$/g, ''); }
           b = { type: 'event_if', eventType: m[1], targetName: target, eventPhase: (m[3] || 'DOWN').toUpperCase(), body: [] };
         }
-        else if ((m = line.match(/^IF\s+(.+?)\s*(<=|>=|<>|!=|=|<|>)\s*(.+?)\s+THEN$/i))) b = { type: 'if', leftExpr: m[1], op: m[2], rightExpr: m[3], body: [], elseBody: [] };
+        else if ((m = line.match(/^IF\s+(.+?)\s+THEN$/i))) {
+          const fullCond = m[1].trim();
+          const isComplex = /\b(AND|OR|NOT)\b/i.test(fullCond) || fullCond.includes('(');
+          const simple = !isComplex && fullCond.match(/^(.+?)\s*(<=|>=|<>|!=|=|<|>)\s*(.+)$/);
+          if (simple) {
+            b = { type: 'if', condMode: 'parts', leftExpr: simple[1].trim(), op: simple[2], rightExpr: simple[3].trim(), body: [], elseBody: [] };
+          } else {
+            b = { type: 'if', condMode: 'expr', condExpr: fullCond, leftExpr: '', op: '=', rightExpr: '', body: [], elseBody: [] };
+          }
+        }
         else if ((m = line.match(/^FOR\s+(\w+)\s*=\s*(.*?)\s+TO\s+(.*?)\s+STEP\s+(.*)$/i))) b = { type: 'for', variable: m[1], start: m[2], end: m[3], step: m[4], body: [] };
         else if ((m = line.match(/^WHILE\s+(.+)$/i))) b = { type: 'while', cond: m[1], body: [] };
         else if ((m = line.match(/^LOOP\s*\((.*?)\)$/i))) b = { type: 'loop_count', count: m[1], body: [] };
@@ -5890,6 +5987,24 @@
             if (['colorMode','placement','row','align'].includes(key)) renderAll();
           });
         });
+        nodeEl.querySelectorAll('[data-act="toggle-if-mode"]').forEach(btn => {
+          if (btn.closest('.block-node') !== nodeEl) return;
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            mutateWithUndo(() => {
+              if (blk.condMode === 'expr') {
+                blk.condMode = 'parts';
+              } else {
+                blk.condMode = 'expr';
+                if (!blk.condExpr) {
+                  blk.condExpr = `${blk.leftExpr || ''} ${blk.op || '='} ${blk.rightExpr || ''}`.trim();
+                }
+              }
+            });
+            renderAll();
+          });
+        });
+
         nodeEl.querySelectorAll('[data-act="add-multi-item"],[data-act="del-multi-item"]').forEach(btn => {
           btn.addEventListener('click', e => {
             e.stopPropagation();
@@ -7006,9 +7121,15 @@
           }
 
           case 'if': {
-            const lhs = evalExpr(b.leftExpr, vars);
-            const rhs = evalExpr(b.rightExpr, vars);
-            const cond = evalCondition(lhs, b.op, rhs);
+            let cond = false;
+            if (b.condMode === 'expr' && b.condExpr) {
+              const res = evalExpr(b.condExpr, vars);
+              cond = isTruthy(res);
+            } else {
+              const lhs = evalExpr(b.leftExpr, vars);
+              const rhs = evalExpr(b.rightExpr, vars);
+              cond = evalCondition(lhs, b.op, rhs);
+            }
             const retSig = await executeSequence(cond ? (b.body || []) : (b.elseBody || []), vars, callCtx, sessionId);
             const flow = handleChildSignal(retSig);
             if (flow === 'return') return 'return';
