@@ -2247,13 +2247,18 @@
               <option value="6">6: 弦プラック (Pluck)</option>
               <option value="7">7: フルート (Flute)</option>
               <option value="8">8: リード (Clarinet/Reed)</option>
-              <option value="9">9: ブラス (Brass)</option>
-              <option value="10">10: ストリングス (Strings)</option>
-              <option value="11">11: ベース (Synth Bass)</option>
-              <option value="12">12: マリンバ/ベル (Bell)</option>
-              <option value="13">13: 太鼓/パーカッション</option>
-              <option value="14">14: SFX/シンセ効果</option>
-              <option value="15">15: ノイズ (White Noise)</option>
+              <option value="9">9: ブラス・速い立ち上がり (Brass Fast)</option>
+              <option value="10">10: ブラス・スウェル (Brass Swell)</option>
+              <option value="11">11: ストリングス・速い立ち上がり (Strings Fast)</option>
+              <option value="12">12: ストリングス・スロー (Strings Slow)</option>
+              <option value="13">13: シンセベース (Synth Bass)</option>
+              <option value="14">14: エレキベース (Finger Bass)</option>
+              <option value="15">15: スラップベース (Slap Bass)</option>
+              <option value="16">16: ウッドベース (Acoustic Bass)</option>
+              <option value="17">17: マリンバ/ベル (Bell)</option>
+              <option value="18">18: 太鼓/パーカッション</option>
+              <option value="19">19: SFX/シンセ効果</option>
+              <option value="20">20: ノイズ (White Noise)</option>
             </select>
           </label>
           <label>音量 (V1〜V15)
@@ -2433,7 +2438,7 @@
       rule_event: { eventType: 'any', eventPhase: 'DOWN', targetName: '', eventNameVar: '' },
       event_if: { eventType: 'mouse', targetName: 'left', eventPhase: 'DOWN' },
       wait: { ms: '300' },
-      play: { waveform: '0', tail: '120', mml: 't120 o4 l4 c d e f g a b > c' },
+      play: { volume: '8', mml: 't120 o4 l4 c d e f g a b > c' },
       beep: { frequency: '440', duration: '200', tail: '120', waveform: '0' },
       label: { name: 'MARK_1' },
       print: {
@@ -5009,7 +5014,7 @@
         case 'event_if': return `${b.eventType}:${b.targetName} ${b.eventPhase || 'DOWN'} [${countBlocks(b.body)}件]`;
         case 'sub': return `${b.name} [${countBlocks(b.body)}件]`;
         case 'wait': return `${b.ms} ms`;
-        case 'play': return `音色:${b.waveform ?? 0} / ${String(b.mml || '').slice(0, 36)}`;
+        case 'play': return `音量:${b.volume ?? 8} / ${String(b.mml || '').slice(0, 36)}`;
         case 'beep': return `${b.frequency}Hz / ${b.duration}ms`;
         case 'label': return `${b.name}`;
         case 'print': return `${b.text} (${b.x},${b.y}) ${colorDesc(b)}`;
@@ -5334,7 +5339,7 @@
             fields = fld('ms', '待機時間(ms)', b.ms, '', 'expr');
             break;
           case 'play':
-            fields = `<label>音色<select data-key="waveform">${buildInstrumentOptionsHtml(b.waveform ?? 0, 'short')}</select></label><label>余音(ms)<input type="number" data-key="tail" min="10" max="5000" step="1" value="${esc(b.tail ?? '120')}" class="narrow"></label><button type="button" class="mml-editor-btn" data-act="open-mml-editor" title="MIDIシーケンサー風の画面でメロディ・コード・ベース・ドラムを打ち込みます">🎹 MMLエディタ</button><label class="mml-field">MML入力<textarea data-key="mml" spellcheck="false" placeholder="t120 o4 l4 c d e f g a b">${esc(b.mml ?? '')}</textarea></label>`;
+            fields = `<label>マスターボリューム(0-10)<input type="number" data-key="volume" min="0" max="10" step="1" value="${esc(b.volume ?? '8')}" class="narrow"></label><button type="button" class="mml-editor-btn" data-act="open-mml-editor" title="MIDIシーケンサー風の画面でメロディ・コード・ベース・ドラムを打ち込みます">🎹 MMLエディタ</button><label class="mml-field">MML入力<textarea data-key="mml" spellcheck="false" placeholder="t120 o4 l4 c d e f g a b">${esc(b.mml ?? '')}</textarea></label>`;
             break;
           case 'beep':
             fields = `<label>音色<select data-key="waveform">${buildInstrumentOptionsHtml(b.waveform ?? 0, 'short')}</select></label>` + fld('frequency', '音の高さ(Hz)', b.frequency ?? '440', 'narrow', 'expr') + fld('duration', '音長(ms)', b.duration ?? '200', 'narrow', 'expr') + fld('tail', '余音(ms)', b.tail ?? '120', 'narrow', 'expr');
@@ -5710,7 +5715,7 @@
             out.push(`${pad}WAIT ${b.ms ?? 500}`);
             break;
           case 'play':
-            out.push(`${pad}PLAY ${b.waveform ?? 0}, ${b.tail ?? 120}, ${JSON.stringify(b.mml ?? '')}`);
+            out.push(`${pad}PLAY ${b.volume ?? 8}, ${JSON.stringify(b.mml ?? '')}`);
             break;
           case 'beep':
             out.push(`${pad}BEEP ${b.frequency ?? 440}, ${b.duration ?? 200}, ${b.tail ?? 120}, ${b.waveform ?? 0}`);
@@ -6069,7 +6074,7 @@
         else if ((m = line.match(/^INPUT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 2) b = { type: 'input', prompt: a[0], variable: a[1] }; }
         else if (/^CLS$/i.test(line)) b = { type: 'clear' };
         else if ((m = line.match(/^WAIT\s+(.*)$/i))) b = { type: 'wait', ms: m[1] };
-        else if ((m = line.match(/^PLAY\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'play', waveform: a[0] ?? '0', tail: a[1] ?? '120', mml: a[2] ?? '' }; }
+        else if ((m = line.match(/^PLAY\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 3) { b = { type: 'play', volume: '8', mml: a[2] ?? '' }; } else { b = { type: 'play', volume: a[0] ?? '8', mml: a[1] ?? '' }; } }
         else if ((m = line.match(/^BEEP\s*(.*)$/i))) { const a = parseBasicArgs(m[1]); b = { type: 'beep', frequency: a[0] ?? '440', duration: a[1] ?? '200', tail: a[2] ?? '120', waveform: a[3] ?? '0' }; }
         else if ((m = line.match(/^GOTO\s+(\S+)$/i))) b = { type: 'goto', target: m[1] };
         else if ((m = line.match(/^GOSUB\s+(\S+)$/i))) b = { type: 'gosub', target: m[1] };
@@ -7386,22 +7391,27 @@
       return soundAudioContext;
     }
     const INSTRUMENT_DEFS = [
-      { id: 0,  label: '0: 矩形波 (Square)',      short: '0 矩形波',     oscType: 'square',   kind: 'basic' },
-      { id: 1,  label: '1: ノコギリ波 (Sawtooth)', short: '1 ノコギリ波', oscType: 'sawtooth', kind: 'basic' },
-      { id: 2,  label: '2: 三角波 (Triangle)',   short: '2 三角波',     oscType: 'triangle', kind: 'basic' },
-      { id: 3,  label: '3: サイン波 (Sine)',       short: '3 サイン波',   oscType: 'sine',     kind: 'basic' },
-      { id: 4,  label: '4: ピアノ (Piano)',        short: '4 ピアノ',     oscType: 'triangle', kind: 'piano' },
-      { id: 5,  label: '5: エレピ (E.Piano)',      short: '5 エレピ',     oscType: 'sine',     kind: 'epiano' },
-      { id: 6,  label: '6: 弦プラック (Pluck)',    short: '6 弦プラック', oscType: 'sawtooth', kind: 'pluck' },
-      { id: 7,  label: '7: フルート (Flute)',      short: '7 フルート',   oscType: 'sine',     kind: 'flute' },
-      { id: 8,  label: '8: リード (Clarinet/Reed)',short: '8 リード',     oscType: 'square',   kind: 'reed' },
-      { id: 9,  label: '9: ブラス (Brass)',        short: '9 ブラス',     oscType: 'sawtooth', kind: 'brass' },
-      { id: 10, label: '10: ストリングス (Strings)',short: '10 ストリングス',oscType: 'sawtooth', kind: 'strings' },
-      { id: 11, label: '11: ベース (Synth Bass)',  short: '11 ベース',    oscType: 'sawtooth', kind: 'bass' },
-      { id: 12, label: '12: マリンバ/ベル (Bell)', short: '12 ベル/打鍵', oscType: 'sine',     kind: 'bell' },
-      { id: 13, label: '13: 太鼓/パーカッション',  short: '13 太鼓/打楽', oscType: 'triangle', kind: 'perc' },
-      { id: 14, label: '14: SFX/シンセ効果',       short: '14 SFX',       oscType: 'sawtooth', kind: 'sfx' },
-      { id: 15, label: '15: ノイズ (White Noise)', short: '15 ノイズ',    oscType: 'white',    kind: 'noise' }
+      { id: 0,  label: '0: 矩形波 (Square)',                    short: '0 矩形波',          oscType: 'square',   kind: 'basic' },
+      { id: 1,  label: '1: ノコギリ波 (Sawtooth)',               short: '1 ノコギリ波',      oscType: 'sawtooth', kind: 'basic' },
+      { id: 2,  label: '2: 三角波 (Triangle)',                   short: '2 三角波',          oscType: 'triangle', kind: 'basic' },
+      { id: 3,  label: '3: サイン波 (Sine)',                     short: '3 サイン波',        oscType: 'sine',     kind: 'basic' },
+      { id: 4,  label: '4: ピアノ (Piano)',                      short: '4 ピアノ',          oscType: 'triangle', kind: 'piano' },
+      { id: 5,  label: '5: エレピ (E.Piano)',                    short: '5 エレピ',          oscType: 'sine',     kind: 'epiano' },
+      { id: 6,  label: '6: 弦プラック (Pluck)',                  short: '6 弦プラック',      oscType: 'sawtooth', kind: 'pluck' },
+      { id: 7,  label: '7: フルート (Flute)',                    short: '7 フルート',        oscType: 'sine',     kind: 'flute' },
+      { id: 8,  label: '8: リード (Clarinet/Reed)',              short: '8 リード',          oscType: 'square',   kind: 'reed' },
+      { id: 9,  label: '9: ブラス・速い立ち上がり (Brass Fast)',   short: '9 ブラス(速)',      oscType: 'sawtooth', kind: 'brass_fast' },
+      { id: 10, label: '10: ブラス・スウェル (Brass Swell)',       short: '10 ブラス(遅)',     oscType: 'sawtooth', kind: 'brass_swell' },
+      { id: 11, label: '11: ストリングス・速い立ち上がり (Strings Fast)', short: '11 ストリングス(速)', oscType: 'sawtooth', kind: 'strings_fast' },
+      { id: 12, label: '12: ストリングス・スロー (Strings Slow)',  short: '12 ストリングス(遅)', oscType: 'sawtooth', kind: 'strings_slow' },
+      { id: 13, label: '13: シンセベース (Synth Bass)',          short: '13 シンセベース',   oscType: 'sawtooth', kind: 'bass_synth' },
+      { id: 14, label: '14: エレキベース (Finger Bass)',         short: '14 エレキベース',   oscType: 'triangle', kind: 'bass_finger' },
+      { id: 15, label: '15: スラップベース (Slap Bass)',         short: '15 スラップベース', oscType: 'sawtooth', kind: 'bass_slap' },
+      { id: 16, label: '16: ウッドベース (Acoustic Bass)',       short: '16 ウッドベース',   oscType: 'sine',     kind: 'bass_wood' },
+      { id: 17, label: '17: マリンバ/ベル (Bell)',               short: '17 ベル/打鍵',      oscType: 'sine',     kind: 'bell' },
+      { id: 18, label: '18: 太鼓/パーカッション',                short: '18 太鼓/打楽',      oscType: 'triangle', kind: 'perc' },
+      { id: 19, label: '19: SFX/シンセ効果',                   short: '19 SFX',            oscType: 'sawtooth', kind: 'sfx' },
+      { id: 20, label: '20: ノイズ (White Noise)',             short: '20 ノイズ',         oscType: 'white',    kind: 'noise' }
     ];
     function getInstrumentDef(value) {
       const idx = Math.max(0, Math.min(INSTRUMENT_DEFS.length - 1, Math.floor(Number(value) || 0)));
@@ -7488,21 +7498,44 @@
         noise.connect(filter); filter.connect(g); g.connect(ctx.destination);
         noise.start(start); noise.stop(start + dur + 0.02);
       } else {
-        // Drum 3: Taiko (Small / Medium / Large) & Toms
-        // 0..3: 大太鼓 (Large Taiko), 4..7: 中太鼓 (Medium Taiko), 8..11: 小太鼓 (Small Shime-Daiko)
-        const startF = [92, 108, 124, 140, 165, 190, 215, 240, 290, 340, 410, 520][p];
-        const endF   = [38, 44, 50, 58, 68, 78, 88, 98, 125, 150, 185, 240][p];
-        const dur    = [0.46, 0.40, 0.35, 0.30, 0.27, 0.24, 0.21, 0.19, 0.15, 0.13, 0.11, 0.09][p];
+        // Drum 3: Taiko (Large / Medium / Small) & Electric Toms
+        // 0..2: 大太鼓, 3..5: 中太鼓, 6..7: 小太鼓, 8..11: エレクトリックタム (Low/Mid/High/Hi-Q)
+        if (p >= 8) {
+          const eIdx = p - 8;
+          const startF = [180, 250, 340, 480][eIdx];
+          const endF   = [52, 72, 98, 130][eIdx];
+          const dur    = [0.34, 0.29, 0.24, 0.20][eIdx];
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(startF, start);
+          osc.frequency.exponentialRampToValueAtTime(endF, start + dur * 0.85);
+          g.gain.setValueAtTime(vol * 1.4, start);
+          g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(start); osc.stop(start + dur + 0.02);
+
+          const subOsc = ctx.createOscillator(), sg = ctx.createGain();
+          subOsc.type = 'triangle';
+          subOsc.frequency.setValueAtTime(startF * 1.5, start);
+          subOsc.frequency.exponentialRampToValueAtTime(endF * 0.8, start + dur * 0.45);
+          sg.gain.setValueAtTime(vol * 0.55, start);
+          sg.gain.exponentialRampToValueAtTime(0.0001, start + dur * 0.5);
+          subOsc.connect(sg); sg.connect(ctx.destination);
+          subOsc.start(start); subOsc.stop(start + dur * 0.55);
+          return;
+        }
+        const startF = [92, 114, 138, 168, 198, 232, 310, 410][p];
+        const endF   = [38, 46, 56, 68, 82, 96, 135, 185][p];
+        const dur    = [0.46, 0.39, 0.33, 0.27, 0.23, 0.20, 0.14, 0.11][p];
         const osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = p < 8 ? 'sine' : 'triangle';
+        osc.type = p < 6 ? 'sine' : 'triangle';
         osc.frequency.setValueAtTime(startF, start);
         osc.frequency.exponentialRampToValueAtTime(endF, start + dur * 0.8);
         g.gain.setValueAtTime(vol * 1.35, start);
         g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
         osc.connect(g); g.connect(ctx.destination);
         osc.start(start); osc.stop(start + dur + 0.02);
-        if (p >= 6) {
-          // Rim / Bachi attack click for small/medium taiko
+        if (p >= 5) {
           const clickOsc = ctx.createOscillator(), cg = ctx.createGain();
           clickOsc.type = 'square';
           clickOsc.frequency.setValueAtTime(startF * 2.4, start);
@@ -7684,7 +7717,8 @@
         return;
       }
 
-      if (kind === 'brass') {
+      if (kind === 'brass_fast' || kind === 'brass_swell') {
+        const isSwell = kind === 'brass_swell';
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
@@ -7694,10 +7728,12 @@
         osc1.frequency.setValueAtTime(freq, start);
         osc2.frequency.setValueAtTime(freq * 1.004, start);
         filter.type = 'lowpass';
-        const att = Math.min(0.07, duration * 0.35);
-        filter.frequency.setValueAtTime(Math.max(180, freq * 1.5), start);
-        filter.frequency.linearRampToValueAtTime(Math.min(15000, freq * 5.8), start + att);
-        filter.frequency.setValueAtTime(Math.min(12000, freq * 4.2), end);
+        const att = isSwell
+          ? Math.min(0.28, Math.max(0.09, duration * 0.65))
+          : Math.min(0.035, duration * 0.2);
+        filter.frequency.setValueAtTime(Math.max(160, freq * (isSwell ? 1.2 : 2.2)), start);
+        filter.frequency.linearRampToValueAtTime(Math.min(15000, freq * 6.0), start + att);
+        filter.frequency.setValueAtTime(Math.min(12000, freq * 4.4), end);
         filter.frequency.exponentialRampToValueAtTime(Math.max(140, freq * 1.3), stop);
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.linearRampToValueAtTime(volume * 0.92, start + att);
@@ -7710,7 +7746,8 @@
         return;
       }
 
-      if (kind === 'strings') {
+      if (kind === 'strings_fast' || kind === 'strings_slow') {
+        const isSlow = kind === 'strings_slow';
         const osc1 = ctx.createOscillator();
         const osc2 = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
@@ -7720,37 +7757,69 @@
         osc1.frequency.setValueAtTime(freq * 0.996, start);
         osc2.frequency.setValueAtTime(freq * 1.004, start);
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(Math.min(11000, freq * 4.2), start);
-        const att = Math.min(0.14, Math.max(0.03, duration * 0.45));
+        filter.frequency.setValueAtTime(Math.min(11000, freq * (isSlow ? 3.6 : 4.6)), start);
+        const att = isSlow
+          ? Math.min(0.38, Math.max(0.12, duration * 0.72))
+          : Math.min(0.045, duration * 0.25);
+        const relStop = isSlow ? stop + 0.18 : stop;
         gain.gain.setValueAtTime(0.0001, start);
         gain.gain.linearRampToValueAtTime(volume * 0.85, start + att);
         gain.gain.setValueAtTime(volume * 0.8, end);
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+        gain.gain.exponentialRampToValueAtTime(0.0001, relStop);
         osc1.connect(filter); osc2.connect(filter);
         filter.connect(gain); gain.connect(ctx.destination);
         osc1.start(start); osc2.start(start);
-        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+        osc1.stop(relStop + 0.02); osc2.stop(relStop + 0.02);
         return;
       }
 
-      if (kind === 'bass') {
+      if (kind === 'bass_synth' || kind === 'bass_finger' || kind === 'bass_slap' || kind === 'bass_wood') {
         const osc = ctx.createOscillator();
         const sub = ctx.createOscillator();
         const filter = ctx.createBiquadFilter();
         const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        sub.type = 'sine';
+        const subGain = ctx.createGain();
+
         osc.frequency.setValueAtTime(freq, start);
         sub.frequency.setValueAtTime(freq * 0.5, start);
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(Math.min(6000, freq * 5.5), start);
-        filter.frequency.exponentialRampToValueAtTime(Math.max(90, freq * 1.4), Math.min(stop, start + Math.max(0.12, duration * 0.8)));
-        const subGain = ctx.createGain();
-        subGain.gain.setValueAtTime(0.45, start);
+
+        if (kind === 'bass_finger') {
+          osc.type = 'triangle';
+          sub.type = 'sine';
+          filter.frequency.setValueAtTime(Math.min(3200, freq * 3.8), start);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(110, freq * 1.5), Math.min(stop, start + 0.25));
+          subGain.gain.setValueAtTime(0.35, start);
+        } else if (kind === 'bass_slap') {
+          osc.type = 'sawtooth';
+          sub.type = 'square';
+          filter.Q.setValueAtTime(4.5, start);
+          filter.frequency.setValueAtTime(Math.min(9500, freq * 9.0), start);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(140, freq * 1.8), Math.min(stop, start + 0.14));
+          subGain.gain.setValueAtTime(0.25, start);
+        } else if (kind === 'bass_wood') {
+          osc.type = 'sine';
+          sub.type = 'triangle';
+          filter.frequency.setValueAtTime(Math.min(1800, freq * 2.6), start);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 1.1), Math.min(stop, start + 0.18));
+          subGain.gain.setValueAtTime(0.5, start);
+        } else {
+          osc.type = 'sawtooth';
+          sub.type = 'sine';
+          filter.frequency.setValueAtTime(Math.min(6000, freq * 5.5), start);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(90, freq * 1.4), Math.min(stop, start + Math.max(0.12, duration * 0.8)));
+          subGain.gain.setValueAtTime(0.45, start);
+        }
+
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 1.1, start + 0.005);
-        gain.gain.setValueAtTime(volume * 0.9, end);
+        gain.gain.linearRampToValueAtTime(volume * 1.12, start + 0.005);
+        if (kind === 'bass_wood') {
+          gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume * 0.35), end);
+        } else {
+          gain.gain.setValueAtTime(volume * 0.9, end);
+        }
         gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+
         osc.connect(filter); sub.connect(subGain); subGain.connect(filter);
         filter.connect(gain); gain.connect(ctx.destination);
         osc.start(start); sub.start(start);
@@ -7878,20 +7947,30 @@
       allEvents.sort((a, b) => a.start - b.start);
       return { events: allEvents, total: maxTotal };
     }
-    async function runMml(waveform,tailMs,mml,sessionId){
-      const ctx=getSoundAudioContext();if(ctx.state==='suspended')await ctx.resume();
-      const parsed=parseMmlSequence(mml, waveform),start=ctx.currentTime+.025,tail=Math.max(10,Math.min(5000,Number(tailMs)||120))/1000;
-      for(const ev of parsed.events){
-        if(sessionId!==runSessionId)return;
-        if(ev.volume>0){
-          if(ev.drumBank>0){
-            playDrumAt(ctx, ev.drumBank, ev.pitchIdx, start+ev.start, .26*(ev.volume/15));
-          } else if(ev.frequency>0){
-            playToneAt(ctx,ev.frequency,start+ev.start,ev.duration,tail,ev.waveform||getInstrumentDef(waveform),.22*(ev.volume/15));
+    async function runMml(masterVol, mml, sessionId) {
+      const volNum = Math.max(0, Math.min(10, Number(masterVol ?? 8)));
+      if (volNum <= 0) {
+        const parsedSilent = parseMmlSequence(mml, INSTRUMENT_DEFS[0]);
+        await sleepMs(parsedSilent.total * 1000, sessionId);
+        return;
+      }
+      const masterScale = volNum / 8;
+      const ctx = getSoundAudioContext();
+      if (ctx.state === 'suspended') await ctx.resume();
+      const parsed = parseMmlSequence(mml, INSTRUMENT_DEFS[0]);
+      const start = ctx.currentTime + 0.025;
+      const tail = 0.12;
+      for (const ev of parsed.events) {
+        if (sessionId !== runSessionId) return;
+        if (ev.volume > 0) {
+          if (ev.drumBank > 0) {
+            playDrumAt(ctx, ev.drumBank, ev.pitchIdx, start + ev.start, 0.26 * (ev.volume / 15) * masterScale);
+          } else if (ev.frequency > 0) {
+            playToneAt(ctx, ev.frequency, start + ev.start, ev.duration, tail, ev.waveform || INSTRUMENT_DEFS[0], 0.22 * (ev.volume / 15) * masterScale);
           }
         }
       }
-      await sleepMs(parsed.total*1000,sessionId);
+      await sleepMs(parsed.total * 1000, sessionId);
     }
 
     async function executeSequence(seq, vars, callCtx, sessionId) {
@@ -7966,9 +8045,9 @@
           }
 
           case 'play': {
-            const waveform=waveformName(evalExpr(b.waveform ?? 0,vars));
-            const tail=Math.max(10,Math.min(5000,Number(evalExpr(b.tail ?? 120,vars))||120));
-            await runMml(waveform,tail,renderTemplate(b.mml ?? '',vars),sessionId);
+            const rawVol = evalExpr(b.volume ?? 8, vars);
+            const masterVol = Math.max(0, Math.min(10, Number.isFinite(Number(rawVol)) ? Number(rawVol) : 8));
+            await runMml(masterVol, renderTemplate(b.mml ?? '', vars), sessionId);
             break;
           }
           case 'beep': {
@@ -10329,7 +10408,7 @@ document.getElementById('btnBackupBgAtlas')?.addEventListener('click',()=>bbDown
       const PART_DEFS = {
         melody: { id: 'melody', label: 'メロディ', isDrum: false, defaultWave: '0', defaultVol: '12' },
         chord:  { id: 'chord',  label: 'コード',   isDrum: false, defaultWave: '2', defaultVol: '9'  },
-        bass:   { id: 'bass',   label: 'ベース',   isDrum: false, defaultWave: '1', defaultVol: '11' },
+        bass:   { id: 'bass',   label: 'ベース',   isDrum: false, defaultWave: '13', defaultVol: '11' },
         drum1:  { id: 'drum1',  label: 'ドラム1',  isDrum: true,  drumBank: 1, defaultVol: '13' },
         drum2:  { id: 'drum2',  label: 'ドラム2',  isDrum: true,  drumBank: 2, defaultVol: '11' },
         drum3:  { id: 'drum3',  label: 'ドラム3',  isDrum: true,  drumBank: 3, defaultVol: '13' }
@@ -10365,17 +10444,17 @@ document.getElementById('btnBackupBgAtlas')?.addEventListener('click',()=>bbDown
           { row: 0,  pitchIdx: 0,  name: 'C: クローズHH(短)', note: 'c' }
         ],
         drum3: [
-          { row: 11, pitchIdx: 11, name: 'B: 小太鼓・縁打ち(高)', note: 'b' },
-          { row: 10, pitchIdx: 10, name: 'A#: 小太鼓・締太鼓(高)', note: 'a+' },
-          { row: 9,  pitchIdx: 9,  name: 'A: 小太鼓・締太鼓(中)', note: 'a' },
-          { row: 8,  pitchIdx: 8,  name: 'G#: 小太鼓・締太鼓(低)', note: 'g+' },
-          { row: 7,  pitchIdx: 7,  name: 'G: 中太鼓・長胴(高)',   note: 'g' },
-          { row: 6,  pitchIdx: 6,  name: 'F#: 中太鼓・長胴(中高)', note: 'f+' },
-          { row: 5,  pitchIdx: 5,  name: 'F: 中太鼓・長胴(中)',   note: 'f' },
-          { row: 4,  pitchIdx: 4,  name: 'E: 中太鼓・長胴(低)',   note: 'e' },
-          { row: 3,  pitchIdx: 3,  name: 'D#: 大太鼓・桶胴(高)',  note: 'd+' },
-          { row: 2,  pitchIdx: 2,  name: 'D: 大太鼓・宮太鼓(中)', note: 'd' },
-          { row: 1,  pitchIdx: 1,  name: 'C#: 大太鼓・宮太鼓(低)', note: 'c+' },
+          { row: 11, pitchIdx: 11, name: 'B: エレタム(ハイQ)',    note: 'b' },
+          { row: 10, pitchIdx: 10, name: 'A#: エレタム(高)',     note: 'a+' },
+          { row: 9,  pitchIdx: 9,  name: 'A: エレタム(中)',      note: 'a' },
+          { row: 8,  pitchIdx: 8,  name: 'G#: エレタム(低)',     note: 'g+' },
+          { row: 7,  pitchIdx: 7,  name: 'G: 小太鼓・締太鼓(高)', note: 'g' },
+          { row: 6,  pitchIdx: 6,  name: 'F#: 小太鼓・締太鼓(低)', note: 'f+' },
+          { row: 5,  pitchIdx: 5,  name: 'F: 中太鼓・長胴(高)',   note: 'f' },
+          { row: 4,  pitchIdx: 4,  name: 'E: 中太鼓・長胴(中)',   note: 'e' },
+          { row: 3,  pitchIdx: 3,  name: 'D#: 中太鼓・長胴(低)',  note: 'd+' },
+          { row: 2,  pitchIdx: 2,  name: 'D: 大太鼓・桶胴',      note: 'd' },
+          { row: 1,  pitchIdx: 1,  name: 'C#: 大太鼓・宮太鼓',    note: 'c+' },
           { row: 0,  pitchIdx: 0,  name: 'C: 大太鼓・重低音',     note: 'c' }
         ]
       };
@@ -10407,7 +10486,7 @@ document.getElementById('btnBackupBgAtlas')?.addEventListener('click',()=>bbDown
         parts: {
           melody: { waveform: '0', volume: '12', mute: false, notes: [] },
           chord:  { waveform: '2', volume: '9',  mute: false, notes: [] },
-          bass:   { waveform: '1', volume: '11', mute: false, notes: [] },
+          bass:   { waveform: '13', volume: '11', mute: false, notes: [] },
           drum1:  { waveform: '0', volume: '13', mute: false, notes: [] },
           drum2:  { waveform: '0', volume: '11', mute: false, notes: [] },
           drum3:  { waveform: '0', volume: '13', mute: '0' === '1', notes: [] }
