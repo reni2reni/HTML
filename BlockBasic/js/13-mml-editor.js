@@ -526,6 +526,19 @@
       noteMap.set(`${n.pitch}:${n.step}`, n);
     }
 
+    // ★ ドラム表示時：他2つのドラムパートのノートをゴースト用マップに収集
+    const ghostDrumMap = new Map();
+    if (def.isDrum) {
+      ['drum1', 'drum2', 'drum3'].filter(id => id !== partId).forEach(otherId => {
+        seqState.parts[otherId].notes.forEach(gn => {
+          const key = `${gn.pitch}:${gn.step}`;
+          if (!noteMap.has(key)) {
+            ghostDrumMap.set(key, otherId);
+          }
+        });
+      });
+    }
+
     let rowsHtml = '';
     for (const r of rowList) {
       const pitchVal = def.isDrum ? r.pitchIdx : r.midi;
@@ -543,6 +556,11 @@
           const wPx = Math.max(24, n.len * 28 - 3);
           const barLabel = def.isDrum ? '●' : r.label;
           barHtml = `<div class="mml-note-bar part-${partId}" data-note-step="${s}" data-note-pitch="${pitchVal}" style="width:${wPx}px;">${barLabel}</div>`;
+        } else if (ghostDrumMap.has(`${pitchVal}:${s}`)) {
+          // ★ 他パートのゴーストノート（薄く半透明で表示）
+          const gId = ghostDrumMap.get(`${pitchVal}:${s}`);
+          const gLabel = gId === 'drum1' ? 'D1' : gId === 'drum2' ? 'D2' : 'D3';
+          barHtml = `<div class="mml-note-bar" style="width:25px;opacity:0.22;pointer-events:none;background:#94a3b8;border:1px dashed #ffffff;font-size:9px;color:#fff;">${gLabel}</div>`;
         }
         cellsHtml += `<div class="mml-seq-cell ${!def.isDrum && r.isBlack ? 'black-row' : ''} ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''}" data-step="${s}" data-pitch="${pitchVal}">${barHtml}</div>`;
       }
