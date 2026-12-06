@@ -226,7 +226,7 @@
     if (volLabel) volLabel.childNodes[0].textContent = en ? 'Volume ' : '音量 ';
 
     const muteLabel = muteEl?.closest('label');
-    if (muteLabel) muteLabel.childNodes[1].textContent = en ? ' Mute' : ' ミュート';
+    if (muteLabel && muteLabel.lastChild) muteLabel.lastChild.textContent = en ? ' Mute' : ' ミュート';
 
     // フッターボタン
     const sampleBtn = document.getElementById('btnMmlSeqSample');
@@ -342,7 +342,7 @@
   function compilePartToMml(partId) {
     const def = PART_DEFS[partId];
     const pData = seqState.parts[partId];
-    if (!pData || pData.mute || !pData.notes.length) return '';
+    if (!pData || !pData.notes.length) return '';
 
     const stepsMax = totalSteps();
     const notes = pData.notes
@@ -352,9 +352,12 @@
 
     if (!notes.length) return '';
 
+    // ★ ミュート時は音量を 0 (v0) として出力（演奏は無音、コードと音符は完全保持）
+    const outputVol = pData.mute ? 0 : (pData.volume || 11);
+
     const header = def.isDrum
-      ? `t${seqState.tempo} @d${def.drumBank} v${pData.volume} o4 l16`
-      : `t${seqState.tempo} @w${pData.waveform} v${pData.volume} l16`;
+      ? `t${seqState.tempo} @d${def.drumBank} v${outputVol} o4 l16`
+      : `t${seqState.tempo} @w${pData.waveform} v${outputVol} l16`;
 
     if (def.isDrum) {
       const byStep = new Map();
@@ -459,7 +462,7 @@
       if (tMatch && idx === 0) detectedTempo = Math.max(40, Math.min(300, Number(tMatch[1]) || 120));
 
       const dMatch = lower.match(/@d([1-3])/);
-      const wMatch = lower.match(/@w?(1[0-5]|[0-9])/);
+      const wMatch = lower.match(/@w?(\d+)/); // ★ 全波形番号(0〜20)に正常マッチ
       const vMatch = lower.match(/v(\d+)/);
 
       let targetPart = null;
@@ -470,7 +473,13 @@
         if (wMatch) seqState.parts[targetPart].waveform = wMatch[1];
       }
       if (vMatch) {
-        seqState.parts[targetPart].volume = String(Math.max(5, Math.min(15, Number(vMatch[1]) || 11)));
+        const vVal = Number(vMatch[1]);
+        if (vVal === 0) {
+          seqState.parts[targetPart].mute = true; // ★ v0 を検知してミュートチェックを復元
+        } else {
+          seqState.parts[targetPart].mute = false;
+          seqState.parts[targetPart].volume = String(Math.max(5, Math.min(15, vVal)));
+        }
       }
 
       const parsed = parseSingleMmlTrack(tr, waveformName(seqState.parts[targetPart].waveform));
@@ -478,7 +487,7 @@
       const isDrum = PART_DEFS[targetPart].isDrum;
 
       for (const ev of parsed.events) {
-        if (!(ev.volume > 0)) continue;
+        if (ev.pitchIdx == null) continue; // ★ 休符(r)には pitchIdx が無いため確実にスキップ
         const step = Math.round(ev.start / secPer16th);
         const len = Math.max(1, Math.round(ev.duration / secPer16th));
         if (step + len > maxEndStep) maxEndStep = step + len;
@@ -526,19 +535,6 @@
       noteMap.set(`${n.pitch}:${n.step}`, n);
     }
 
-    // ★ ドラム表示時：他2つのドラムパートのノートをゴースト用マップに収集
-    const ghostDrumMap = new Map();
-    if (def.isDrum) {
-      ['drum1', 'drum2', 'drum3'].filter(id => id !== partId).forEach(otherId => {
-        seqState.parts[otherId].notes.forEach(gn => {
-          const key = `${gn.pitch}:${gn.step}`;
-          if (!noteMap.has(key)) {
-            ghostDrumMap.set(key, otherId);
-          }
-        });
-      });
-    }
-
     let rowsHtml = '';
     for (const r of rowList) {
       const pitchVal = def.isDrum ? r.pitchIdx : r.midi;
@@ -555,12 +551,10 @@
         if (n) {
           const wPx = Math.max(24, n.len * 28 - 3);
           const barLabel = def.isDrum ? '●' : r.label;
-          barHtml = `<div class="mml-note-bar part-${partId}" data-note-step="${s}" data-note-pitch="${pitchVal}" style="width:${wPx}px;">${barLabel}</div>`;
-        } else if (ghostDrumMap.has(`${pitchVal}:${s}`)) {
-          // ★ 他パートのゴーストノート（薄く半透明で表示）
-          const gId = ghostDrumMap.get(`${pitchVal}:${s}`);
-          const gLabel = gId === 'drum1' ? 'D1' : gId === 'drum2' ? 'D2' : 'D3';
-          barHtml = `<div class="mml-note-bar" style="width:25px;opacity:0.22;pointer-events:none;background:#94a3b8;border:1px dashed #ffffff;font-size:9px;color:#fff;">${gLabel}</div>`;
+          const handleHtml = !def.isDrum
+            ? `<span class="mml-resize-tab" style="position:absolute;right:0;top:0;bottom:0;width:8px;background:rgba(255,255,255,0.28);border-left:1px solid rgba(0,0,0,0.4);border-radius:0 3px 3px 0;cursor:ew-resize;" title="ドラッグで長さ調整"></span>`
+            : '';
+          barHtml = `<div class="mml-note-bar part-${partId}" data-note-step="${s}" data-note-pitch="${pitchVal}" style="width:${wPx}px;position:relative;">${barLabel}${handleHtml}</div>`;
         }
         cellsHtml += `<div class="mml-seq-cell ${!def.isDrum && r.isBlack ? 'black-row' : ''} ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''}" data-step="${s}" data-pitch="${pitchVal}">${barHtml}</div>`;
       }
@@ -827,13 +821,6 @@
     seqState.activePart = btn.dataset.part;
     renderRoll();
     scrollToActivePartNotes(); // ★タブ切り替え時に自動スクロール
-  });
-
-  document.getElementById('mmlSeqPartTabs').addEventListener('click', e => {
-    const btn = e.target.closest('.mml-part-tab');
-    if (!btn) return;
-    seqState.activePart = btn.dataset.part;
-    renderRoll();
   });
 
   tempoEl.addEventListener('change', () => {
