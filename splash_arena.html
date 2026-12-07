@@ -263,6 +263,26 @@
         </div>
       </div>
 
+      <!-- Audio Volume Settings (BGM & SE) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-sm sm:text-base font-black text-amber-300 mb-1">
+            <span>🎵 BGM音量</span>
+            <span id="bgmVolumeLabel" class="text-white">55%</span>
+          </div>
+          <input id="bgmVolumeSlider" type="range" min="0" max="100" value="55"
+            class="w-full accent-amber-400 cursor-pointer h-2 bg-slate-800 rounded-lg" />
+        </div>
+        <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-sm sm:text-base font-black text-pink-300 mb-1">
+            <span>🔊 効果音(SE)音量</span>
+            <span id="seVolumeLabel" class="text-white">75%</span>
+          </div>
+          <input id="seVolumeSlider" type="range" min="0" max="100" value="75"
+            class="w-full accent-pink-400 cursor-pointer h-2 bg-slate-800 rounded-lg" />
+        </div>
+      </div>
+
       <!-- Battle Duration & Map Flow -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
         <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-2.5">
@@ -331,7 +351,14 @@
         </div>
       </div>
 
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-2">
+          <button id="copyWeaponConfigBtn" type="button"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400 text-emerald-200 shadow cursor-pointer transition active:scale-95">
+            📋 現在の設定を初期値コードとしてコピー
+          </button>
+          <span id="copyConfigStatus" class="text-xs font-extrabold text-emerald-300 hidden">コピー完了！</span>
+        </div>
         <button id="saveAndCloseSettingsBtn" type="button"
           class="px-4 py-1.5 rounded-xl font-splat text-base bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 shadow cursor-pointer">
           確定して戻る
@@ -365,6 +392,19 @@
           ✖ 中断してスタートメニューへ
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- RESPAWN WEAPON SELECT OVERLAY (Countdown Weapon Switch) -->
+  <div id="respawnWeaponOverlay" class="hidden fixed inset-0 z-40 pointer-events-none flex items-end justify-center pb-8 sm:pb-12 px-4">
+    <div class="pointer-events-auto w-full max-w-2xl bg-slate-900/95 border-2 border-yellow-400/80 rounded-2xl p-3 sm:p-4 shadow-2xl backdrop-blur-md">
+      <div class="flex items-center justify-between mb-2">
+        <div class="text-xs sm:text-sm font-black text-yellow-300 flex items-center gap-1.5">
+          <span>🔄 再出撃ブキ変更（カウントダウン中に選択）</span>
+        </div>
+        <span class="text-[11px] font-bold text-slate-300">←→キー / 方向キー / クリック</span>
+      </div>
+      <div id="respawnWeaponList" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
     </div>
   </div>
 
@@ -468,8 +508,12 @@
       }
     ];
 
-    // --- 5 Weapons Definition ---
-    const WEAPONS = [
+    // ============================================================================
+    // 【重要】武器ごとの基本性能＆初期設定まとめ（ここを書き換えると初期値になります）
+    // ============================================================================
+    // テストプレイ中の「⚙設定」画面で「📋 初期値用コードをコピー」ボタンを押すと、
+    // 調整した数値をこの形式のままクリップボードへコピーできます。
+    const WEAPON_MASTER_CONFIG = [
       {
         id: 'shooter',
         name: 'スプラシューター',
@@ -477,13 +521,21 @@
         icon: '🔫',
         desc: '連射力と塗り性能のバランスが抜群の標準ブキ。中〜長距離戦が得意。',
         stats: { range: 3, power: 3, paint: 4 },
+        // --- 攻撃・弾の性能 ---
         inkCost: 2.2,
         fireRate: 0.11,
         speed: 940,
         life: 0.44,
         damage: 28,
         splatRadius: 39,
-        spread: 0.11
+        spread: 0.11,
+        // --- 初期バランス＆防御設定（テストプレイで調整後に上書き可能） ---
+        initialCustom: {
+          strength: 3, // 武器の強さ (1〜5)
+          agility: 4,  // 動きの素早さ (1〜5)
+          chargeMode: 'by_weapon', // 'invincible'(完全無敵) | 'by_weapon'(相手武器による) | 'vulnerable'(無防備)
+          blockByEnemy: { shooter: true, charger: false, slosher: true, roller: false, blaster: false }
+        }
       },
       {
         id: 'charger',
@@ -492,12 +544,20 @@
         icon: '🎯',
         desc: '長押しチャージで超長距離のレーザーインクを発射！フルチャージは高威力＆直線塗り。',
         stats: { range: 5, power: 5, paint: 3 },
+        // --- 攻撃・弾の性能 ---
         inkCost: 18,
         chargeTime: 0.85,
         maxRange: 920,
         damageMin: 45,
         damageMax: 120,
-        splatRadius: 24
+        splatRadius: 24,
+        // --- 初期バランス＆防御設定（テストプレイで調整後に上書き可能） ---
+        initialCustom: {
+          strength: 5, // 武器の強さ (1〜5)
+          agility: 2,  // 動きの素早さ (1〜5)
+          chargeMode: 'by_weapon',
+          blockByEnemy: { shooter: true, charger: false, slosher: false, roller: false, blaster: false }
+        }
       },
       {
         id: 'slosher',
@@ -506,12 +566,20 @@
         icon: '🪣',
         desc: 'バケツから大量のインクの塊を扇状にぶちまける！近〜中距離の面制圧が強力。',
         stats: { range: 3, power: 4, paint: 5 },
+        // --- 攻撃・弾の性能 ---
         inkCost: 22,
         fireRate: 0.42,
         speed: 680,
         life: 0.48,
         damage: 55,
-        splatRadius: 42
+        splatRadius: 42,
+        // --- 初期バランス＆防御設定（テストプレイで調整後に上書き可能） ---
+        initialCustom: {
+          strength: 4, // 武器の強さ (1〜5)
+          agility: 3,  // 動きの素早さ (1〜5)
+          chargeMode: 'by_weapon',
+          blockByEnemy: { shooter: true, charger: false, slosher: true, roller: false, blaster: false }
+        }
       },
       {
         id: 'roller',
@@ -520,12 +588,20 @@
         icon: '🖌️',
         desc: '振って広範囲にインクを飛ばし、押しっぱなしで転がして道を一気に塗りつぶす！',
         stats: { range: 2, power: 4, paint: 5 },
+        // --- 攻撃・弾の性能 ---
         inkCostSwing: 20,
         inkCostRollPerSec: 28,
         fireRate: 0.45,
         rollWidth: 86,
         swingDamage: 65,
-        crushDamage: 110
+        crushDamage: 110,
+        // --- 初期バランス＆防御設定（テストプレイで調整後に上書き可能） ---
+        initialCustom: {
+          strength: 4, // 武器の強さ (1〜5)
+          agility: 4,  // 動きの素早さ (1〜5)
+          chargeMode: 'by_weapon',
+          blockByEnemy: { shooter: true, charger: false, slosher: true, roller: true, blaster: false }
+        }
       },
       {
         id: 'blaster',
@@ -534,58 +610,42 @@
         icon: '💥',
         desc: '一定距離で大きく爆発するインク弾を発射！爆風で壁裏近くや複数同時塗りも可能。',
         stats: { range: 3, power: 5, paint: 4 },
+        // --- 攻撃・弾の性能 ---
         inkCost: 13,
         fireRate: 0.52,
         speed: 720,
         life: 0.5,
         directDamage: 85,
         blastDamage: 55,
-        blastRadius: 84
+        blastRadius: 84,
+        // --- 初期バランス＆防御設定（テストプレイで調整後に上書き可能） ---
+        initialCustom: {
+          strength: 5, // 武器の強さ (1〜5)
+          agility: 3,  // 動きの素早さ (1〜5)
+          chargeMode: 'by_weapon',
+          blockByEnemy: { shooter: true, charger: false, slosher: false, roller: false, blaster: true }
+        }
       }
     ];
 
-    const INITIAL_WEAPON_CUSTOM = {
-      shooter: {
-        strength: 3,
-        agility: 4,
-        chargeMode: 'by_weapon',
-        blockByEnemy: { shooter: true, charger: false, slosher: true, roller: false, blaster: false }
-      },
-      charger: {
-        strength: 5,
-        agility: 2,
-        chargeMode: 'by_weapon',
-        blockByEnemy: { shooter: true, charger: false, slosher: false, roller: false, blaster: false }
-      },
-      slosher: {
-        strength: 4,
-        agility: 3,
-        chargeMode: 'by_weapon',
-        blockByEnemy: { shooter: true, charger: false, slosher: true, roller: false, blaster: false }
-      },
-      roller: {
-        strength: 4,
-        agility: 4,
-        chargeMode: 'by_weapon',
-        blockByEnemy: { shooter: true, charger: false, slosher: true, roller: true, blaster: false }
-      },
-      blaster: {
-        strength: 5,
-        agility: 3,
-        chargeMode: 'by_weapon',
-        blockByEnemy: { shooter: true, charger: false, slosher: false, roller: false, blaster: true }
-      }
-    };
+    // ゲーム本体で参照する配列・初期値マップを WEAPON_MASTER_CONFIG から自動生成
+    const WEAPONS = WEAPON_MASTER_CONFIG;
+    const INITIAL_WEAPON_CUSTOM = Object.fromEntries(
+      WEAPON_MASTER_CONFIG.map(w => [
+        w.id,
+        {
+          strength: w.initialCustom.strength,
+          agility: w.initialCustom.agility,
+          chargeMode: w.initialCustom.chargeMode,
+          blockByEnemy: { ...w.initialCustom.blockByEnemy }
+        }
+      ])
+    );
 
     function cloneInitialWeaponCustom() {
       const copy = {};
       for (const w of WEAPONS) {
-        const base = INITIAL_WEAPON_CUSTOM[w.id] || {
-          strength: 3,
-          agility: 3,
-          chargeMode: 'by_weapon',
-          blockByEnemy: { shooter: true, charger: false, slosher: false, roller: false, blaster: false }
-        };
+        const base = INITIAL_WEAPON_CUSTOM[w.id];
         copy[w.id] = {
           strength: base.strength,
           agility: base.agility,
@@ -671,6 +731,20 @@
       constructor() {
         this.ctx = null;
         this.muted = false;
+        this.bgmVolume = 0.55;
+        this.seVolume = 0.75;
+        try {
+          const savedBgm = localStorage.getItem('splash_arena_bgm_vol');
+          const savedSe = localStorage.getItem('splash_arena_se_vol');
+          if (savedBgm !== null) this.bgmVolume = Math.max(0, Math.min(1, parseFloat(savedBgm)));
+          if (savedSe !== null) this.seVolume = Math.max(0, Math.min(1, parseFloat(savedSe)));
+        } catch (e) {}
+
+        this.bgmGain = null;
+        this.seGain = null;
+        this.currentBgmKey = null;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
       }
 
       init() {
@@ -678,20 +752,336 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) {
             this.ctx = new AudioCtx();
+            this.bgmGain = this.ctx.createGain();
+            this.seGain = this.ctx.createGain();
+            this.bgmGain.connect(this.ctx.destination);
+            this.seGain.connect(this.ctx.destination);
+            this.applyVolumes();
           }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
         }
+        if (this.ctx && !this.bgmTimer && this.currentBgmKey) {
+          this.startBgmLoop(this.currentBgmKey);
+        }
+      }
+
+      applyVolumes() {
+        if (!this.ctx || !this.bgmGain || !this.seGain) return;
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.setTargetAtTime(this.muted ? 0 : this.bgmVolume * 0.42, now, 0.02);
+        this.seGain.gain.setTargetAtTime(this.muted ? 0 : this.seVolume, now, 0.02);
+      }
+
+      setBgmVolume(val) {
+        this.bgmVolume = Math.max(0, Math.min(1, val));
+        try { localStorage.setItem('splash_arena_bgm_vol', String(this.bgmVolume)); } catch (e) {}
+        this.applyVolumes();
+      }
+
+      setSeVolume(val) {
+        this.seVolume = Math.max(0, Math.min(1, val));
+        try { localStorage.setItem('splash_arena_se_vol', String(this.seVolume)); } catch (e) {}
+        this.applyVolumes();
       }
 
       toggleMute() {
         this.muted = !this.muted;
+        this.applyVolumes();
         return this.muted;
       }
 
+      // MIDIノート番号 -> 周波数(Hz)
+      midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      // ノリの良い8小節(32拍 = 64ステップ/8分音符) スプラ風チップチューン＆シンセロックBGM
+      playBgm(trackKey) {
+        this.currentBgmKey = trackKey;
+        if (!this.ctx) return;
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+        if (!trackKey) return;
+        this.startBgmLoop(trackKey);
+      }
+
+      stopBgm() {
+        this.currentBgmKey = null;
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      startBgmLoop(trackKey) {
+        if (this.bgmTimer) clearInterval(this.bgmTimer);
+        this.bgmStep = 0;
+
+        // 8小節 = 64個の8分音符ステップ (1小節 = 8ステップ)
+        const TRACKS = {
+          // ロビー用：軽快でポップなイカ研究所・ロビー風グルーヴ (BPM 128)
+          lobby: {
+            bpm: 128,
+            leadWave: 'triangle',
+            bassWave: 'sine',
+            // 64 steps (8 bars x 8 eighth notes)
+            lead: [
+              72,0,76,79, 81,0,79,76,   74,0,77,81, 83,0,81,77,
+              76,0,79,83, 84,0,83,79,   81,0,79,76, 74,0,72,0,
+              72,0,76,79, 84,0,83,81,   79,0,77,76, 74,0,77,0,
+              76,0,79,81, 79,0,76,74,   72,0,0,0,  72,74,76,79
+            ],
+            bass: [
+              48,0,48,0, 55,0,55,0,   50,0,50,0, 57,0,57,0,
+              52,0,52,0, 59,0,59,0,   53,0,53,0, 55,0,55,0,
+              48,0,48,0, 55,0,55,0,   50,0,50,0, 57,0,57,0,
+              52,0,53,0, 55,0,55,0,   48,0,55,0, 48,0,0,0
+            ],
+            arp: [
+              64,67,72,67, 64,67,72,67, 65,69,74,69, 65,69,74,69,
+              67,71,76,71, 67,71,76,71, 65,69,72,69, 67,71,74,71,
+              64,67,72,67, 64,67,72,67, 65,69,74,69, 65,69,74,69,
+              67,72,76,72, 67,71,74,71, 64,67,72,76, 72,0,0,0
+            ]
+          },
+          // MAP 1 (バトルアリーナ)：王道スプラ風アップテンポ・パンクロック (BPM 156)
+          arena: {
+            bpm: 156,
+            leadWave: 'square',
+            bassWave: 'sawtooth',
+            lead: [
+              76,76,0,79, 81,0,79,76,   83,0,81,79, 76,0,74,0,
+              76,76,0,79, 84,0,83,81,   79,0,76,74, 76,0,0,0,
+              81,81,0,83, 84,0,83,81,   79,0,81,83, 84,0,86,0,
+              88,0,86,84, 83,0,81,79,   81,0,79,76, 76,0,79,83
+            ],
+            bass: [
+              40,40,52,40, 40,40,52,40, 43,43,55,43, 45,45,57,45,
+              40,40,52,40, 40,40,52,40, 47,47,59,47, 40,40,52,40,
+              45,45,57,45, 45,45,57,45, 43,43,55,43, 43,43,55,43,
+              48,48,60,48, 47,47,59,47, 40,40,47,40, 40,43,45,47
+            ],
+            arp: [
+              64,67,71,67, 64,67,71,67, 67,71,74,71, 69,72,76,72,
+              64,67,71,67, 64,67,71,67, 66,71,75,71, 64,67,71,67,
+              69,72,76,72, 69,72,76,72, 67,71,74,71, 67,71,74,71,
+              72,76,79,76, 71,75,78,75, 64,67,71,76, 71,67,64,0
+            ]
+          },
+          // MAP 2 (ツインタワー広場)：高速ファンキー・スラップ＆シンセベース (BPM 162)
+          twintowers: {
+            bpm: 162,
+            leadWave: 'sawtooth',
+            bassWave: 'square',
+            lead: [
+              74,0,77,81, 84,0,81,77,   79,0,82,86, 84,0,81,0,
+              74,0,77,81, 86,0,84,81,   79,0,77,74, 77,0,0,0,
+              82,0,86,89, 86,0,82,79,   81,0,84,88, 86,0,84,81,
+              79,0,81,82, 84,0,81,77,   74,0,77,81, 86,0,0,0
+            ],
+            bass: [
+              38,50,38,50, 38,50,41,43, 43,55,43,55, 45,57,45,57,
+              38,50,38,50, 38,50,41,43, 46,58,46,58, 45,57,45,57,
+              46,58,46,58, 46,58,46,58, 45,57,45,57, 38,50,38,50,
+              43,55,43,55, 45,57,45,57, 38,50,38,41, 38,0,50,0
+            ],
+            arp: [
+              62,65,69,74, 62,65,69,74, 67,70,74,79, 69,72,76,81,
+              62,65,69,74, 62,65,69,74, 65,70,74,77, 64,69,73,76,
+              65,70,74,77, 65,70,74,77, 64,69,73,76, 62,65,69,74,
+              67,70,74,79, 69,73,76,81, 62,65,69,74, 74,0,0,0
+            ]
+          },
+          // MAP 3 (迷宮ラボ)：エレクトロ・テクノビート風スリリング8小節 (BPM 164)
+          labyrinth: {
+            bpm: 164,
+            leadWave: 'square',
+            bassWave: 'sawtooth',
+            lead: [
+              72,0,75,79, 82,0,79,75,   77,0,80,84, 82,0,79,0,
+              72,0,75,79, 84,0,82,79,   77,0,75,74, 75,0,0,0,
+              80,0,84,87, 84,0,80,77,   79,0,82,86, 84,0,82,79,
+              77,0,79,80, 82,0,79,74,   72,0,75,79, 84,0,0,0
+            ],
+            bass: [
+              36,48,36,48, 36,48,39,41, 41,53,41,53, 43,55,43,55,
+              36,48,36,48, 36,48,39,41, 44,56,44,56, 43,55,43,55,
+              44,56,44,56, 44,56,44,56, 43,55,43,55, 36,48,36,48,
+              41,53,41,53, 43,55,43,55, 36,48,36,39, 36,0,48,0
+            ],
+            arp: [
+              60,63,67,72, 60,63,67,72, 65,68,72,77, 67,71,74,79,
+              60,63,67,72, 60,63,67,72, 63,68,72,75, 62,67,71,74,
+              63,68,72,75, 63,68,72,75, 62,67,71,74, 60,63,67,72,
+              65,68,72,77, 67,71,74,79, 60,63,67,72, 72,0,0,0
+            ]
+          }
+        };
+
+        const track = TRACKS[trackKey] || TRACKS.arena;
+        const stepMs = (60 / track.bpm / 2) * 1000; // 8分音符間隔
+
+        const playStep = () => {
+          if (!this.ctx || !this.bgmGain || this.muted || this.bgmVolume <= 0.001) {
+            this.bgmStep = (this.bgmStep + 1) % 64;
+            return;
+          }
+          if (this.ctx.state === 'suspended') return;
+
+          const s = this.bgmStep;
+          const now = this.ctx.currentTime;
+          const dur = (stepMs / 1000) * 0.88;
+
+          // 1. メロディ (Lead)
+          const leadNote = track.lead[s];
+          if (leadNote > 0) {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = track.leadWave;
+            osc.frequency.setValueAtTime(this.midiToFreq(leadNote), now);
+            g.gain.setValueAtTime(0.16, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur * 1.15);
+            osc.connect(g);
+            g.connect(this.bgmGain);
+            osc.start(now);
+            osc.stop(now + dur * 1.15);
+          }
+
+          // 2. ベース (Bass)
+          const bassNote = track.bass[s];
+          if (bassNote > 0) {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = track.bassWave;
+            osc.frequency.setValueAtTime(this.midiToFreq(bassNote), now);
+            g.gain.setValueAtTime(0.22, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95);
+            osc.connect(g);
+            g.connect(this.bgmGain);
+            osc.start(now);
+            osc.stop(now + dur * 0.95);
+          }
+
+          // 3. バッキングアルペジオ (Arp)
+          const arpNote = track.arp[s];
+          if (arpNote > 0) {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(this.midiToFreq(arpNote), now);
+            g.gain.setValueAtTime(0.07, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.65);
+            osc.connect(g);
+            g.connect(this.bgmGain);
+            osc.start(now);
+            osc.stop(now + dur * 0.65);
+          }
+
+          // 4. ドラム（キック＆スネア＆ハイハット）
+          const beatInBar = s % 8;
+          if (beatInBar === 0 || beatInBar === 4 || (trackKey !== 'lobby' && beatInBar === 6)) {
+            // キック
+            const kick = this.ctx.createOscillator();
+            const kg = this.ctx.createGain();
+            kick.type = 'sine';
+            kick.frequency.setValueAtTime(140, now);
+            kick.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+            kg.gain.setValueAtTime(0.32, now);
+            kg.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+            kick.connect(kg);
+            kg.connect(this.bgmGain);
+            kick.start(now);
+            kick.stop(now + 0.095);
+          }
+          if (beatInBar === 2 || beatInBar === 6) {
+            // スネア風ノイズ＋トーン
+            const snare = this.ctx.createOscillator();
+            const sg = this.ctx.createGain();
+            snare.type = 'square';
+            snare.frequency.setValueAtTime(210, now);
+            snare.frequency.exponentialRampToValueAtTime(90, now + 0.07);
+            sg.gain.setValueAtTime(0.14, now);
+            sg.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            snare.connect(sg);
+            sg.connect(this.bgmGain);
+            snare.start(now);
+            snare.stop(now + 0.075);
+          } else {
+            // チキチキハイハット
+            const hat = this.ctx.createOscillator();
+            const hg = this.ctx.createGain();
+            hat.type = 'square';
+            hat.frequency.setValueAtTime(4200, now);
+            hg.gain.setValueAtTime(0.035, now);
+            hg.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+            hat.connect(hg);
+            hg.connect(this.bgmGain);
+            hat.start(now);
+            hat.stop(now + 0.03);
+          }
+
+          this.bgmStep = (this.bgmStep + 1) % 64;
+        };
+
+        playStep();
+        this.bgmTimer = setInterval(playStep, stepMs);
+      }
+
+      // ゲーム開始カウントダウン音 (3, 2, 1, GO!)
+      playCountdownBeep(isGo = false) {
+        if (this.muted || !this.ctx || !this.seGain) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        if (!isGo) {
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(this.seGain);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else {
+          // GO! (オクターブ上の明るいファンファーレ音)
+          osc.frequency.setValueAtTime(1046.5, now); // C6
+          osc.frequency.setValueAtTime(1318.5, now + 0.08); // E6
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(this.seGain);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        }
+      }
+
+      // 試合終了時のブザー音（GAME! / TIME UP!）
+      playEndBuzzer() {
+        if (this.muted || !this.ctx || !this.seGain) return;
+        const now = this.ctx.currentTime;
+        // 重厚なダブルブザー音（スポーツ・ナワバリ終了合図）
+        [146.83, 155.56, 293.66].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx === 2 ? 'square' : 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.linearRampToValueAtTime(freq * 0.96, now + 0.85);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.setValueAtTime(0.18, now + 0.65);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+          osc.connect(gain);
+          gain.connect(this.seGain);
+          osc.start(now);
+          osc.stop(now + 0.9);
+        });
+      }
+
       playShoot(weaponId) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || !this.seGain) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -703,7 +1093,7 @@
           gain.gain.setValueAtTime(0.11, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.seGain);
           osc.start(now);
           osc.stop(now + 0.08);
         } else if (weaponId === 'charger') {
@@ -713,7 +1103,7 @@
           gain.gain.setValueAtTime(0.18, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.seGain);
           osc.start(now);
           osc.stop(now + 0.24);
         } else if (weaponId === 'slosher') {
@@ -724,7 +1114,7 @@
           gain.gain.setValueAtTime(0.16, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.seGain);
           osc.start(now);
           osc.stop(now + 0.2);
         } else if (weaponId === 'roller') {
@@ -734,7 +1124,7 @@
           gain.gain.setValueAtTime(0.13, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.seGain);
           osc.start(now);
           osc.stop(now + 0.14);
         } else if (weaponId === 'blaster') {
@@ -744,14 +1134,14 @@
           gain.gain.setValueAtTime(0.12, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.seGain);
           osc.start(now);
           osc.stop(now + 0.16);
         }
       }
 
       playExplosion() {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || !this.seGain) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -761,19 +1151,18 @@
         gain.gain.setValueAtTime(0.24, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.seGain);
         osc.start(now);
         osc.stop(now + 0.35);
       }
 
       playPlayerDefeat() {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || !this.seGain) return;
         const now = this.ctx.currentTime;
         const osc1 = this.ctx.createOscillator();
         const osc2 = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
 
-        // 破壊音 + 落下音の合成重低音
         osc1.type = 'sawtooth';
         osc1.frequency.setValueAtTime(260, now);
         osc1.frequency.exponentialRampToValueAtTime(45, now + 0.55);
@@ -787,7 +1176,7 @@
 
         osc1.connect(gain);
         osc2.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.seGain);
 
         osc1.start(now);
         osc2.start(now);
@@ -796,7 +1185,7 @@
       }
 
       playSwimDive() {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || !this.seGain) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -806,13 +1195,13 @@
         gain.gain.setValueAtTime(0.09, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.seGain);
         osc.start(now);
         osc.stop(now + 0.09);
       }
 
       playMenuBeep(high = false) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || !this.seGain) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -821,13 +1210,13 @@
         gain.gain.setValueAtTime(0.08, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.seGain);
         osc.start(now);
         osc.stop(now + 0.07);
       }
 
       playWhistle(isEnd = false) {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || !this.seGain) return;
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -838,7 +1227,7 @@
           gain.gain.setValueAtTime(0.2, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.seGain);
           osc.start(now);
           osc.stop(now + 0.45);
         } else {
@@ -848,7 +1237,7 @@
           gain.gain.setValueAtTime(0.24, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.seGain);
           osc.start(now);
           osc.stop(now + 0.8);
         }
@@ -960,6 +1349,8 @@
     let projectiles = [];
     let particles = [];
     let timeRemaining = MATCH_DURATION;
+    let startCountdownTimer = 0;
+    let lastStartCountdownInt = 0;
     let lastMinuteTriggered = false;
     let bannerAlertTimer = 0;
     let bannerAlertText = '';
@@ -1274,6 +1665,7 @@
           }
         }
         renderMenuSelections();
+        sfx.playBgm('lobby');
       } else if (gameState === 'PAUSED') {
         if (dy !== 0) {
           pauseFocusIndex = (pauseFocusIndex + dy + 3) % 3;
@@ -1329,6 +1721,52 @@
           returnToMenu();
         }
       }
+    }
+
+    const respawnWeaponOverlay = document.getElementById('respawnWeaponOverlay');
+    const respawnWeaponList = document.getElementById('respawnWeaponList');
+
+    function renderRespawnWeaponOverlay() {
+      const human = players[0];
+      if (!human || !human.dead || gameState !== 'PLAYING') {
+        if (respawnWeaponOverlay) respawnWeaponOverlay.classList.add('hidden');
+        return;
+      }
+      respawnWeaponOverlay.classList.remove('hidden');
+      respawnWeaponList.innerHTML = '';
+
+      WEAPONS.forEach((w, idx) => {
+        const isSelected = (idx === selectedWeaponIndex);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2 rounded-xl border-2 text-center transition cursor-pointer flex flex-col items-center justify-center ${
+          isSelected
+            ? 'bg-yellow-400/25 border-yellow-400 text-white shadow-lg shadow-yellow-400/25 scale-105'
+            : 'bg-slate-800/85 border-slate-700 text-slate-300 hover:border-slate-500'
+        }`;
+        btn.innerHTML = `
+          <div class="text-[10px] font-black ${isSelected ? 'text-yellow-300' : 'text-slate-400'}">${idx + 1}</div>
+          <div class="text-lg sm:text-xl my-0.5">${w.icon}</div>
+          <div class="text-[11px] sm:text-xs font-black leading-tight truncate w-full">${w.name.replace('スプラ', '').replace('バケット', '').replace('ホット', '')}</div>
+        `;
+        btn.addEventListener('click', () => {
+          selectRespawnWeapon(idx);
+        });
+        respawnWeaponList.appendChild(btn);
+      });
+    }
+
+    function selectRespawnWeapon(idx) {
+      if (idx < 0 || idx >= WEAPONS.length) return;
+      sfx.init();
+      sfx.playMenuBeep(true);
+      selectedWeaponIndex = idx;
+      if (players[0]) {
+        players[0].weapon = WEAPONS[idx];
+        players[0].chargeLevel = 0;
+        players[0].isRolling = false;
+      }
+      renderRespawnWeaponOverlay();
     }
 
     function updateResultFocusUI() {
@@ -1389,6 +1827,7 @@
         startMenu.classList.remove('hidden');
         pauseOverlay.classList.add('hidden');
         resultsOverlay.classList.add('hidden');
+        if (typeof respawnWeaponOverlay !== 'undefined' && respawnWeaponOverlay) respawnWeaponOverlay.classList.add('hidden');
         pauseBtn.classList.add('hidden');
         controlModeHudBadge.classList.add('hidden');
         menuSection = 0;
@@ -1430,7 +1869,52 @@
       box.appendChild(wrap);
     }
 
+    const bgmVolumeSlider = document.getElementById('bgmVolumeSlider');
+    const seVolumeSlider = document.getElementById('seVolumeSlider');
+    const bgmVolumeLabel = document.getElementById('bgmVolumeLabel');
+    const seVolumeLabel = document.getElementById('seVolumeLabel');
+
+    if (bgmVolumeSlider) {
+      bgmVolumeSlider.addEventListener('input', () => {
+        sfx.init();
+        const v = Number(bgmVolumeSlider.value);
+        sfx.setBgmVolume(v / 100);
+        if (bgmVolumeLabel) bgmVolumeLabel.textContent = `${v}%`;
+      });
+    }
+    if (seVolumeSlider) {
+      seVolumeSlider.addEventListener('input', () => {
+        sfx.init();
+        const v = Number(seVolumeSlider.value);
+        sfx.setSeVolume(v / 100);
+        if (seVolumeLabel) seVolumeLabel.textContent = `${v}%`;
+      });
+      seVolumeSlider.addEventListener('change', () => {
+        sfx.playMenuBeep(true);
+      });
+    }
+
+    // 初回クリック・キー入力時にロビーBGMを自動起動
+    function ensureLobbyAudioStarted() {
+      sfx.init();
+      if (gameState === 'MENU' && !sfx.currentBgmKey) {
+        sfx.playBgm('lobby');
+      }
+    }
+    window.addEventListener('pointerdown', ensureLobbyAudioStarted, { once: true });
+    window.addEventListener('keydown', ensureLobbyAudioStarted, { once: true });
+
     function renderSettingsModal() {
+        if (bgmVolumeSlider) {
+          const bPct = Math.round(sfx.bgmVolume * 100);
+          bgmVolumeSlider.value = bPct;
+          if (bgmVolumeLabel) bgmVolumeLabel.textContent = `${bPct}%`;
+        }
+        if (seVolumeSlider) {
+          const sPct = Math.round(sfx.seVolume * 100);
+          seVolumeSlider.value = sPct;
+          if (seVolumeLabel) seVolumeLabel.textContent = `${sPct}%`;
+        }
         document.querySelectorAll('.dur-btn').forEach(btn => {
           const active = Number(btn.dataset.dur) === battleDurationSec;
           btn.className = `dur-btn flex-1 py-1 rounded-lg text-sm font-black border cursor-pointer ${active ? 'bg-sky-500/25 border-sky-400 text-sky-200' : 'bg-slate-800 border-slate-700 text-slate-300'
@@ -1540,6 +2024,74 @@
     if (openSettingsBtn) openSettingsBtn.addEventListener('click', openSettingsModal);
     if (closeSettingsBtn) closeSettingsBtn.addEventListener('click', closeSettingsModal);
     if (saveAndCloseSettingsBtn) saveAndCloseSettingsBtn.addEventListener('click', closeSettingsModal);
+
+    const copyWeaponConfigBtn = document.getElementById('copyWeaponConfigBtn');
+    const copyConfigStatus = document.getElementById('copyConfigStatus');
+
+    function buildExportWeaponMasterCode() {
+      const entries = WEAPON_MASTER_CONFIG.map(w => {
+        const c = weaponCustomMap[w.id] || INITIAL_WEAPON_CUSTOM[w.id];
+        const blockStr = WEAPONS.map(ew => `${ew.id}: ${Boolean(c.blockByEnemy[ew.id])}`).join(', ');
+        const specLines = [];
+        if (w.inkCost !== undefined) specLines.push(`        inkCost: ${w.inkCost},`);
+        if (w.fireRate !== undefined) specLines.push(`        fireRate: ${w.fireRate},`);
+        if (w.speed !== undefined) specLines.push(`        speed: ${w.speed},`);
+        if (w.life !== undefined) specLines.push(`        life: ${w.life},`);
+        if (w.damage !== undefined) specLines.push(`        damage: ${w.damage},`);
+        if (w.splatRadius !== undefined) specLines.push(`        splatRadius: ${w.splatRadius},`);
+        if (w.spread !== undefined) specLines.push(`        spread: ${w.spread},`);
+        if (w.chargeTime !== undefined) specLines.push(`        chargeTime: ${w.chargeTime},`);
+        if (w.maxRange !== undefined) specLines.push(`        maxRange: ${w.maxRange},`);
+        if (w.damageMin !== undefined) specLines.push(`        damageMin: ${w.damageMin},`);
+        if (w.damageMax !== undefined) specLines.push(`        damageMax: ${w.damageMax},`);
+        if (w.inkCostSwing !== undefined) specLines.push(`        inkCostSwing: ${w.inkCostSwing},`);
+        if (w.inkCostRollPerSec !== undefined) specLines.push(`        inkCostRollPerSec: ${w.inkCostRollPerSec},`);
+        if (w.rollWidth !== undefined) specLines.push(`        rollWidth: ${w.rollWidth},`);
+        if (w.swingDamage !== undefined) specLines.push(`        swingDamage: ${w.swingDamage},`);
+        if (w.crushDamage !== undefined) specLines.push(`        crushDamage: ${w.crushDamage},`);
+        if (w.directDamage !== undefined) specLines.push(`        directDamage: ${w.directDamage},`);
+        if (w.blastDamage !== undefined) specLines.push(`        blastDamage: ${w.blastDamage},`);
+        if (w.blastRadius !== undefined) specLines.push(`        blastRadius: ${w.blastRadius},`);
+
+        return `      {
+        id: '${w.id}',
+        name: '${w.name}',
+        tag: '${w.tag}',
+        icon: '${w.icon}',
+        desc: '${w.desc}',
+        stats: { range: ${w.stats.range}, power: ${w.stats.power}, paint: ${w.stats.paint} },
+        // --- 攻撃・弾の性能 ---
+${specLines.join('\n')}
+        // --- 初期バランス＆防御設定 ---
+        initialCustom: {
+          strength: ${c.strength}, // 武器の強さ (1〜5)
+          agility: ${c.agility},  // 動きの素早さ (1〜5)
+          chargeMode: '${c.chargeMode}', // 'invincible'(完全無敵) | 'by_weapon'(相手武器による) | 'vulnerable'(無防備)
+          blockByEnemy: { ${blockStr} }
+        }
+      }`;
+      }).join(',\n');
+
+      return `    const WEAPON_MASTER_CONFIG = [\n${entries}\n    ];`;
+    }
+
+    if (copyWeaponConfigBtn) {
+      copyWeaponConfigBtn.addEventListener('click', async () => {
+        sfx.init();
+        sfx.playMenuBeep(true);
+        const codeText = buildExportWeaponMasterCode();
+        try {
+          await navigator.clipboard.writeText(codeText);
+          if (copyConfigStatus) {
+            copyConfigStatus.textContent = '✅ 初期値コードをコピーしました！';
+            copyConfigStatus.classList.remove('hidden');
+            setTimeout(() => copyConfigStatus.classList.add('hidden'), 3000);
+          }
+        } catch (err) {
+          prompt('以下のコードをコピーして WEAPON_MASTER_CONFIG に貼り付けてください:', codeText);
+        }
+      });
+    }
 
     if (resetCustomBtn) {
       resetCustomBtn.addEventListener('click', () => {
@@ -1993,10 +2545,13 @@
         startMenu.classList.add('hidden');
         pauseOverlay.classList.add('hidden');
         resultsOverlay.classList.add('hidden');
+        if (typeof respawnWeaponOverlay !== 'undefined' && respawnWeaponOverlay) respawnWeaponOverlay.classList.add('hidden');
         pauseBtn.classList.remove('hidden');
         controlModeHudBadge.classList.remove('hidden');
         updateControlModeBadge();
         renderTestWeaponBar();
+        startCountdownTimer = 0;
+        sfx.playBgm(currentMap.id);
         sfx.playWhistle(false);
       }
 
@@ -2083,11 +2638,15 @@
       startMenu.classList.add('hidden');
       pauseOverlay.classList.add('hidden');
       resultsOverlay.classList.add('hidden');
+      if (typeof respawnWeaponOverlay !== 'undefined' && respawnWeaponOverlay) respawnWeaponOverlay.classList.add('hidden');
       pauseBtn.classList.remove('hidden');
       controlModeHudBadge.classList.remove('hidden');
       updateControlModeBadge();
 
-      sfx.playWhistle(false);
+      startCountdownTimer = 3.2;
+      lastStartCountdownInt = 4;
+      bannerAlertTimer = 0;
+      sfx.playBgm(currentMap.id);
     }
 
     // ============================================================================
@@ -2159,6 +2718,7 @@
           sfx.playPlayerDefeat();
           bannerAlertText = `${attacker.name} にやられた！`;
           bannerAlertTimer = 2.5;
+          renderRespawnWeaponOverlay();
         } else {
           sfx.playExplosion();
           if (attacker && attacker.isHuman) {
@@ -2662,6 +3222,23 @@
     function updateGame(dt) {
       if (gameState !== 'PLAYING') return;
 
+      if (startCountdownTimer > 0) {
+        startCountdownTimer -= dt;
+        const ceilSec = Math.ceil(startCountdownTimer);
+        if (ceilSec >= 1 && ceilSec <= 3 && ceilSec < lastStartCountdownInt) {
+          lastStartCountdownInt = ceilSec;
+          sfx.playCountdownBeep(false);
+        }
+        if (startCountdownTimer <= 0) {
+          startCountdownTimer = 0;
+          sfx.playCountdownBeep(true);
+          bannerAlertText = 'ナワバリバトル GO!!';
+          bannerAlertTimer = 1.6;
+        }
+        updateCamera(dt);
+        return;
+      }
+
       timeRemaining -= dt;
       if (timeRemaining <= 60 && !lastMinuteTriggered) {
         lastMinuteTriggered = true;
@@ -2688,6 +3265,9 @@
 
       for (const p of players) {
         if (p.dead) {
+          if (p.isHuman && respawnWeaponOverlay && respawnWeaponOverlay.classList.contains('hidden')) {
+            renderRespawnWeaponOverlay();
+          }
           p.respawnTimer -= dt;
           if (p.respawnTimer <= 0) {
             p.dead = false;
@@ -2696,6 +3276,10 @@
             p.x = p.spawnX;
             p.y = p.spawnY;
             p.invincibleTimer = 3.0; // 再出撃後3秒間は無敵
+            if (p.isHuman) {
+              p.weapon = WEAPONS[selectedWeaponIndex];
+              if (respawnWeaponOverlay) respawnWeaponOverlay.classList.add('hidden');
+            }
             paintInkSplat(p.x, p.y, 68, p.id, true);
             spawnParticles(p.x, p.y, p.team.color, 14, 200);
           }
@@ -2895,7 +3479,13 @@
     // ============================================================================
     function finishMatch() {
       gameState = 'RESULTS';
-      sfx.playWhistle(true);
+      sfx.playEndBuzzer();
+      if (typeof respawnWeaponOverlay !== 'undefined' && respawnWeaponOverlay) {
+        respawnWeaponOverlay.classList.add('hidden');
+      }
+      setTimeout(() => {
+        if (gameState === 'RESULTS') sfx.playBgm('lobby');
+      }, 1100);
       pauseBtn.classList.add('hidden');
       pauseOverlay.classList.add('hidden');
       controlModeHudBadge.classList.add('hidden');
@@ -3507,6 +4097,41 @@
         ctx.fillText(`${Math.round(human.ink)}%`, hudX + 296, hudY + 42);
       }
 
+      if (startCountdownTimer > 0) {
+        ctx.save();
+        const cNum = Math.max(1, Math.ceil(startCountdownTimer));
+        const frac = startCountdownTimer % 1;
+        const popScale = 1 + frac * 0.25;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(VIEW_W / 2 - 220, VIEW_H / 2 - 125, 440, 220, 32);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '900 24px "Dela Gothic One", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`STAGE: ${currentMap.name}`, VIEW_W / 2, VIEW_H / 2 - 68);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 16px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText('READY...', VIEW_W / 2, VIEW_H / 2 - 36);
+
+        ctx.save();
+        ctx.translate(VIEW_W / 2, VIEW_H / 2 + 42);
+        ctx.scale(popScale, popScale);
+        ctx.fillStyle = '#fde047';
+        ctx.shadowColor = 'rgba(253, 224, 71, 0.9)';
+        ctx.shadowBlur = 22;
+        ctx.font = '900 96px "Dela Gothic One", sans-serif';
+        ctx.fillText(`${cNum}`, 0, 24);
+        ctx.restore();
+        ctx.restore();
+      }
+
       if (bannerAlertTimer > 0 && bannerAlertText) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, bannerAlertTimer * 1.5);
@@ -3537,7 +4162,7 @@
         ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.roundRect(VIEW_W / 2 - 220, VIEW_H / 2 - 110, 440, 220, 32);
+        ctx.roundRect(VIEW_W / 2 - 220, VIEW_H / 2 - 165, 440, 210, 32);
         ctx.fill();
         ctx.stroke();
 
@@ -3545,15 +4170,15 @@
         ctx.fillStyle = '#f43f5e';
         ctx.font = '900 24px "Dela Gothic One", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('✕ やられた！', VIEW_W / 2, VIEW_H / 2 - 50);
+        ctx.fillText('✕ やられた！', VIEW_W / 2, VIEW_H / 2 - 108);
 
         ctx.fillStyle = '#cbd5e1';
         ctx.font = 'bold 15px "M PLUS Rounded 1c", sans-serif';
-        ctx.fillText('リスポーン地点より再出撃まで', VIEW_W / 2, VIEW_H / 2 - 18);
+        ctx.fillText('リスポーン地点より再出撃まで（下でブキ変更可）', VIEW_W / 2, VIEW_H / 2 - 76);
 
         // カウントダウン数字（拡大アニメーションつき）
         ctx.save();
-        ctx.translate(VIEW_W / 2, VIEW_H / 2 + 55);
+        ctx.translate(VIEW_W / 2, VIEW_H / 2 - 5);
         ctx.scale(animScale, animScale);
         ctx.fillStyle = '#fde047';
         ctx.shadowColor = 'rgba(253, 224, 71, 0.8)';
@@ -3597,7 +4222,16 @@
           confirmMenuAction();
         }
       } else if (gameState === 'PLAYING') {
-        if (isTestMode && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code)) {
+        const humanDead = Boolean(players[0] && players[0].dead);
+        if (humanDead) {
+          if (e.code === 'ArrowLeft') {
+            e.preventDefault();
+            selectRespawnWeapon((selectedWeaponIndex - 1 + WEAPONS.length) % WEAPONS.length);
+          } else if (e.code === 'ArrowRight') {
+            e.preventDefault();
+            selectRespawnWeapon((selectedWeaponIndex + 1) % WEAPONS.length);
+          }
+        } else if (isTestMode && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code)) {
           const num = parseInt(e.code.replace('Digit', '')) - 1;
           if (WEAPONS[num]) {
             switchTestWeapon(num);
@@ -3719,7 +4353,15 @@
       gamepadState.shoot = Boolean(btnR2 || btnR1 || btnA);
       gamepadState.swim = Boolean(btnL2 || btnB);
 
-      if ((gameState === 'MENU' || gameState === 'PAUSED' || gameState === 'RESULTS') && gamepadState.navCooldown <= 0) {
+      if (gameState === 'PLAYING' && players[0] && players[0].dead && gamepadState.navCooldown <= 0) {
+        if (dLeft) {
+          selectRespawnWeapon((selectedWeaponIndex - 1 + WEAPONS.length) % WEAPONS.length);
+          gamepadState.navCooldown = 0.2;
+        } else if (dRight) {
+          selectRespawnWeapon((selectedWeaponIndex + 1) % WEAPONS.length);
+          gamepadState.navCooldown = 0.2;
+        }
+      } else if ((gameState === 'MENU' || gameState === 'PAUSED' || gameState === 'RESULTS') && gamepadState.navCooldown <= 0) {
         if (dLeft || lx < -0.55) {
           navigateMenu(-1, 0);
           gamepadState.navCooldown = 0.2;
