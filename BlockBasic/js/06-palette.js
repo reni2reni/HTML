@@ -84,7 +84,9 @@
                   <small>${esc(pDesc)}</small>
                 </div>
               `;
-              btn.addEventListener('click', () => addBlockFromPaletteClick(item.type));
+              btn.addEventListener('click', e => {
+                e.preventDefault();
+              });
               btn.addEventListener('dragstart', e => beginPaletteDrag(e, item.type, pName));
               btn.addEventListener('dragend', finishDrag);
               body.appendChild(btn);
@@ -116,64 +118,7 @@
     }
 
     function addBlockFromPaletteClick(type) {
-      if (type === 'sub') wsMode = 'sub';
-      else if (type === 'rule_start' || type === 'rule_event') wsMode = 'main';
-
-      const targetRoot = wsMode === 'main' ? program : subroutines;
-      const blk = makeBlock(type);
-
-      let inserted = false;
-      mutateWithUndo(() => {
-        // 明示的に選択されたスロットがあれば、そのスロットの末尾へ追加
-        if (selectedSlot && canPlaceInSlot(type, selectedSlot, targetRoot)) {
-          inserted = insertBlockAtSelectedSlot(blk);
-        }
-
-        if (!inserted && selectedBlockId != null) {
-          const selected = findBlock(targetRoot, selectedBlockId);
-          if (selected) {
-            // 選択ブロックに配置スロットがあれば、その body の末尾へ追加
-            if (CONTAINER_TYPES.has(selected.type) && !ROOT_TYPES.has(type)) {
-              if (!Array.isArray(selected.body)) selected.body = [];
-              selected.collapsed = false;
-              selected.body.push(blk);
-              inserted = true;
-            } else {
-              // スロットへ入れられない場合は、選択ブロックの直下（同じ階層）へ追加
-              const owner = findOwnerList(targetRoot, selected.id);
-              if (owner) {
-                owner.splice(owner.findIndex(b => b.id === selected.id) + 1, 0, blk);
-                inserted = true;
-              }
-            }
-          }
-        }
-
-        if (!inserted) {
-          if (ROOT_TYPES.has(type)) {
-            targetRoot.push(blk);
-          } else {
-            let parent = [...targetRoot].reverse().find(b => ROOT_TYPES.has(b.type));
-            if (!parent) {
-              parent = makeBlock(wsMode === 'main' ? 'rule_start' : 'sub');
-              targetRoot.push(parent);
-            }
-            parent.collapsed = false;
-            parent.body.push(blk);
-          }
-        }
-      });
-      selectedBlockId = blk.id;
-      selectedSlot = null;
-      syncStripRowHeights();
-      renderAll();
-      // パレットから追加したブロックが見える位置までワークスペースを自動スクロール
-      requestAnimationFrame(() => {
-        const addedBlockEl = wsBodyEl.querySelector(`.block-node[data-id="${blk.id}"]`);
-        if (addedBlockEl) {
-          addedBlockEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
-        }
-      });
+      
     }
 
     // =========================================================
