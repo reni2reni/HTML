@@ -596,4 +596,32 @@
         }
       });
 
+document.addEventListener('contextmenu', e => {
+  const inputEl = e.target.closest('input, textarea');
+  if (inputEl) {
+    const start = inputEl.selectionStart ?? 0;
+    const end = inputEl.selectionEnd ?? 0;
+    // 文字が選択されている時は、他のリスナーの preventDefault を止めてブラウザ標準メニューを出す
+    if (end > start) {
+      e.stopImmediatePropagation();
+      if (typeof hideBlockContextMenu === 'function') hideBlockContextMenu();
+      return;
+    }
+  }
+
+  // 文字が未選択でブロック上を右クリックした時は、独自メニューを出す
+  const node = e.target.closest('.block-node');
+  if (!node || typeof wsBodyEl === 'undefined' || !wsBodyEl.contains(node)) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+
+  const blockId = Number(node.dataset.id);
+  const block = findBlock(program, blockId) || findBlock(subroutines, blockId);
+  if (!block) return;
+
+  if (typeof selectBlock === 'function') selectBlock(blockId);
+  if (typeof showBlockContextMenu === 'function') showBlockContextMenu(e.clientX, e.clientY, blockId);
+}, true);
+
     // =========================================================
