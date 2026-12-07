@@ -2251,13 +2251,44 @@
       </div>
 
       <div class="mml-seq-parts" id="mmlSeqPartTabs">
-        <button type="button" class="mml-part-tab active" data-part="melody">🎵 メロディ <span class="part-badge" id="badge-melody">0</span></button>
-        <button type="button" class="mml-part-tab" data-part="chord">🎹 コード <span class="part-badge" id="badge-chord">0</span></button>
-        <button type="button" class="mml-part-tab" data-part="bass">🎸 ベース <span class="part-badge" id="badge-bass">0</span></button>
-        <button type="button" class="mml-part-tab" data-part="drum1">🥁 ドラム1 (BD/SD) <span class="part-badge" id="badge-drum1">0</span></button>
-        <button type="button" class="mml-part-tab" data-part="drum2">🥂 ドラム2 (HH/CYM) <span class="part-badge" id="badge-drum2">0</span></button>
-        <button type="button" class="mml-part-tab" data-part="drum3">🪘 ドラム3 (太鼓:小/中/大) <span class="part-badge" id="badge-drum3">0</span></button>
+        <button type="button" class="mml-part-tab active" data-part="melody">
+          🎵 メロディ
+          <label class="mml-part-enable" title="パートを有効にして発音" onclick="event.stopPropagation()">
+            <input type="checkbox" class="part-enable-chk" data-part="melody" checked>有効
+          </label>
+        </button>
+        <button type="button" class="mml-part-tab" data-part="chord">
+          🎹 コード
+          <label class="mml-part-enable" title="パートを有効にして発音" onclick="event.stopPropagation()">
+            <input type="checkbox" class="part-enable-chk" data-part="chord" checked>有効
+          </label>
+        </button>
+        <button type="button" class="mml-part-tab" data-part="bass">
+          🎸 ベース
+          <label class="mml-part-enable" title="パートを有効にして発音" onclick="event.stopPropagation()">
+            <input type="checkbox" class="part-enable-chk" data-part="bass" checked>有効
+          </label>
+        </button>
+        <button type="button" class="mml-part-tab" data-part="drum1">
+          🥁 ドラム1
+          <label class="mml-part-enable" title="パートを有効にして発音" onclick="event.stopPropagation()">
+            <input type="checkbox" class="part-enable-chk" data-part="drum1" checked>有効
+          </label>
+        </button>
+        <button type="button" class="mml-part-tab" data-part="drum2">
+          🥂 ドラム2
+          <label class="mml-part-enable" title="パートを有効にして発音" onclick="event.stopPropagation()">
+            <input type="checkbox" class="part-enable-chk" data-part="drum2" checked>有効
+          </label>
+        </button>
+        <button type="button" class="mml-part-tab" data-part="drum3">
+          🪘 ドラム3
+          <label class="mml-part-enable" title="パートを有効にして発音" onclick="event.stopPropagation()">
+            <input type="checkbox" class="part-enable-chk" data-part="drum3" checked>有効
+          </label>
+        </button>
       </div>
+
 
       <div class="mml-part-subbar">
         <div class="mml-part-controls" id="mmlPartWaveWrap">
@@ -2289,14 +2320,23 @@
           <label>音量 (V1〜V15)
             <select id="mmlPartVolume">
               <option value="15">15 (最大)</option>
+              <option value="14">14</option>
               <option value="13">13</option>
-              <option value="11" selected>11 (標準)</option>
+              <option value="12">12</option>
+              <option value="11">11</option> </option>
+              <option value="10" selected>10 (標準)</option>
               <option value="9">9</option>
+              <option value="8">8</option>
               <option value="7">7</option>
+              <option value="6">6</option>
               <option value="5">5</option>
+              <option value="4">4</option>
+              <option value="3">3</option>
+              <option value="2">2</option>
+              <option value="1">1 (最小)</option>
             </select>
           </label>
-          <label><input type="checkbox" id="mmlPartMute"> ミュート</label>
+          
         </div>
         <div style="color:#94a3b8;font-size:11px;" id="mmlPartHintText">
           左の鍵盤クリックで単音試聴 / 1マス＝16分音符

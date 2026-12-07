@@ -84,6 +84,7 @@
     activePart: 'melody',
     tempo: 120,
     bars: 2,
+    startStep: 0, // ★ 再生開始ステップ（初期値0）
     parts: {
       melody: { waveform: '0', volume: '12', mute: false, notes: [] },
       chord: { waveform: '2', volume: '9', mute: false, notes: [] },
@@ -208,13 +209,17 @@
     const clearAllBtn = document.getElementById('btnMmlSeqClearAll');
     if (clearAllBtn) clearAllBtn.textContent = en ? 'Clear All' : '全パート消去';
 
-    // パートタブのラベル
+    // パートタブ内のテキストノードのみ安全に更新（内部のチェックボックスやバッジを破壊しない）
     Object.keys(PART_DEFS).forEach(pid => {
       const tabBtn = modalEl.querySelector(`.mml-part-tab[data-part="${pid}"]`);
       if (tabBtn) {
-        const badge = tabBtn.querySelector('.part-badge');
-        const badgeHtml = badge ? badge.outerHTML : `<span class="part-badge" id="badge-${pid}">0</span>`;
-        tabBtn.innerHTML = `${en ? PART_DEFS[pid].labelEn : PART_DEFS[pid].labelJa} ${badgeHtml}`;
+        const textNode = Array.from(tabBtn.childNodes).find(n => n.nodeType === Node.TEXT_NODE);
+        const newText = (en ? PART_DEFS[pid].labelEn : PART_DEFS[pid].labelJa) + ' ';
+        if (textNode) {
+          textNode.textContent = newText;
+        } else {
+          tabBtn.insertBefore(document.createTextNode(newText), tabBtn.firstChild);
+        }
       }
     });
 
@@ -225,8 +230,10 @@
     const volLabel = volEl?.closest('label');
     if (volLabel) volLabel.childNodes[0].textContent = en ? 'Volume ' : '音量 ';
 
-    const muteLabel = muteEl?.closest('label');
-    if (muteLabel && muteLabel.lastChild) muteLabel.lastChild.textContent = en ? ' Mute' : ' ミュート';
+    if (muteEl) {
+      const muteLabel = muteEl.closest('label');
+      if (muteLabel && muteLabel.lastChild) muteLabel.lastChild.textContent = en ? ' Mute' : ' ミュート';
+    }
 
     // フッターボタン
     const sampleBtn = document.getElementById('btnMmlSeqSample');
@@ -278,22 +285,30 @@
     const en = isEn();
 
     Object.keys(PART_DEFS).forEach(pid => {
-      const badge = document.getElementById(`badge-${pid}`);
-      if (badge) badge.textContent = String(seqState.parts[pid].notes.length);
+      // 各パートの「有効」チェックボックス状態を反映
+      const chk = modalEl.querySelector(`.part-enable-chk[data-part="${pid}"]`);
+      if (chk) {
+        chk.checked = !seqState.parts[pid].mute;
+      }
     });
+
     document.querySelectorAll('#mmlSeqPartTabs .mml-part-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.part === seqState.activePart);
     });
+
     const def = PART_DEFS[seqState.activePart];
     const pData = seqState.parts[seqState.activePart];
     waveEl.parentElement.style.display = def.isDrum ? 'none' : 'inline-flex';
     waveEl.value = String(pData.waveform ?? def.defaultWave ?? '0');
     volEl.value = String(pData.volume ?? def.defaultVol ?? '11');
-    muteEl.checked = Boolean(pData.mute);
+    if (muteEl) muteEl.checked = Boolean(pData.mute);
 
-    document.getElementById('mmlPartHintText').textContent = en
-      ? 'Left Click: Place / Test / Drag to Move | Ctrl+Drag (or Edge): Resize | Right Click: Delete'
-      : '左クリック:音確認・配置 | 左ドラッグ:移動+音 | Ctrl+左ドラッグ(または右端):長さ調整 | 右クリック:削除';
+    const hintEl = document.getElementById('mmlPartHintText');
+    if (hintEl) {
+      hintEl.textContent = en
+        ? 'Left Click: Place / Test / Drag to Move | Ctrl+Drag (or Edge): Resize | Right Click: Delete'
+        : '左クリック:音確認・配置 | 左ドラッグ:移動+音 | Ctrl+左ドラッグ(または右端):長さ調整 | 右クリック:削除';
+    }
     updateUndoRedoUI();
   }
 
@@ -462,7 +477,7 @@
       if (tMatch && idx === 0) detectedTempo = Math.max(40, Math.min(300, Number(tMatch[1]) || 120));
 
       const dMatch = lower.match(/@d([1-3])/);
-      const wMatch = lower.match(/@w?(\d+)/); // ★ 全波形番号(0〜20)に正常マッチ
+      const wMatch = lower.match(/@w?(\d+)/);
       const vMatch = lower.match(/v(\d+)/);
 
       let targetPart = null;
@@ -475,10 +490,10 @@
       if (vMatch) {
         const vVal = Number(vMatch[1]);
         if (vVal === 0) {
-          seqState.parts[targetPart].mute = true; // ★ v0 を検知してミュートチェックを復元
+          seqState.parts[targetPart].mute = true;
         } else {
           seqState.parts[targetPart].mute = false;
-          seqState.parts[targetPart].volume = String(Math.max(5, Math.min(15, vVal)));
+          seqState.parts[targetPart].volume = String(Math.max(1, Math.min(15, vVal)));
         }
       }
 
@@ -487,7 +502,7 @@
       const isDrum = PART_DEFS[targetPart].isDrum;
 
       for (const ev of parsed.events) {
-        if (ev.pitchIdx == null) continue; // ★ 休符(r)には pitchIdx が無いため確実にスキップ
+        if (ev.pitchIdx == null) continue;
         const step = Math.round(ev.start / secPer16th);
         const len = Math.max(1, Math.round(ev.duration / secPer16th));
         if (step + len > maxEndStep) maxEndStep = step + len;
@@ -524,11 +539,16 @@
       const isBeat = s % 4 === 0;
       const barNum = Math.floor(s / 16) + 1;
       const label = isBar ? (en ? `Bar ${barNum}` : `${barNum}小節`) : (isBeat ? `${(s % 16) / 4 + 1}` : '');
-      rulerHtml += `<div class="mml-ruler-step ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''}">${label}</div>`;
+      // ★ data-step="${s}" と cursor:pointer スタイルを追加
+      rulerHtml += `<div class="mml-ruler-step ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''}" data-step="${s}" style="cursor:pointer;">${label}</div>`;
     }
     rulerHtml += `</div>`;
     rulerEl.innerHTML = rulerHtml;
 
+    // ★ 黄色線の初期・待機位置を設定
+    if (seqState.startStep >= steps) seqState.startStep = 0;
+    playheadEl.style.display = 'block';
+    playheadEl.style.left = `${138 + seqState.startStep * 28}px`;
     const rowList = def.isDrum ? DRUM_ROWS[partId] : MELODIC_ROWS;
     const noteMap = new Map();
     for (const n of pData.notes) {
@@ -575,7 +595,9 @@
       cancelAnimationFrame(seqState.playheadRaf);
       seqState.playheadRaf = null;
     }
-    playheadEl.style.display = 'none';
+    // ★ 線を消さずに指定の開始位置へ戻す
+    playheadEl.style.display = 'block';
+    playheadEl.style.left = `${138 + (seqState.startStep || 0) * 28}px`;
     if (soundAudioContext && soundAudioContext.state === 'running') {
       try { soundAudioContext.close(); } catch (e) { }
       soundAudioContext = null;
@@ -590,25 +612,31 @@
     if (ctx.state === 'suspended') await ctx.resume();
     const parsed = parseMmlSequence(mml, 'square');
     const start = ctx.currentTime + 0.03;
-    const totalSec = Math.max(parsed.total, (totalSteps() * (60 / seqState.tempo)) / 4);
 
+    const secPerStep = (60 / seqState.tempo) / 4;
+    const offsetSec = (seqState.startStep || 0) * secPerStep; // ★ 開始オフセット秒数
+    const stepsMax = totalSteps();
+    const totalSec = Math.max(0, (stepsMax - (seqState.startStep || 0)) * secPerStep);
+
+    // ★ startStep 以降のノートのみをタイミングを詰めてスケジュール再生
     for (const ev of parsed.events) {
-      if (ev.volume > 0) {
-        if (ev.drumBank > 0) {
-          playDrumAt(ctx, ev.drumBank, ev.pitchIdx, start + ev.start, 0.26 * (ev.volume / 15));
-        } else if (ev.frequency > 0) {
-          playToneAt(ctx, ev.frequency, start + ev.start, ev.duration, 0.15, ev.waveform || getInstrumentDef(0), 0.22 * (ev.volume / 15));
+      if (ev.start >= offsetSec - 0.005) {
+        const schedTime = start + (ev.start - offsetSec);
+        if (ev.volume > 0) {
+          if (ev.drumBank > 0) {
+            playDrumAt(ctx, ev.drumBank, ev.pitchIdx, schedTime, 0.26 * (ev.volume / 15));
+          } else if (ev.frequency > 0) {
+            playToneAt(ctx, ev.frequency, schedTime, ev.duration, 0.15, ev.waveform || getInstrumentDef(0), 0.22 * (ev.volume / 15));
+          }
         }
       }
     }
 
-    const secPerStep = (60 / seqState.tempo) / 4;
-    const stepsMax = totalSteps();
     playheadEl.style.display = 'block';
     const tick = () => {
       if (!soundAudioContext) return;
       const elapsed = soundAudioContext.currentTime - start;
-      const curStep = elapsed / secPerStep;
+      const curStep = (seqState.startStep || 0) + (elapsed / secPerStep);
       if (curStep >= stepsMax) {
         stopEditorPreview();
         return;
@@ -624,7 +652,18 @@
     e.preventDefault();
   });
 
-  // グリッド・マウス操作 (左:試聴・移動・長さ / 右:削除)
+  // ★ 上部目盛りバーをクリックで開始位置（黄色線）を設定
+  rulerEl.addEventListener('mousedown', e => {
+    const stepEl = e.target.closest('.mml-ruler-step');
+    if (!stepEl) return;
+    const s = Number(stepEl.dataset.step);
+    if (!isNaN(s)) {
+      seqState.startStep = Math.max(0, Math.min(totalSteps() - 1, s));
+      stopEditorPreview(); // 試聴中なら停止し、新しい位置に黄色線を固定
+    }
+  });
+  
+  // グリッド・マウス操作
   rowsEl.addEventListener('mousedown', e => {
     const keyEl = e.target.closest('.mml-seq-key');
     if (keyEl) {
@@ -789,7 +828,6 @@
     }
   });
 
-  // ⚙️メニュー等で言語が切り替わった時にエディタ内も再描画
   document.getElementById('btnLanguage')?.addEventListener('click', () => {
     if (modalEl.style.display === 'flex') {
       renderRoll();
@@ -800,27 +838,47 @@
     const partId = seqState.activePart;
     const def = PART_DEFS[partId];
     if (def.isDrum) {
-      rollWrapEl.scrollTop = 0; // ドラムは行数が少ないため最上部へ
+      rollWrapEl.scrollTop = 0;
       return;
     }
     const notes = seqState.parts[partId].notes;
-    let centerRow = 30; // データが無い場合の中央位置 (O4付近: 行インデックス30)
+    let centerRow = 30;
     if (notes.length > 0) {
       const pitches = notes.map(n => n.pitch);
       const midPitch = (Math.min(...pitches) + Math.max(...pitches)) / 2;
-      centerRow = 95 - midPitch; // 入力された音の中央行
+      centerRow = 95 - midPitch;
     }
     const rowY = centerRow * 22;
     const viewH = rollWrapEl.clientHeight || 400;
     rollWrapEl.scrollTop = Math.max(0, Math.round(rowY - (viewH / 2) + 11));
   }
 
+  // タブ切り替えと「有効」チェックボックスの制御
   document.getElementById('mmlSeqPartTabs').addEventListener('click', e => {
+    // チェックボックスをクリックした場合はタブ切り替えを行わない
+    if (e.target.closest('.part-enable-chk') || e.target.closest('.mml-part-enable')) {
+      return;
+    }
     const btn = e.target.closest('.mml-part-tab');
     if (!btn) return;
     seqState.activePart = btn.dataset.part;
     renderRoll();
-    scrollToActivePartNotes(); // ★タブ切り替え時に自動スクロール
+    scrollToActivePartNotes();
+  });
+
+  // タブ内の「有効」チェックボックス変更イベント（チェックOFFでミュート、チェックONで発音）
+  document.querySelectorAll('.part-enable-chk').forEach(chk => {
+    chk.addEventListener('change', e => {
+      const partName = e.target.dataset.part;
+      if (seqState.parts && seqState.parts[partName]) {
+        pushHistory();
+        seqState.parts[partName].mute = !e.target.checked;
+        if (muteEl && seqState.activePart === partName) {
+          muteEl.checked = seqState.parts[partName].mute;
+        }
+        compileAllMml();
+      }
+    });
   });
 
   tempoEl.addEventListener('change', () => {
@@ -848,11 +906,15 @@
     compileAllMml();
   });
 
-  muteEl.addEventListener('change', () => {
-    pushHistory();
-    seqState.parts[seqState.activePart].mute = muteEl.checked;
-    compileAllMml();
-  });
+  if (muteEl) {
+    muteEl.addEventListener('change', () => {
+      pushHistory();
+      seqState.parts[seqState.activePart].mute = muteEl.checked;
+      const chk = modalEl.querySelector(`.part-enable-chk[data-part="${seqState.activePart}"]`);
+      if (chk) chk.checked = !muteEl.checked;
+      compileAllMml();
+    });
+  }
 
   document.getElementById('btnMmlSeqPlay').addEventListener('click', playEditorPreview);
   document.getElementById('btnMmlSeqStop').addEventListener('click', stopEditorPreview);
@@ -978,7 +1040,7 @@
     modalEl.style.display = 'flex';
     renderRoll();
     setTimeout(() => {
-      scrollToActivePartNotes(); // ★起動時も入力データ位置（または中央）へ自動スクロール
+      scrollToActivePartNotes();
     }, 10);
   });
 })();
