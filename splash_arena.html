@@ -106,7 +106,19 @@
 
   <!-- Top Right Floating Controls (Audio, Settings & Controller Status) -->
   <div id="globalStatusBar" class="fixed top-3 right-3 z-50 flex items-center gap-2 pointer-events-auto">
-    <div id="controlModeHudBadge" class="hidden px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-900/85 border border-yellow-400/50 text-yellow-300 backdrop-blur-md shadow-lg">
+    <!-- テストモード中のみ表示される即時ブキ切替＆インククリアバー -->
+    <div id="testModeWeaponBar"
+      class="hidden flex items-center gap-1.5 bg-slate-900/90 border border-emerald-400/60 rounded-full px-2 py-1 backdrop-blur-md shadow-lg">
+      <span class="text-[11px] font-black text-emerald-300 mr-1 hidden sm:inline">🎯 ブキ切替:</span>
+      <div id="testModeWeaponBtns" class="flex items-center gap-1"></div>
+      <button id="clearInkTestBtn" type="button"
+        class="ml-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-rose-600/90 hover:bg-rose-500 text-white border border-rose-300/60 transition active:scale-95 cursor-pointer shadow"
+        title="場のインクを全消去して綺麗にする">
+        🧹 インククリア
+      </button>
+    </div>
+    <div id="controlModeHudBadge"
+      class="hidden px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-900/85 border border-yellow-400/50 text-yellow-300 backdrop-blur-md shadow-lg">
       🎯 操作: オート
     </div>
     <div id="gamepadBadge" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-slate-900/85 border border-slate-700 text-slate-300 backdrop-blur-md flex items-center gap-1.5 shadow-lg">
@@ -214,12 +226,17 @@
           </div>
         </div>
 
-        <div class="lg:col-span-4 flex flex-col justify-center">
-          <button id="startBattleBtn" type="button" class="w-full py-3.5 px-6 rounded-2xl font-splat text-lg sm:text-xl bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 hover:from-orange-400 hover:to-yellow-300 text-slate-950 shadow-xl shadow-orange-500/30 transition transform active:scale-95 cursor-pointer">
+        <div class="lg:col-span-4 flex flex-col gap-2 justify-center">
+          <button id="startBattleBtn" type="button"
+            class="w-full py-3 px-4 rounded-2xl font-splat text-base sm:text-lg bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-400 hover:from-orange-400 hover:to-yellow-300 text-slate-950 shadow-xl shadow-orange-500/30 transition transform active:scale-95 cursor-pointer">
             バトルスタート！
           </button>
-          <p class="text-center text-[11px] text-slate-400 mt-1 font-bold">
-            Enter / Space / A(×)ボタンでも決定
+          <button id="startTestBtn" type="button"
+            class="w-full py-2.5 px-4 rounded-xl font-splat text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 border-2 border-emerald-400/80 text-emerald-300 shadow-lg transition transform active:scale-95 cursor-pointer">
+            🎯 試し撃ち・テストモード
+          </button>
+          <p class="text-center text-[10px] text-slate-400 font-bold">
+            Enter / Space / Aボタンで決定
           </p>
         </div>
       </div>
@@ -465,7 +482,7 @@
         speed: 940,
         life: 0.44,
         damage: 28,
-        splatRadius: 26,
+        splatRadius: 39,
         spread: 0.11
       },
       {
@@ -489,7 +506,7 @@
         icon: '🪣',
         desc: 'バケツから大量のインクの塊を扇状にぶちまける！近〜中距離の面制圧が強力。',
         stats: { range: 3, power: 4, paint: 5 },
-        inkCost: 11,
+        inkCost: 22,
         fireRate: 0.42,
         speed: 680,
         life: 0.48,
@@ -503,8 +520,8 @@
         icon: '🖌️',
         desc: '振って広範囲にインクを飛ばし、押しっぱなしで転がして道を一気に塗りつぶす！',
         stats: { range: 2, power: 4, paint: 5 },
-        inkCostSwing: 9,
-        inkCostRollPerSec: 11,
+        inkCostSwing: 20,
+        inkCostRollPerSec: 28,
         fireRate: 0.45,
         rollWidth: 86,
         swingDamage: 65,
@@ -749,6 +766,35 @@
         osc.stop(now + 0.35);
       }
 
+      playPlayerDefeat() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        // 破壊音 + 落下音の合成重低音
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(260, now);
+        osc1.frequency.exponentialRampToValueAtTime(45, now + 0.55);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(180, now);
+        osc2.frequency.exponentialRampToValueAtTime(30, now + 0.6);
+
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.6);
+        osc2.stop(now + 0.6);
+      }
+
       playSwimDive() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
@@ -833,7 +879,10 @@
     const mapGrid = document.getElementById('mapGrid');
     const controlModeGrid = document.getElementById('controlModeGrid');
     const startBattleBtn = document.getElementById('startBattleBtn');
-    const pauseOverlay = document.getElementById('pauseOverlay');
+      const startTestBtn = document.getElementById('startTestBtn');
+      const testModeWeaponBar = document.getElementById('testModeWeaponBar');
+      let isTestMode = false;
+      const pauseOverlay = document.getElementById('pauseOverlay');
     const pauseControlModeBox = document.getElementById('pauseControlModeBox');
     const pauseControlModeDesc = document.getElementById('pauseControlModeDesc');
     const resumeGameBtn = document.getElementById('resumeGameBtn');
@@ -1293,11 +1342,16 @@
     }
 
     startBattleBtn.addEventListener('click', () => {
-      sfx.init();
-      startMatch();
-    });
+        sfx.init();
+        startMatch();
+      });
 
-    playAgainBtn.addEventListener('click', () => {
+      startTestBtn.addEventListener('click', () => {
+        sfx.init();
+        startTestMatch();
+      });
+
+      playAgainBtn.addEventListener('click', () => {
       sfx.init();
       startMatch();
     });
@@ -1329,16 +1383,18 @@
     });
 
     function returnToMenu() {
-      gameState = 'MENU';
-      startMenu.classList.remove('hidden');
-      pauseOverlay.classList.add('hidden');
-      resultsOverlay.classList.add('hidden');
-      pauseBtn.classList.add('hidden');
-      controlModeHudBadge.classList.add('hidden');
-      menuSection = 0;
-      menuItem = selectedWeaponIndex;
-      renderMenuSelections();
-    }
+        gameState = 'MENU';
+        isTestMode = false;
+        testModeWeaponBar.classList.add('hidden');
+        startMenu.classList.remove('hidden');
+        pauseOverlay.classList.add('hidden');
+        resultsOverlay.classList.add('hidden');
+        pauseBtn.classList.add('hidden');
+        controlModeHudBadge.classList.add('hidden');
+        menuSection = 0;
+        menuItem = selectedWeaponIndex;
+        renderMenuSelections();
+      }
 
     // ============================================================================
     // SETTINGS MODAL & WEAPON CUSTOMIZATION
@@ -1643,17 +1699,26 @@
     }
 
     function paintInkSplat(x, y, radius, playerIndex, irregular = true) {
-      const team = TEAM_CONFIGS[playerIndex];
-      inkCtx.save();
+        const team = TEAM_CONFIGS[playerIndex];
+        inkCtx.save();
 
-      inkCtx.beginPath();
-      inkCtx.rect(10, 10, FIELD_W - 20, FIELD_H - 20);
-      for (const w of currentMap.walls) {
-        inkCtx.rect(w.x + w.w, w.y, -w.w, w.h);
-      }
-      inkCtx.clip('evenodd');
+        inkCtx.beginPath();
+        inkCtx.rect(10, 10, FIELD_W - 20, FIELD_H - 20);
+        // 壁の中心天板（フチ16pxより内側）だけインクを弾き、フチの立ち上がり壁面には直接インクを塗る
+        const rimSize = 16;
+        for (const w of currentMap.walls) {
+          if (w.w > rimSize * 2 && w.h > rimSize * 2) {
+            inkCtx.rect(
+              w.x + w.w - rimSize,
+              w.y + rimSize,
+              -(w.w - rimSize * 2),
+              w.h - rimSize * 2
+            );
+          }
+        }
+        inkCtx.clip('evenodd');
 
-      inkCtx.fillStyle = team.color;
+        inkCtx.fillStyle = team.color;
       inkCtx.beginPath();
       inkCtx.arc(x, y, radius, 0, Math.PI * 2);
       inkCtx.fill();
@@ -1702,40 +1767,53 @@
       return bestIdx;
     }
 
-    function calculateInkPercentages() {
-      const imgData = inkCtx.getImageData(0, 0, FIELD_W, FIELD_H).data;
-      const maskData = wallMaskCtx.getImageData(0, 0, FIELD_W, FIELD_H).data;
-      const counts = [0, 0, 0, 0];
-
-      for (let y = 0; y < FIELD_H; y += SAMPLE_STEP) {
-        for (let x = 0; x < FIELD_W; x += SAMPLE_STEP) {
-          const idx = (y * FIELD_W + x) * 4;
-          if (maskData[idx] <= 128) continue;
-          if (imgData[idx + 3] < 100) continue;
-
-          const r = imgData[idx];
-          const g = imgData[idx + 1];
-          const b = imgData[idx + 2];
-
-          let bestIdx = -1;
-          let bestDist = 140;
-          for (let i = 0; i < 4; i++) {
-            const [tr, tg, tb] = TEAM_CONFIGS[i].rgb;
-            const d = Math.abs(r - tr) + Math.abs(g - tg) + Math.abs(b - tb);
-            if (d < bestDist) {
-              bestDist = d;
-              bestIdx = i;
-            }
-          }
-          if (bestIdx !== -1) {
-            counts[bestIdx]++;
+    // 座標が「壁の縁（側面）」に該当するか判定するヘルパー
+      function isWallEdgePoint(x, y) {
+        const edge = 14;
+        for (const w of currentMap.walls) {
+          if (x >= w.x - edge && x <= w.x + w.w + edge && y >= w.y - edge && y <= w.y + w.h + edge) {
+            // コア内部以外＝縁ゾーン
+            const insideCore = (x >= w.x + edge && x <= w.x + w.w - edge && y >= w.y + edge && y <= w.y + w.h - edge);
+            if (!insideCore) return true;
           }
         }
+        return false;
       }
 
-      livePercentages = counts.map(c => Number(((c / totalWalkableSamples) * 100).toFixed(1)));
-      return livePercentages;
-    }
+      function calculateInkPercentages() {
+        const imgData = inkCtx.getImageData(0, 0, FIELD_W, FIELD_H).data;
+        const counts = [0, 0, 0, 0];
+
+        for (let y = 0; y < FIELD_H; y += SAMPLE_STEP) {
+          for (let x = 0; x < FIELD_W; x += SAMPLE_STEP) {
+            const idx = (y * FIELD_W + x) * 4;
+            if (imgData[idx + 3] < 90) continue;
+
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const b = imgData[idx + 2];
+
+            let bestIdx = -1;
+            let bestDist = 140;
+            for (let i = 0; i < 4; i++) {
+              const [tr, tg, tb] = TEAM_CONFIGS[i].rgb;
+              const d = Math.abs(r - tr) + Math.abs(g - tg) + Math.abs(b - tb);
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+              }
+            }
+            if (bestIdx !== -1) {
+              // 壁の縁（壁面）に塗られたインクは4倍加算（×4.0）
+              const weight = isWallEdgePoint(x, y) ? 4.0 : 1.0;
+              counts[bestIdx] += weight;
+            }
+          }
+        }
+
+        livePercentages = counts.map(c => Number(((c / totalWalkableSamples) * 100).toFixed(1)));
+        return livePercentages;
+      }
 
     // ============================================================================
     // MATCH INITIALIZATION & CAMERA
@@ -1755,8 +1833,177 @@
       camera.y += (desiredY - camera.y) * smooth;
     }
 
+    // テストモード中：即座に武器を切り替える
+      function switchTestWeapon(weaponIdx) {
+        if (!players[0]) return;
+        selectedWeaponIndex = weaponIdx;
+        players[0].weapon = WEAPONS[weaponIdx];
+        players[0].chargeLevel = 0;
+        players[0].isRolling = false;
+        renderTestWeaponBar();
+        sfx.playMenuBeep(true);
+        bannerAlertText = `ブキ変更: ${players[0].weapon.name}`;
+        bannerAlertTimer = 1.2;
+      }
+
+      // テストモード上部バーの描画
+      function clearTestFieldInk() {
+          if (!isTestMode) return;
+          clearInkCanvas();
+          projectiles = [];
+          particles = [];
+          // 自陣の足元だけ少し塗ってインク回復ができるようにする
+          if (players[0]) {
+            paintInkSplat(players[0].x, players[0].y, 75, 0, true);
+            players[0].ink = players[0].maxInk;
+          }
+          calculateInkPercentages();
+          sfx.playExplosion();
+          bannerAlertText = '🧹 フィールドのインクを綺麗にしました！';
+          bannerAlertTimer = 1.4;
+        }
+
+        function renderTestWeaponBar() {
+          if (!isTestMode) {
+            testModeWeaponBar.classList.add('hidden');
+            return;
+          }
+          testModeWeaponBar.classList.remove('hidden');
+
+          const btnsBox = document.getElementById('testModeWeaponBtns');
+          const weaponShortNames = {
+            shooter: 'シュー',
+            charger: 'チャー',
+            slosher: 'バケツ',
+            roller: 'ローラ',
+            blaster: 'ブラス'
+          };
+          if (btnsBox) {
+            btnsBox.innerHTML = '';
+            WEAPONS.forEach((w, idx) => {
+              const isCurrent = (players[0] && players[0].weapon.id === w.id);
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = `px-2 py-0.5 rounded-full text-xs font-bold transition cursor-pointer ${isCurrent ? 'bg-emerald-400 text-slate-950 font-black' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`;
+              const shortName = weaponShortNames[w.id] || w.name.slice(0, 3);
+              btn.textContent = `${idx + 1}.${w.icon}${shortName}`;
+              btn.onclick = () => switchTestWeapon(idx);
+              btnsBox.appendChild(btn);
+            });
+          }
+
+          const clearBtn = document.getElementById('clearInkTestBtn');
+          if (clearBtn) {
+            clearBtn.onclick = clearTestFieldInk;
+          }
+        }
+
+      // テストモードの起動
+      function startTestMatch() {
+        isTestMode = true;
+        currentMap = MAPS[selectedMapIndex];
+        clearInkCanvas();
+
+        projectiles = [];
+        particles = [];
+        timeRemaining = 99999; // 制限時間なし
+        lastMinuteTriggered = false;
+        bannerAlertText = '試し撃ちモード（数字キー1〜5でブキ変更）';
+        bannerAlertTimer = 3.0;
+        pctUpdateTimer = 0;
+
+        // プレイヤー1人 + 的（ダミーターゲットCPU）3体
+        const spawn0 = currentMap.spawns[0];
+        paintInkSplat(spawn0.x, spawn0.y, 90, 0, true);
+
+        players = [
+          {
+            id: 0,
+            name: 'あなた (YOU)',
+            isHuman: true,
+            team: TEAM_CONFIGS[0],
+            weapon: WEAPONS[selectedWeaponIndex],
+            x: spawn0.x,
+            y: spawn0.y,
+            spawnX: spawn0.x,
+            spawnY: spawn0.y,
+            angle: 0,
+            hp: 100,
+            maxHp: 100,
+            ink: 100,
+            maxInk: 100,
+            isSquid: false,
+            inOwnInk: true,
+            inEnemyInk: false,
+            fireCooldown: 0,
+            chargeLevel: 0,
+            isRolling: false,
+            emergencyInkCooldown: 0,
+            emergencyInkTimer: 0,
+            dead: false,
+            respawnTimer: 0,
+            invincibleTimer: 0,
+            kills: 0,
+            deaths: 0,
+            paintPoints: 0,
+          }
+        ];
+
+        // 的役の固定ダミーターゲット（反撃・移動しないCPU）
+        for (let i = 1; i < 4; i++) {
+          const sp = currentMap.spawns[i];
+          players.push({
+            id: i,
+            name: `的ターゲット${i}`,
+            isHuman: false,
+            team: TEAM_CONFIGS[i],
+            weapon: WEAPONS[i % WEAPONS.length],
+            x: sp.x,
+            y: sp.y,
+            spawnX: sp.x,
+            spawnY: sp.y,
+            angle: Math.PI,
+            hp: 100,
+            maxHp: 100,
+            ink: 100,
+            maxInk: 100,
+            isSquid: false,
+            inOwnInk: false,
+            inEnemyInk: false,
+            fireCooldown: 999,
+            chargeLevel: 0,
+            isRolling: false,
+            emergencyInkCooldown: 0,
+            emergencyInkTimer: 0,
+            dead: false,
+            respawnTimer: 0,
+            kills: 0,
+            deaths: 0,
+            paintPoints: 0,
+            isDummyTarget: true
+          });
+        }
+
+        calculateInkPercentages();
+        camera.x = Math.max(0, Math.min(FIELD_W - VIEW_W, spawn0.x - VIEW_W / 2));
+        camera.y = Math.max(0, Math.min(FIELD_H - VIEW_H, spawn0.y - VIEW_H / 2));
+
+        gameState = 'PLAYING';
+        startMenu.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        resultsOverlay.classList.add('hidden');
+        pauseBtn.classList.remove('hidden');
+        controlModeHudBadge.classList.remove('hidden');
+        updateControlModeBadge();
+        renderTestWeaponBar();
+        sfx.playWhistle(false);
+      }
+
     function startMatch() {
-      if (mapFlowMode === 'random') {
+        isTestMode = false;
+        testModeWeaponBar.classList.add('hidden');
+        if (mapFlowMode === 'random') {
         selectedMapIndex = Math.floor(Math.random() * MAPS.length);
       } else if (mapFlowMode === 'cycle') {
         selectedMapIndex = mapCycleCursor % MAPS.length;
@@ -1878,11 +2125,15 @@
     }
 
     function damagePlayer(target, amount, attacker) {
-      if (target.dead) return;
-      if (isBlockedByCustom(target, attacker)) {
-        spawnParticles(target.x, target.y, '#38bdf8', 5, 110);
-        return;
-      }
+        if (target.dead) return;
+        if (target.invincibleTimer > 0) {
+          spawnParticles(target.x, target.y, '#fde047', 2, 70);
+          return;
+        }
+        if (isBlockedByCustom(target, attacker)) {
+          spawnParticles(target.x, target.y, '#38bdf8', 5, 110);
+          return;
+        }
       const atkCust = attacker && attacker.weapon ? weaponCustomMap[attacker.weapon.id] : null;
       const strFactor = atkCust ? (0.75 + (atkCust.strength - 1) * 0.14) : 1;
       target.hp -= amount * strFactor;
@@ -1891,7 +2142,7 @@
       if (target.hp <= 0) {
         target.hp = 0;
         target.dead = true;
-        target.respawnTimer = 3.0;
+        target.respawnTimer = 5.0;
         target.deaths += 1;
         target.isSquid = false;
         target.isRolling = false;
@@ -1903,35 +2154,37 @@
 
         paintInkSplat(target.x, target.y, 92, attacker.id, true);
         spawnParticles(target.x, target.y, attacker.team.color, 26, 360);
-        sfx.playExplosion();
 
         if (target.isHuman) {
-          bannerAlertText = `${attacker.name} にやられた！ (3秒後復活)`;
-          bannerAlertTimer = 2.0;
-        } else if (attacker.isHuman) {
-          bannerAlertText = `${target.name} をたおした！`;
-          bannerAlertTimer = 1.6;
+          sfx.playPlayerDefeat();
+          bannerAlertText = `${attacker.name} にやられた！`;
+          bannerAlertTimer = 2.5;
+        } else {
+          sfx.playExplosion();
+          if (attacker && attacker.isHuman) {
+            bannerAlertText = `${target.name} をたおした！`;
+            bannerAlertTimer = 1.6;
+          }
         }
       }
     }
 
     function fireWeapon(p, isHoldingFire, justReleasedFire, dt) {
-      const w = p.weapon;
+        const w = p.weapon;
+        const isOutOfInk = (p.ink <= 0.1);
 
-      if (w.id === 'charger') {
-        if (isHoldingFire && p.ink <= 1.5) {
-          p.chargeLevel = 0;
-          tryDeployEmergencyInkOrb(p, dt);
-          return;
-        }
-        if (isHoldingFire && p.ink >= w.inkCost * 0.35) {
-          p.chargeLevel = Math.min(1, p.chargeLevel + dt / w.chargeTime);
-        } else if (!isHoldingFire && p.chargeLevel > 0.12) {
-          const charge = p.chargeLevel;
-          const cost = w.inkCost * (0.4 + 0.6 * charge);
-          if (p.ink >= cost) {
-            p.ink -= cost;
-            const range = 240 + (w.maxRange - 240) * charge;
+        if (w.id === 'charger') {
+          if (isHoldingFire) {
+            // インクがなくても少しだけチャージ可能（最大チャージ率は0.3まで低下）
+            const maxCharge = isOutOfInk ? 0.3 : 1.0;
+            p.chargeLevel = Math.min(maxCharge, p.chargeLevel + dt / (isOutOfInk ? w.chargeTime * 1.5 : w.chargeTime));
+          } else if (!isHoldingFire && p.chargeLevel > 0.08) {
+            const charge = p.chargeLevel;
+            const cost = w.inkCost * (0.4 + 0.6 * charge);
+            p.ink = Math.max(0, p.ink - cost);
+
+            const rangeMult = isOutOfInk ? 0.45 : 1.0;
+            const range = (240 + (w.maxRange - 240) * charge) * rangeMult;
             const startX = p.x + Math.cos(p.angle) * 24;
             const startY = p.y + Math.sin(p.angle) * 24;
             let endX = startX + Math.cos(p.angle) * range;
@@ -1949,10 +2202,10 @@
               const t = i / steps;
               const px = startX + (endX - startX) * t;
               const py = startY + (endY - startY) * t;
-              paintInkSplat(px, py, 16 + charge * 12, p.id, i === steps);
+              paintInkSplat(px, py, (16 + charge * 12) * (isOutOfInk ? 0.4 : 1), p.id, i === steps);
             }
 
-            const dmg = w.damageMin + (w.damageMax - w.damageMin) * charge;
+            const dmg = (w.damageMin + (w.damageMax - w.damageMin) * charge) * (isOutOfInk ? 0.35 : 1.0);
             for (const other of players) {
               if (other.id === p.id || other.dead) continue;
               const lx = endX - startX;
@@ -1975,109 +2228,83 @@
               y1: startY,
               x2: endX,
               y2: endY,
-              width: 6 + charge * 10,
+              width: (6 + charge * 10) * (isOutOfInk ? 0.35 : 1),
               life: 0.16,
               maxLife: 0.16
             });
 
             sfx.playShoot('charger');
+            p.chargeLevel = 0;
+          } else if (!isHoldingFire) {
+            p.chargeLevel = 0;
           }
-          p.chargeLevel = 0;
-        } else if (!isHoldingFire) {
-          p.chargeLevel = 0;
+          return;
         }
-        return;
-      }
 
-      if (w.id === 'roller') {
-        if (isHoldingFire) {
-          if (!p.isRolling && p.fireCooldown <= 0 && p.ink >= w.inkCostSwing) {
-            p.ink -= w.inkCostSwing;
-            p.fireCooldown = w.fireRate;
-            sfx.playShoot('roller');
+        if (w.id === 'roller') {
+          if (isHoldingFire) {
+            if (!p.isRolling && p.fireCooldown <= 0) {
+              p.ink = Math.max(0, p.ink - w.inkCostSwing);
+              p.fireCooldown = isOutOfInk ? w.fireRate * 1.3 : w.fireRate;
+              sfx.playShoot('roller');
 
-            for (let i = -3; i <= 3; i++) {
-              const ang = p.angle + i * 0.18;
-              const spd = 500 + (3 - Math.abs(i)) * 40;
-              projectiles.push({
-                type: 'ink',
-                owner: p,
-                x: p.x + Math.cos(ang) * 26,
-                y: p.y + Math.sin(ang) * 26,
-                vx: Math.cos(ang) * spd,
-                vy: Math.sin(ang) * spd,
-                radius: 13,
-                splatRadius: 32,
-                damage: w.swingDamage,
-                life: 0.3,
-                paintTrail: true
-              });
+              // インク切れなら弾数が減り飛距離・威力半減
+              const count = isOutOfInk ? 1 : 3;
+              for (let i = -count; i <= count; i++) {
+                const ang = p.angle + i * (isOutOfInk ? 0.1 : 0.18);
+                const spd = (500 + (3 - Math.abs(i)) * 40) * (isOutOfInk ? 0.45 : 1);
+                projectiles.push({
+                  type: 'ink',
+                  owner: p,
+                  x: p.x + Math.cos(ang) * 26,
+                  y: p.y + Math.sin(ang) * 26,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  radius: isOutOfInk ? 6 : 13,
+                  splatRadius: isOutOfInk ? 14 : 32,
+                  damage: w.swingDamage * (isOutOfInk ? 0.3 : 1),
+                  life: isOutOfInk ? 0.18 : 0.3,
+                  paintTrail: !isOutOfInk
+                });
+              }
             }
-          }
 
-          if (p.ink > 1.5) {
             p.isRolling = true;
             p.ink = Math.max(0, p.ink - w.inkCostRollPerSec * dt);
             const rollX = p.x + Math.cos(p.angle) * 34;
             const rollY = p.y + Math.sin(p.angle) * 34;
             if (!pointHitsWall(rollX, rollY, 6)) {
-              // Paint wide bar perpendicular to aim angle
               const perpX = -Math.sin(p.angle);
               const perpY = Math.cos(p.angle);
-              for (const offset of [-26, 0, 26]) {
-                paintInkSplat(rollX + perpX * offset, rollY + perpY * offset, 22, p.id, false);
+              const offsets = isOutOfInk ? [0] : [-26, 0, 26];
+              for (const offset of offsets) {
+                paintInkSplat(rollX + perpX * offset, rollY + perpY * offset, isOutOfInk ? 12 : 22, p.id, false);
               }
 
-              // Crush check against enemies
               for (const other of players) {
                 if (other.id === p.id || other.dead) continue;
-                if (Math.hypot(other.x - rollX, other.y - rollY) < 46) {
-                  damagePlayer(other, w.crushDamage, p);
+                if (Math.hypot(other.x - rollX, other.y - rollY) < (isOutOfInk ? 28 : 46)) {
+                  damagePlayer(other, w.crushDamage * (isOutOfInk ? 0.3 : 1), p);
                 }
               }
             }
           } else {
             p.isRolling = false;
-            tryDeployEmergencyInkOrb(p, dt);
           }
-        } else {
-          p.isRolling = false;
+          return;
         }
-        return;
-      }
 
-      if (!isHoldingFire) return;
-      if (p.ink <= 1.5 || p.ink < w.inkCost) {
-        p.ink = Math.min(p.ink, 1.5); // 端数インクで通常弾が暴発するのを防ぐ
-        tryDeployEmergencyInkOrb(p, dt);
-        return;
-      }
-      if (p.fireCooldown > 0) return;
+        if (!isHoldingFire) return;
+        if (p.fireCooldown > 0) return;
 
-      p.ink -= w.inkCost;
-      p.fireCooldown = w.fireRate;
-      sfx.playShoot(w.id);
+        // 通常弾の発射（インク残量が足りなくても撃てるが、威力・範囲・連射が低下）
+        p.ink = Math.max(0, p.ink - w.inkCost);
+        p.fireCooldown = isOutOfInk ? w.fireRate * 1.35 : w.fireRate;
+        sfx.playShoot(w.id);
 
-      if (w.id === 'shooter') {
-        const ang = p.angle + (Math.random() - 0.5) * w.spread;
-        projectiles.push({
-          type: 'ink',
-          owner: p,
-          x: p.x + Math.cos(ang) * 24,
-          y: p.y + Math.sin(ang) * 24,
-          vx: Math.cos(ang) * w.speed,
-          vy: Math.sin(ang) * w.speed,
-          radius: 8,
-          splatRadius: w.splatRadius,
-          damage: w.damage,
-          life: w.life,
-          paintTrail: true
-        });
-      } else if (w.id === 'slosher') {
-        const offsets = [-0.22, 0, 0.22];
-        offsets.forEach((off, idx) => {
-          const ang = p.angle + off;
-          const spd = w.speed * (idx === 1 ? 1.08 : 0.94);
+        if (w.id === 'shooter') {
+          const ang = p.angle + (Math.random() - 0.5) * (isOutOfInk ? w.spread * 2.2 : w.spread);
+          const spd = isOutOfInk ? w.speed * 0.55 : w.speed;
           projectiles.push({
             type: 'ink',
             owner: p,
@@ -2085,30 +2312,50 @@
             y: p.y + Math.sin(ang) * 24,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
-            radius: idx === 1 ? 14 : 11,
-            splatRadius: w.splatRadius,
-            damage: w.damage,
-            life: w.life,
-            paintTrail: true
+            radius: isOutOfInk ? 4 : 8,
+            splatRadius: isOutOfInk ? 12 : w.splatRadius,
+            damage: isOutOfInk ? 10 : w.damage,
+            life: isOutOfInk ? w.life * 0.5 : w.life,
+            paintTrail: !isOutOfInk
           });
-        });
-      } else if (w.id === 'blaster') {
-        projectiles.push({
-          type: 'blaster',
-          owner: p,
-          x: p.x + Math.cos(p.angle) * 26,
-          y: p.y + Math.sin(p.angle) * 26,
-          vx: Math.cos(p.angle) * w.speed,
-          vy: Math.sin(p.angle) * w.speed,
-          radius: 13,
-          splatRadius: w.blastRadius,
-          damage: w.directDamage,
-          blastDamage: w.blastDamage,
-          life: w.life,
-          paintTrail: true
-        });
+        } else if (w.id === 'slosher') {
+          // バケツ：インク切れ時は1発のみチョロ出し
+          const offsets = isOutOfInk ? [0] : [-0.22, 0, 0.22];
+          offsets.forEach((off, idx) => {
+            const ang = p.angle + off;
+            const spd = (w.speed * (idx === 1 ? 1.08 : 0.94)) * (isOutOfInk ? 0.5 : 1);
+            projectiles.push({
+              type: 'ink',
+              owner: p,
+              x: p.x + Math.cos(ang) * 24,
+              y: p.y + Math.sin(ang) * 24,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              radius: isOutOfInk ? 6 : (idx === 1 ? 14 : 11),
+              splatRadius: isOutOfInk ? 16 : w.splatRadius,
+              damage: isOutOfInk ? 18 : w.damage,
+              life: isOutOfInk ? w.life * 0.5 : w.life,
+              paintTrail: !isOutOfInk
+            });
+          });
+        } else if (w.id === 'blaster') {
+          const spd = isOutOfInk ? w.speed * 0.6 : w.speed;
+          projectiles.push({
+            type: 'blaster',
+            owner: p,
+            x: p.x + Math.cos(p.angle) * 26,
+            y: p.y + Math.sin(p.angle) * 26,
+            vx: Math.cos(p.angle) * spd,
+            vy: Math.sin(p.angle) * spd,
+            radius: isOutOfInk ? 7 : 13,
+            splatRadius: isOutOfInk ? 36 : w.blastRadius,
+            damage: isOutOfInk ? 25 : w.directDamage,
+            blastDamage: isOutOfInk ? 18 : w.blastDamage,
+            life: isOutOfInk ? w.life * 0.5 : w.life,
+            paintTrail: !isOutOfInk
+          });
+        }
       }
-    }
 
     function detonateBlaster(proj) {
       paintInkSplat(proj.x, proj.y, proj.splatRadius, proj.owner.id, true);
@@ -2400,9 +2647,7 @@
         p.ink = Math.min(p.maxInk, p.ink + 82 * dt);
         p.hp = Math.min(p.maxHp, p.hp + 36 * dt);
       } else if (!p.isSquid) {
-        if (p.fireCooldown <= 0 && !p.isRolling && p.chargeLevel === 0) {
-          p.ink = Math.min(p.maxInk, p.ink + 9 * dt);
-        }
+        // ヒト状態でのインク自動回復は削除（イカ潜伏時のみ回復）
         p.hp = Math.min(p.maxHp, p.hp + 8 * dt);
       }
 
@@ -2450,13 +2695,19 @@
             p.ink = p.maxInk;
             p.x = p.spawnX;
             p.y = p.spawnY;
+            p.invincibleTimer = 3.0; // 再出撃後3秒間は無敵
             paintInkSplat(p.x, p.y, 68, p.id, true);
             spawnParticles(p.x, p.y, p.team.color, 14, 200);
           }
           continue;
         }
 
+        if (p.invincibleTimer > 0) {
+          p.invincibleTimer -= dt;
+        }
+
         if (p.fireCooldown > 0) p.fireCooldown -= dt;
+
 
         if (p.isHuman) {
           let mx = 0;
@@ -2551,7 +2802,7 @@
             p.chargeLevel = 0;
             p.isRolling = false;
           }
-        } else {
+        } else if (!p.isDummyTarget) {
           updateCPU(p, dt);
         }
       }
@@ -2577,8 +2828,11 @@
             if (proj.type === 'blaster') {
               detonateBlaster(proj);
             } else {
-              paintInkSplat(proj.x - proj.vx * stepDt, proj.y - proj.vy * stepDt, proj.splatRadius * 0.7, proj.owner.id, false);
-              spawnParticles(proj.x, proj.y, proj.owner.team.color, 5, 130);
+              // 壁に激突した瞬間：ベシャッと壁と縁に大きくインクを広げて塗る（通常の1.6倍）
+              const impactX = proj.x - proj.vx * stepDt;
+              const impactY = proj.y - proj.vy * stepDt;
+              paintInkSplat(impactX, impactY, proj.splatRadius * 1.6, proj.owner.id, true);
+              spawnParticles(impactX, impactY, proj.owner.team.color, 12, 220);
             }
             destroyed = true;
             break;
@@ -2785,27 +3039,47 @@
       }
 
       // 4. Solid Walls & Pillars
+      const rimSize = 16;
       for (const w of mapToDraw.walls) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        // 壁の立体シャドウ
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
         ctx.beginPath();
         ctx.roundRect(w.x + 6, w.y + 8, w.w, w.h, 12);
         ctx.fill();
 
-        ctx.fillStyle = '#475569';
+        // 壁の側面ベース（直接インクを塗れる濃い色のフチ部分）
+        ctx.fillStyle = '#1e293b';
         ctx.beginPath();
         ctx.roundRect(w.x, w.y, w.w, w.h, 12);
         ctx.fill();
 
-        ctx.fillStyle = '#64748b';
-        ctx.beginPath();
-        ctx.roundRect(w.x + 4, w.y + 4, w.w - 8, w.h - 10, 9);
-        ctx.fill();
-
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(w.x, w.y, w.w, w.h, 12);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
         ctx.stroke();
+      }
+
+      // 3. Persistent Painted Ink Layer（フチの上にインクを直接描画）
+      if (gameState !== 'MENU') {
+        ctx.drawImage(inkCanvas, 0, 0);
+      }
+
+      // 壁の中心・天板ブロック（インクを上から覆って立体的な壁にする）
+      for (const w of mapToDraw.walls) {
+        if (w.w > rimSize * 2 && w.h > rimSize * 2) {
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.roundRect(w.x + rimSize, w.y + rimSize, w.w - rimSize * 2, w.h - rimSize * 2, 8);
+          ctx.fill();
+
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath();
+          ctx.roundRect(w.x + rimSize + 2, w.y + rimSize + 2, w.w - rimSize * 2 - 4, w.h - rimSize * 2 - 4, 6);
+          ctx.fill();
+
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
       }
 
       // Outer Arena Border Frame
@@ -2845,6 +3119,7 @@
         }
 
         // 6. Players
+        // 6. Players
         for (const p of players) {
           if (p.dead) {
             ctx.save();
@@ -2863,8 +3138,27 @@
           }
 
           ctx.save();
-          ctx.translate(p.x, p.y);
+          ctx.translate(p.x, p.y); // キャラクターの位置（回転は一切かけない無回転座標系）
 
+          // 無敵状態の視覚表現：高速点滅（アルファ切り替え）＋金色のシールドリング
+          if (p.invincibleTimer > 0) {
+            const isFlashing = Math.floor(p.invincibleTimer * 14) % 2 === 0;
+            ctx.globalAlpha = isFlashing ? 0.35 : 0.85;
+
+            // 金色の無敵バリアリングを描画
+            ctx.save();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.5;
+            ctx.shadowColor = '#fde047';
+            ctx.shadowBlur = 10;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 27, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // A. チャージャーの照準プレビュー線（描画時のみ独立回転）
           if (p.weapon.id === 'charger' && p.chargeLevel > 0) {
             const range = 240 + (p.weapon.maxRange - 240) * p.chargeLevel;
             let endX = Math.cos(p.angle) * range;
@@ -2874,6 +3168,7 @@
               endX = hit.x - p.x;
               endY = hit.y - p.y;
             }
+            ctx.save();
             ctx.strokeStyle = p.chargeLevel >= 0.99 ? '#fde047' : p.team.color;
             ctx.lineWidth = p.chargeLevel >= 0.99 ? 3 : 1.5;
             ctx.setLineDash([6, 6]);
@@ -2881,11 +3176,13 @@
             ctx.moveTo(0, 0);
             ctx.lineTo(endX, endY);
             ctx.stroke();
-            ctx.setLineDash([]);
+            ctx.restore();
           }
 
+          // B. 体・武器の描画（このブロック内のみ完全に回転させて描き、すぐ抜ける）
+          ctx.save();
+          ctx.rotate(p.angle);
           if (p.isSquid) {
-            ctx.rotate(p.angle);
             if (p.inOwnInk) {
               ctx.fillStyle = p.team.lightColor;
               ctx.globalAlpha = 0.75;
@@ -2907,9 +3204,6 @@
               ctx.stroke();
             }
           } else {
-            ctx.save();
-            ctx.rotate(p.angle);
-
             if (p.weapon.id === 'roller') {
               ctx.fillStyle = p.team.color;
               ctx.strokeStyle = '#ffffff';
@@ -2941,18 +3235,6 @@
             ctx.ellipse(9, 0, 5, 10, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.restore();
-
-            const tankH = 28;
-            const tankFill = (p.ink / p.maxInk) * tankH;
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-            ctx.fillRect(-30, -tankH / 2, 7, tankH);
-            ctx.fillStyle = p.ink <= 1.5 ? '#38bdf8' : (p.ink < 18 ? '#f43f5e' : p.team.lightColor);
-            ctx.fillRect(-30, tankH / 2 - tankFill, 7, tankFill);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(-30, -tankH / 2, 7, tankH);
-
             if (p.chargeLevel > 0) {
               ctx.strokeStyle = p.chargeLevel >= 0.99 ? '#fde047' : '#38bdf8';
               ctx.lineWidth = 3;
@@ -2961,8 +3243,22 @@
               ctx.stroke();
             }
           }
+          ctx.restore(); // 体の回転を完全に解除
 
-          if (p.hp < p.maxHp || p.isHuman) {
+          // C. インクタンクゲージ（絶対に回転せず、常にキャラクター中心から左36pxに直立固定）
+          const tankH = 44;
+          const tankW = 9;
+          const tankFill = (Math.max(0, p.ink) / p.maxInk) * tankH;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.fillRect(-36, -tankH / 2, tankW, tankH);
+          ctx.fillStyle = p.ink <= 1.5 ? '#38bdf8' : (p.ink < 20 ? '#f43f5e' : p.team.lightColor);
+          ctx.fillRect(-36, tankH / 2 - tankFill, tankW, tankFill);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-36, -tankH / 2, tankW, tankH);
+
+          // D. 体力ゲージ（潜伏中は非表示、ヒト状態時のみ表示）
+          if (!p.isSquid && (p.hp < p.maxHp || p.isHuman)) {
             const hpW = 38;
             const hpPct = Math.max(0, p.hp / p.maxHp);
             ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
@@ -2971,6 +3267,7 @@
             ctx.fillRect(-hpW / 2, -32, hpW * hpPct, 5);
           }
 
+          // E. 名前テキスト
           ctx.fillStyle = p.isHuman ? '#fde047' : '#ffffff';
           ctx.font = 'bold 11px "M PLUS Rounded 1c", sans-serif';
           ctx.textAlign = 'center';
@@ -2991,24 +3288,55 @@
         }
 
         // 8. Aim Reticle & Directional Sight Guide for Human Player
+        // 8. 照準（レティクル）：各ブキの実際のインク着弾点（壁衝突を含む）に表示
         const human = players[0];
         if (human && !human.dead) {
           ctx.save();
-          const guideStartDist = 28;
-          const guideEndX = human.x + Math.cos(human.angle) * 190;
-          const guideEndY = human.y + Math.sin(human.angle) * 190;
-          const reticleX = (controlMode === 'manual' && mouse.active && !gamepadState.connected) ? mouse.x : guideEndX;
-          const reticleY = (controlMode === 'manual' && mouse.active && !gamepadState.connected) ? mouse.y : guideEndY;
 
-          ctx.strokeStyle = controlMode === 'auto' ? 'rgba(253, 224, 71, 0.35)' : 'rgba(56, 189, 248, 0.45)';
+          // 武器ごとの理論上の最大インク到達距離（スピード × 寿命）を算出
+          let weaponRange = 260;
+          if (human.weapon.id === 'shooter') {
+            weaponRange = human.weapon.speed * human.weapon.life; // 940 * 0.44 ≒ 413px
+          } else if (human.weapon.id === 'charger') {
+            const charge = Math.max(0.15, human.chargeLevel);
+            weaponRange = 240 + (human.weapon.maxRange - 240) * charge; // 最大920px
+          } else if (human.weapon.id === 'slosher') {
+            weaponRange = human.weapon.speed * human.weapon.life; // 680 * 0.48 ≒ 326px
+          } else if (human.weapon.id === 'roller') {
+            weaponRange = 175; // 振り・コロコロの有効射程
+          } else if (human.weapon.id === 'blaster') {
+            weaponRange = human.weapon.speed * human.weapon.life; // 720 * 0.5 = 360px (爆発地点)
+          }
+
+          // インク切れ時は射程が短縮されるため照準も連動して手前に下がる
+          if (human.ink <= 0.1) {
+            weaponRange *= (human.weapon.id === 'roller' ? 0.6 : 0.5);
+          }
+
+          let targetX = human.x + Math.cos(human.angle) * weaponRange;
+          let targetY = human.y + Math.sin(human.angle) * weaponRange;
+
+          // 途中に壁がある場合は壁の着弾地点に吸着
+          const hitWall = raycastWalls(human.x, human.y, targetX, targetY);
+          if (hitWall) {
+            targetX = hitWall.x;
+            targetY = hitWall.y;
+          }
+
+          const reticleX = targetX;
+          const reticleY = targetY;
+
+          // 弾道ガイド点線
+          ctx.strokeStyle = controlMode === 'auto' ? 'rgba(253, 224, 71, 0.45)' : 'rgba(56, 189, 248, 0.55)';
           ctx.lineWidth = 2;
           ctx.setLineDash([6, 6]);
           ctx.beginPath();
-          ctx.moveTo(human.x + Math.cos(human.angle) * guideStartDist, human.y + Math.sin(human.angle) * guideStartDist);
+          ctx.moveTo(human.x + Math.cos(human.angle) * 24, human.y + Math.sin(human.angle) * 24);
           ctx.lineTo(reticleX, reticleY);
           ctx.stroke();
           ctx.setLineDash([]);
 
+          // プレイヤー正面の向き矢印
           const chevX = human.x + Math.cos(human.angle) * 34;
           const chevY = human.y + Math.sin(human.angle) * 34;
           ctx.save();
@@ -3024,21 +3352,28 @@
           ctx.fill();
           ctx.restore();
 
+          // 着弾点レティクル（着弾地点の丸サークル + クロスヘア）
           ctx.strokeStyle = '#fde047';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(reticleX, reticleY, 14, 0, Math.PI * 2);
+          ctx.arc(reticleX, reticleY, 15, 0, Math.PI * 2);
           ctx.stroke();
 
+          // 中心ドット
+          ctx.fillStyle = '#fde047';
           ctx.beginPath();
-          ctx.moveTo(reticleX - 20, reticleY);
+          ctx.arc(reticleX, reticleY, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(reticleX - 22, reticleY);
           ctx.lineTo(reticleX - 8, reticleY);
           ctx.moveTo(reticleX + 8, reticleY);
-          ctx.lineTo(reticleX + 20, reticleY);
-          ctx.moveTo(reticleX, reticleY - 20);
+          ctx.lineTo(reticleX + 22, reticleY);
+          ctx.moveTo(reticleX, reticleY - 22);
           ctx.lineTo(reticleX, reticleY - 8);
           ctx.moveTo(reticleX, reticleY + 8);
-          ctx.lineTo(reticleX, reticleY + 20);
+          ctx.lineTo(reticleX, reticleY + 22);
           ctx.stroke();
           ctx.restore();
         }
@@ -3190,6 +3525,46 @@
         ctx.restore();
       }
 
+      // 自分が倒されている時の画面中央特大カウントダウン
+      if (human && human.dead) {
+        ctx.save();
+        const remainSec = Math.max(0.1, human.respawnTimer);
+        const countInt = Math.ceil(remainSec);
+        const animScale = 1 + (remainSec % 1.0) * 0.15; // 毎秒ポンと拡大するエフェクト
+
+        // 中央の半透明ダークパネル
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(VIEW_W / 2 - 220, VIEW_H / 2 - 110, 440, 220, 32);
+        ctx.fill();
+        ctx.stroke();
+
+        // 警告ヘッダー
+        ctx.fillStyle = '#f43f5e';
+        ctx.font = '900 24px "Dela Gothic One", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✕ やられた！', VIEW_W / 2, VIEW_H / 2 - 50);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 15px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText('リスポーン地点より再出撃まで', VIEW_W / 2, VIEW_H / 2 - 18);
+
+        // カウントダウン数字（拡大アニメーションつき）
+        ctx.save();
+        ctx.translate(VIEW_W / 2, VIEW_H / 2 + 55);
+        ctx.scale(animScale, animScale);
+        ctx.fillStyle = '#fde047';
+        ctx.shadowColor = 'rgba(253, 224, 71, 0.8)';
+        ctx.shadowBlur = 18;
+        ctx.font = '900 68px "Dela Gothic One", sans-serif';
+        ctx.fillText(`${countInt}`, 0, 10);
+        ctx.restore();
+
+        ctx.restore();
+      }
+
       ctx.restore();
     }
 
@@ -3222,6 +3597,12 @@
           confirmMenuAction();
         }
       } else if (gameState === 'PLAYING') {
+        if (isTestMode && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code)) {
+          const num = parseInt(e.code.replace('Digit', '')) - 1;
+          if (WEAPONS[num]) {
+            switchTestWeapon(num);
+          }
+        }
         if (e.code === 'Space') e.preventDefault();
         if (e.code === 'Escape') {
           e.preventDefault();
@@ -3335,7 +3716,7 @@
       }
       gamepadState.startWasPressed = btnStart;
 
-      gamepadState.shoot = Boolean(btnR2 || btnR1);
+      gamepadState.shoot = Boolean(btnR2 || btnR1 || btnA);
       gamepadState.swim = Boolean(btnL2 || btnB);
 
       if ((gameState === 'MENU' || gameState === 'PAUSED' || gameState === 'RESULTS') && gamepadState.navCooldown <= 0) {
