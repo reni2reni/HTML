@@ -922,7 +922,10 @@
         <button type="button" class="mode-btn" data-mode="scroll" id="modeScroll">👆 スクロール</button>
       </div>
 
-      <span class="pc-hint" id="uiPcHint">小節帯ドラッグで範囲選択 | Ctrl+C/X/V コピー/カット/ペースト | Delete 削除 | クリックで挿入位置</span>
+      <div class="range-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="pc-hint" id="uiPcHint">小節帯ドラッグで範囲選択 | Ctrl+C/X/V コピー/カット/ペースト | Delete 削除 | クリックで挿入位置</span>
+        <button type="button" class="mode-btn" id="btnDeleteTimelineRange" title="選択した小節を削除し、後ろの小節を左へ詰める">選択小節を削除</button>
+      </div>
     </div>
 
     <!-- 5. Piano Roll Grid -->
@@ -985,6 +988,16 @@
         <div style="font-size:11.5px; color:#94a3b8;" id="uiMmlModalDesc">
           MMLテキストを編集して「シーケンサーに反映」を押すとピアノロールへ変換されます。（トラック区切りは / ）
         </div>
+        <section style="background:#0b1120;border:1px solid #475569;border-radius:8px;padding:10px;gap:8px;display:flex;flex-direction:column">
+          <strong>🎼 MIDIファイル読み込み → パート別MML変換</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input type="file" id="midiFileInput" accept=".mid,.midi,audio/midi,audio/x-midi" style="max-width:100%;font-size:11px">
+            <button type="button" class="btn-primary" id="btnParseMidi">MIDI解析</button>
+            <button type="button" id="btnConvertAllMidi" disabled>全パート変換</button>
+          </div>
+          <div id="midiStatus" style="font-size:11px;color:#94a3b8">MIDIファイルを選択してください。</div>
+          <div id="midiPartResults" style="display:flex;flex-direction:column;gap:8px"></div>
+        </section>
         <textarea class="mml-textarea" id="txtDirectMml" spellcheck="false"></textarea>
       </div>
       <div class="modal-foot">
@@ -1012,7 +1025,7 @@
       let currentLang = localStorage.getItem(STORAGE_KEY_LANG) || 'ja';
       const isEn = () => currentLang === 'en';
 
-      const PART_DEFS = {
+      const DEFAULT_PART_DEFS = {
         melody: { id: 'melody', labelJa: '🎵 メロディ', labelEn: '🎵 Melody', isDrum: false, defaultWave: '0', defaultVol: '12' },
         chord:  { id: 'chord',  labelJa: '🎹 コード',   labelEn: '🎹 Chord',  isDrum: false, defaultWave: '2', defaultVol: '9' },
         bass:   { id: 'bass',   labelJa: '🎸 ベース',   labelEn: '🎸 Bass',   isDrum: false, defaultWave: '13', defaultVol: '11' },
@@ -1020,6 +1033,26 @@
         drum2:  { id: 'drum2',  labelJa: '🥂 ドラム2',  labelEn: '🥂 Drum 2', isDrum: true, drumBank: 2, defaultVol: '11' },
         drum3:  { id: 'drum3',  labelJa: '🪘 ドラム3',  labelEn: '🪘 Drum 3', isDrum: true, drumBank: 3, defaultVol: '13' }
       };
+      let PART_DEFS = JSON.parse(JSON.stringify(DEFAULT_PART_DEFS));
+      function makePartData(def) { return { waveform: def.defaultWave || '0', volume: def.defaultVol || '11', mute: false, notes: [] }; }
+      function restorePartDefinitions(defs) {
+        PART_DEFS = defs && Object.keys(defs).length ? defs : JSON.parse(JSON.stringify(DEFAULT_PART_DEFS));
+      }
+      function renderPartTabs() {
+        const host = document.getElementById('partTabsBar');
+        host.innerHTML = '';
+        Object.keys(PART_DEFS).forEach(pid => {
+          const def = PART_DEFS[pid], tab = document.createElement('button');
+          tab.type = 'button'; tab.className = 'part-tab' + (pid === state.activePart ? ' active' : ''); tab.dataset.part = pid;
+          const label = document.createElement('span'); label.className = 'part-tab-label'; label.textContent = isEn() ? def.labelEn : def.labelJa;
+          const wrap = document.createElement('label'); wrap.className = 'part-enable-wrap';
+          wrap.addEventListener('click', e => e.stopPropagation());
+          const chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'part-enable-chk'; chk.dataset.part = pid; chk.checked = !state.parts[pid]?.mute;
+          chk.addEventListener('change', () => { if (!state.parts[pid]) return; pushHistory(); state.parts[pid].mute = !chk.checked; compileAllMml(); saveAutoDraft(); });
+          const txt = document.createElement('span'); txt.className = 'part-enable-txt'; txt.textContent = isEn() ? 'On' : '有効';
+          wrap.append(chk, txt); tab.append(label, wrap); host.append(tab);
+        });
+      }
 
       const DRUM_ROWS = {
         drum1: [
@@ -1586,6 +1619,7 @@
         },
         dragState: null,
         previewTimer: null,
+        playbackScheduleTimer: null,
         playheadRaf: null
       };
 
@@ -1638,7 +1672,8 @@
           activePart: state.activePart,
           tempo: state.tempo,
           bars: state.bars,
-          parts: state.parts
+          parts: state.parts,
+          partDefs: PART_DEFS
         });
       }
 
@@ -1649,6 +1684,9 @@
           state.tempo = data.tempo || 120;
           state.bars = data.bars || 2;
           state.parts = data.parts;
+          restorePartDefinitions(data.partDefs);
+          if (!state.parts[state.activePart]) state.activePart = Object.keys(state.parts)[0];
+          renderPartTabs();
           inpTempo.value = String(state.tempo);
           selBars.value = String(state.bars);
           renderRoll();
@@ -1808,13 +1846,13 @@
       }
 
       function compileAllMml() {
-        const order = ['melody', 'chord', 'bass', 'drum1', 'drum2', 'drum3'];
-        const result = order.map(compilePartToMml).filter(Boolean).join(' / ');
+        const result = Object.keys(PART_DEFS).map(compilePartToMml).filter(Boolean).join(' / ');
         mmlPreviewBox.textContent = result || (isEn() ? '(No notes placed)' : '(ノートが配置されていません)');
         return result;
       }
 
       function importMmlToEditor(mmlText) {
+        resetToDefaultParts();
         Object.keys(PART_DEFS).forEach(pid => {
           const def = PART_DEFS[pid];
           state.parts[pid].waveform = def.defaultWave || '0';
@@ -1919,82 +1957,100 @@
       function stopPlayback() {
         state.isPlaying = false;
         btnPlay.textContent = isEn() ? '▶ Play' : '▶ 再生';
-        if (state.previewTimer) {
-          clearTimeout(state.previewTimer);
-          state.previewTimer = null;
-        }
-        if (state.playheadRaf) {
-          cancelAnimationFrame(state.playheadRaf);
-          state.playheadRaf = null;
-        }
+        if (state.previewTimer) { clearTimeout(state.previewTimer); state.previewTimer = null; }
+        if (state.playbackScheduleTimer) { clearTimeout(state.playbackScheduleTimer); state.playbackScheduleTimer = null; }
+        if (state.playheadRaf) { cancelAnimationFrame(state.playheadRaf); state.playheadRaf = null; }
         const { keyW, cellW } = getCellDimensions();
         playheadEl.style.left = `${keyW + (state.startStep || 0) * cellW}px`;
-        if (audioCtx && audioCtx.state === 'running') {
-          try { audioCtx.close(); } catch (e) {}
-          audioCtx = null;
+        if (audioCtx) {
+          const oldCtx = audioCtx; audioCtx = null;
+          try { if (oldCtx.state !== 'closed') oldCtx.close(); } catch (e) {}
         }
       }
 
       async function startPlayback() {
         stopPlayback();
-        const mml = compileAllMml();
-        if (!mml) {
+        const activeParts = Object.keys(PART_DEFS).filter(pid => {
+          const p = state.parts[pid]; return p && !p.mute && p.notes && p.notes.length;
+        });
+        if (!activeParts.length) {
           showToast(isEn() ? 'No notes to play' : '再生するノートがありません');
           return;
         }
         const ctx = getAudioCtx();
-        if (ctx.state === 'suspended') await ctx.resume();
+        try { if (ctx.state === 'suspended') await ctx.resume(); } catch (e) {
+          showToast('音声を開始できません。画面を一度クリックしてから再生してください。'); return;
+        }
+        if (ctx.state !== 'running') {
+          showToast('音声が開始できません。ブラウザの音声設定を確認してください。'); return;
+        }
 
-        state.isPlaying = true;
-        btnPlay.textContent = isEn() ? '▶ Playing...' : '▶ 再生中...';
-
-        const parsed = parseFullMml(mml);
-        const start = ctx.currentTime + 0.04;
-        const secPerStep = (60 / state.tempo) / 4;
-        const offsetSec = (state.startStep || 0) * secPerStep;
+        const secPerStep = (60 / Math.max(40, Math.min(300, Number(state.tempo) || 120))) / 4;
+        const fromStep = Math.max(0, state.startStep || 0);
         const stepsMax = totalSteps();
-        const totalSec = Math.max(0.1, (stepsMax - (state.startStep || 0)) * secPerStep);
-
-        for (const ev of parsed.events) {
-          if (ev.start >= offsetSec - 0.005 && ev.volume > 0) {
-            const schedTime = start + (ev.start - offsetSec);
-            if (ev.drumBank > 0) {
-              playDrumAt(ctx, ev.drumBank, ev.pitchIdx, schedTime, 0.28 * (ev.volume / 15));
-            } else if (ev.frequency > 0) {
-              playToneAt(ctx, ev.frequency, schedTime, ev.duration, ev.waveform, 0.24 * (ev.volume / 15));
-            }
+        const startAt = ctx.currentTime + 0.08;
+        const events = [];
+        // Build a compact event list directly from note data. Avoid MML stringify/parse
+        // and schedule audio nodes only shortly before they are needed.
+        for (const pid of activeParts) {
+          const def = PART_DEFS[pid], part = state.parts[pid];
+          const volume = Math.max(0, Math.min(15, Number(part.volume) || 0));
+          if (!volume) continue;
+          for (const n of part.notes) {
+            const step = Number(n.step), len = Math.max(1, Number(n.len) || 1);
+            if (!Number.isFinite(step) || step < fromStep || step >= stepsMax) continue;
+            const pitch = Number(n.pitch);
+            if (!Number.isFinite(pitch)) continue;
+            events.push({ at: step * secPerStep, duration: len * secPerStep, pitch,
+              drum: !!def.isDrum, bank: def.drumBank || 1,
+              wave: part.waveform || def.defaultWave || '0', gain: (def.isDrum ? 0.22 : 0.20) * volume / 15 });
           }
         }
+        if (!events.length) { stopPlayback(); showToast('再生範囲内にノートがありません'); return; }
+        events.sort((a,b) => a.at - b.at);
+        state.isPlaying = true;
+        btnPlay.textContent = isEn() ? '▶ Playing...' : '▶ 再生中...';
+        let nextEvent = 0;
+        const offsetSec = fromStep * secPerStep;
+        const endAt = (stepsMax * secPerStep) - offsetSec;
+        const horizon = 0.65;
+        const scheduleChunk = () => {
+          if (!state.isPlaying || audioCtx !== ctx || ctx.state !== 'running') return;
+          const now = ctx.currentTime - startAt;
+          const limit = now + horizon;
+          while (nextEvent < events.length && events[nextEvent].at - offsetSec <= limit) {
+            const ev = events[nextEvent++];
+            const rel = ev.at - offsetSec;
+            if (rel < now - 0.04) continue;
+            const when = Math.max(ctx.currentTime + 0.005, startAt + rel);
+            if (ev.drum) playDrumAt(ctx, ev.bank, ((ev.pitch % 12) + 12) % 12, when, ev.gain);
+            else playToneAt(ctx, 440 * Math.pow(2, (ev.pitch - 69) / 12), when, ev.duration, ev.wave, ev.gain);
+          }
+          if (nextEvent < events.length) state.playbackScheduleTimer = setTimeout(scheduleChunk, 120);
+        };
+        scheduleChunk();
 
         const { keyW, cellW } = getCellDimensions();
         const tick = () => {
-          if (!state.isPlaying || !audioCtx) return;
-          const elapsed = audioCtx.currentTime - start;
-          const curStep = (state.startStep || 0) + (elapsed / secPerStep);
+          if (!state.isPlaying || audioCtx !== ctx) return;
+          const elapsed = Math.max(0, ctx.currentTime - startAt);
+          const curStep = fromStep + elapsed / secPerStep;
           if (curStep >= stepsMax) {
-            if (state.loop) {
-              state.startStep = 0;
-              startPlayback();
-            } else {
-              stopPlayback();
-            }
+            if (state.loop) { state.startStep = 0; startPlayback(); }
+            else stopPlayback();
             return;
           }
-          const playheadX = keyW + Math.max(0, curStep) * cellW;
+          const playheadX = keyW + curStep * cellW;
           playheadEl.style.left = `${playheadX}px`;
           keepPlayheadVisible(playheadX);
           state.playheadRaf = requestAnimationFrame(tick);
         };
         state.playheadRaf = requestAnimationFrame(tick);
-
         state.previewTimer = setTimeout(() => {
-          if (state.loop && state.isPlaying) {
-            state.startStep = 0;
-            startPlayback();
-          } else {
-            stopPlayback();
-          }
-        }, (totalSec + 0.08) * 1000);
+          if (!state.isPlaying) return;
+          if (state.loop) { state.startStep = 0; startPlayback(); }
+          else stopPlayback();
+        }, Math.max(100, endAt * 1000 + 180));
       }
 
       // =========================================================
@@ -2036,13 +2092,7 @@
         document.getElementById('btnClearAll').textContent = en ? 'Clear All' : '全消去';
 
         // Part tabs
-        Object.keys(PART_DEFS).forEach(pid => {
-          const tab = document.querySelector(`.part-tab[data-part="${pid}"]`);
-          if (tab) {
-            tab.querySelector('.part-tab-label').textContent = en ? PART_DEFS[pid].labelEn : PART_DEFS[pid].labelJa;
-            tab.querySelector('.part-enable-txt').textContent = en ? 'On' : '有効';
-          }
-        });
+        renderPartTabs();
 
         // Song badge
         const badge = document.getElementById('uiCurrentSongBadge');
@@ -2055,15 +2105,13 @@
         const partId = state.activePart;
         const def = PART_DEFS[partId];
         const pData = state.parts[partId];
+        if (!def || !pData) return;
+        renderPartTabs();
         const { keyW, cellW } = getCellDimensions();
 
         // Update part controls
         document.querySelectorAll('.part-tab').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.part === partId);
-        });
-        Object.keys(PART_DEFS).forEach(pid => {
-          const chk = document.querySelector(`.part-enable-chk[data-part="${pid}"]`);
-          if (chk) chk.checked = !state.parts[pid].mute;
         });
 
         document.getElementById('waveSelectWrap').style.display = def.isDrum ? 'none' : 'inline-flex';
@@ -2088,7 +2136,7 @@
         playheadEl.style.left = `${keyW + state.startStep * cellW}px`;
 
         // Rows
-        const rowList = def.isDrum ? DRUM_ROWS[partId] : MELODIC_ROWS;
+        const rowList = def.isDrum ? (DRUM_ROWS[`drum${def.drumBank || 1}`] || DRUM_ROWS.drum1) : MELODIC_ROWS;
         const noteMap = new Map();
         for (const n of pData.notes) {
           noteMap.set(`${n.pitch}:${n.step}`, n);
@@ -2288,14 +2336,48 @@
       }
 
       function deleteTimelineRange() {
-        if (!timelineSelection) return false;
-        const { start, end } = timelineSelection;
+        if (!timelineSelection) {
+          showToast('先に上部の小節帯をドラッグして削除する小節を選択してください');
+          return false;
+        }
+        const start = Math.max(0, Math.floor(timelineSelection.start / 16) * 16);
+        const end = Math.min(totalSteps(), Math.ceil(timelineSelection.end / 16) * 16);
+        const length = end - start;
+        if (length <= 0) return false;
+
         pushHistory();
-        Object.keys(PART_DEFS).forEach(pid => {
-          state.parts[pid].notes = state.parts[pid].notes.flatMap(n => splitNoteAroundRange(n, start, end));
+        // Delete the selected time span, then close the gap by shifting all later
+        // notes left. This applies to every live part, including MIDI-created parts.
+        Object.keys(state.parts || {}).forEach(pid => {
+          const part = state.parts[pid];
+          if (!part || !Array.isArray(part.notes)) return;
+          part.notes = part.notes.flatMap(note => {
+            const ns = Number(note.step) || 0;
+            const ne = ns + (Number(note.len) || 0);
+            if (ne <= start) return [{ ...note }];
+            if (ns >= end) return [{ ...note, step: ns - length }];
+
+            const leftLen = Math.max(0, Math.min(ne, start) - ns);
+            const rightLen = Math.max(0, ne - Math.max(ns, end));
+            if (leftLen > 0 && rightLen > 0) {
+              // A note spanning the deleted measures remains continuous.
+              return [{ ...note, step: ns, len: leftLen + rightLen }];
+            }
+            if (leftLen > 0) return [{ ...note, step: ns, len: leftLen }];
+            if (rightLen > 0) return [{ ...note, step: start, len: rightLen }];
+            return [];
+          });
         });
+
+        const removedBars = Math.max(1, Math.round(length / 16));
+        state.bars = Math.max(1, (Number(state.bars) || 1) - removedBars);
+        selBars.value = String(state.bars);
+        state.startStep = state.startStep >= end
+          ? Math.max(0, state.startStep - length)
+          : Math.min(state.startStep, start, totalSteps() - 1);
+        timelineSelection = null;
         renderRoll(); compileAllMml(); saveAutoDraft();
-        showToast('選択範囲を削除しました');
+        showToast(`${removedBars}小節を削除し、後ろの小節を左へ詰めました`);
         return true;
       }
 
@@ -2510,7 +2592,8 @@
             songTitle: state.songTitle,
             tempo: state.tempo,
             bars: state.bars,
-            parts: state.parts
+            parts: state.parts,
+            partDefs: PART_DEFS
           }));
         } catch (e) {}
       }
@@ -2526,6 +2609,9 @@
           state.tempo = d.tempo || 120;
           state.bars = d.bars || 2;
           state.parts = d.parts;
+          restorePartDefinitions(d.partDefs);
+          if (!state.parts[state.activePart]) state.activePart = Object.keys(state.parts)[0];
+          renderPartTabs();
           inpTempo.value = String(state.tempo);
           selBars.value = String(state.bars);
           return true;
@@ -2600,6 +2686,7 @@
           tempo: state.tempo,
           bars: state.bars,
           parts: JSON.parse(JSON.stringify(state.parts)),
+          partDefs: JSON.parse(JSON.stringify(PART_DEFS)),
           mml: compileAllMml()
         };
         songs.unshift(record);
@@ -2633,6 +2720,9 @@
           state.tempo = target.tempo || 120;
           state.bars = target.bars || 2;
           state.parts = JSON.parse(JSON.stringify(target.parts));
+          restorePartDefinitions(target.partDefs);
+          if (!state.parts[state.activePart]) state.activePart = Object.keys(state.parts)[0];
+          renderPartTabs();
           inpTempo.value = String(state.tempo);
           selBars.value = String(state.bars);
           renderRoll();
@@ -2752,6 +2842,111 @@
         if (mml) copyTextSafe(mml);
       });
 
+      // =========================================================
+      // MIDI Standard MIDI File reader and per-part MML conversion
+      // =========================================================
+      let midiImportedParts = [];
+      let midiPendingDefs = null, midiPendingParts = null;
+      const midiPartOrder = [];
+      function resetToDefaultParts() { restorePartDefinitions(null); state.parts = {}; Object.keys(PART_DEFS).forEach(pid => state.parts[pid] = makePartData(PART_DEFS[pid])); state.activePart = 'melody'; }
+      function readMidiFile(buffer) {
+        const dv = new DataView(buffer); let pos = 0;
+        const u8 = () => dv.getUint8(pos++);
+        const u16 = () => { const v = dv.getUint16(pos); pos += 2; return v; };
+        const u32 = () => { const v = dv.getUint32(pos); pos += 4; return v; };
+        const ascii = n => { let x=''; for(let i=0;i<n;i++) x+=String.fromCharCode(u8()); return x; };
+        const vlq = () => { let v=0,b; do { if(pos>=dv.byteLength) throw Error('MIDIデータが途中で終了しています'); b=u8(); v=(v<<7)|(b&127); } while(b&128); return v; };
+        if (ascii(4)!=='MThd') throw Error('標準MIDIファイルではありません');
+        const hlen=u32(); const format=u16(), trackCount=u16(), division=u16(); pos=8+hlen;
+        if (division & 0x8000) throw Error('SMPTEタイムコード形式のMIDIには対応していません');
+        const tracks=[]; let tempo=500000;
+        for(let ti=0;ti<trackCount;ti++) {
+          if(pos+8>dv.byteLength) break;
+          const tag=ascii(4), size=u32(), end=Math.min(dv.byteLength,pos+size);
+          if(tag!=='MTrk'){pos=end;continue;}
+          let tick=0, running=0, active=new Map(), notes=[], name='';
+          while(pos<end) {
+            tick+=vlq(); let status=u8();
+            if(status<0x80){pos--; status=running;} else if(status<0xf0) running=status;
+            if(status===0xff){ const type=u8(), n=vlq(); if(type===0x03){let a=[];for(let j=0;j<n;j++)a.push(u8());name=String.fromCharCode(...a);} else if(type===0x51&&n===3){tempo=(u8()<<16)|(u8()<<8)|u8();continue;} else pos+=n; }
+            else if(status===0xf0||status===0xf7){pos+=vlq();}
+            else {
+              const cmd=status&0xf0, ch=status&15, a=u8(), b=(cmd===0xc0||cmd===0xd0)?0:u8();
+              if(cmd===0x90&&b>0){const k=ch+':'+a;if(!active.has(k))active.set(k,[]);active.get(k).push({tick,velocity:b,pitch:a,channel:ch});}
+              else if(cmd===0x80||(cmd===0x90&&b===0)){const k=ch+':'+a, stack=active.get(k);if(stack&&stack.length){const on=stack.shift();notes.push({...on,end:tick});}}
+            }
+          }
+          for(const stack of active.values()) for(const on of stack) notes.push({...on,end:on.tick+Math.max(1,division/4)});
+          if(notes.length) tracks.push({name:name||`Track ${ti+1}`,channel:notes[0].channel,notes});
+          pos=end;
+        }
+        return {format,division,tempoBpm:Math.max(40,Math.min(300,Math.round(60000000/tempo))),tracks};
+      }
+      function midiTrackToPart(track, partId, division, bpm) {
+        const secPerTick=60000000/(bpm*division); // seconds per tick
+        const stepTicks=division/4;
+        const events=track.notes.map(n=>({step:Math.max(0,Math.round(n.tick/stepTicks)),len:Math.max(1,Math.round((n.end-n.tick)/stepTicks)),pitch:n.pitch,velocity:n.velocity}));
+        const isDrum=PART_DEFS[partId].isDrum;
+        const notes=events.map(e=>({step:e.step,pitch:isDrum?e.pitch%12:e.pitch,len:isDrum?1:e.len})).filter(n=>isDrum||(n.pitch>=36&&n.pitch<=95)).slice(0,12000);
+        const maxStep=notes.reduce((m,n)=>Math.max(m,n.step+n.len),0);
+        const groups=new Map(); for(const n of notes){if(!groups.has(n.step))groups.set(n.step,[]);groups.get(n.step).push(n);}
+        const keys=[...groups.keys()].sort((a,b)=>a-b); let cursor=0,oct=null; const tokens=[`t${bpm} ${isDrum?`@d${PART_DEFS[partId].drumBank}`:'@w0'} l16`];
+        for(const st of keys){if(st>cursor)tokens.push(`r${stepsToken(st-cursor)}`);const ns=groups.get(st);const names=ns.map(n=>{const pc=((n.pitch%12)+12)%12;const o=Math.floor(n.pitch/12)-1;return `o${o}${MML_NAMES_12[pc]}`;});tokens.push(ns.length>1?`[${names.join('')}]${stepsToken(Math.min(...ns.map(n=>n.len)))}`:`${names[0]}${stepsToken(ns[0].len)}`);cursor=st+Math.max(1,Math.min(...ns.map(n=>n.len)));}
+        if(maxStep>cursor)tokens.push(`r${stepsToken(maxStep-cursor)}`);
+        return {notes,mml:tokens.join(' '),maxStep};
+      }
+      function stepsToken(steps){const t=[[16,'1'],[12,'2.'],[8,'2'],[6,'4.'],[4,'4'],[3,'8.'],[2,'8'],[1,'16']];let r=Math.max(1,Math.round(steps)),o=[];while(r>0){const x=t.find(v=>v[0]<=r)||t[7];o.push(x[1]);r-=x[0];}return o.join('&');}
+      function renderMidiResults(){
+        const host=document.getElementById('midiPartResults');host.innerHTML='';
+        midiImportedParts.forEach((item,i)=>{const wrap=document.createElement('div');wrap.style.cssText='border:1px solid #334155;border-radius:6px;padding:8px;display:flex;flex-direction:column;gap:5px';
+          const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap';
+          const title=document.createElement('strong');title.textContent=`${item.trackName} (${item.notes.length}音)`;
+          const btn=document.createElement('button');btn.type='button';btn.className='btn-primary';btn.textContent='このパートを変換・反映';btn.addEventListener('click',()=>applyMidiPart(item));head.append(title,btn);
+          const ta=document.createElement('textarea');ta.className='mml-textarea';ta.style.minHeight='65px';ta.value=item.mml;ta.readOnly=false;ta.addEventListener('change',()=>item.mml=ta.value);
+          wrap.append(head,ta);host.append(wrap);
+        });
+      }
+      function applyMidiPart(item){
+        stopPlayback();pushHistory();
+        if (midiPendingDefs && Object.keys(PART_DEFS).join('|') !== Object.keys(midiPendingDefs).join('|')) {
+          PART_DEFS = JSON.parse(JSON.stringify(midiPendingDefs));
+          state.parts = JSON.parse(JSON.stringify(midiPendingParts));
+        }
+        const p=state.parts[item.partId];p.notes=item.notes.map(n=>({...n}));p.mute=false;
+        const needed=Math.max(1,Math.min(64,Math.ceil(item.maxStep/16)));state.bars=Math.max(state.bars,needed);selBars.value=String(state.bars);
+        state.tempo=item.tempo;inpTempo.value=String(state.tempo);state.activePart=item.partId;renderRoll();saveAutoDraft();
+        showToast(`${PART_DEFS[item.partId].labelJa} をMIDIから反映しました`);
+      }
+      document.getElementById('btnParseMidi').addEventListener('click',async()=>{
+        const file=document.getElementById('midiFileInput').files[0];if(!file){showToast('MIDIファイルを選択してください');return;}
+        try{const parsed=readMidiFile(await file.arrayBuffer());if(!parsed.tracks.length)throw Error('ノートを含むトラックが見つかりません');
+          midiImportedParts=[];
+          const nextDefs = {}, nextParts = {};
+          parsed.tracks.forEach((tr, index) => {
+            const pid = `midi_${index + 1}`;
+            const isDrum = tr.channel === 9;
+            const drumBank = isDrum ? ((index % 3) + 1) : 0;
+            const label = tr.name || `Track ${index + 1}`;
+            nextDefs[pid] = { id: pid, labelJa: `${isDrum ? '🥁' : '🎼'} ${label}`, labelEn: `${isDrum ? '🥁' : '🎼'} ${label}`, isDrum, drumBank, defaultWave: '0', defaultVol: '11' };
+            nextParts[pid] = makePartData(nextDefs[pid]);
+            const priorDefs = PART_DEFS; PART_DEFS = nextDefs;
+            const converted = midiTrackToPart(tr, pid, parsed.division, parsed.tempoBpm);
+            PART_DEFS = priorDefs;
+            midiImportedParts.push({...converted, partId:pid, trackName:label, tempo:parsed.tempoBpm, isDrum});
+          });
+          midiPendingDefs = nextDefs; midiPendingParts = nextParts;
+          document.getElementById('midiStatus').textContent=`解析完了：${parsed.tracks.length}トラックを個別パート化 / ${midiImportedParts.length}パート / BPM ${parsed.tempoBpm}。表示負荷を抑えるため取り込み表示は最大64小節・各パート最大12,000音です。全パート変換で構成ごと取り込めます。`;
+          document.getElementById('btnConvertAllMidi').disabled=!midiImportedParts.length;renderMidiResults();
+        }catch(e){document.getElementById('midiStatus').textContent='読み込みエラー：'+e.message;}
+      });
+      document.getElementById('btnConvertAllMidi').addEventListener('click',()=>{
+        if(!midiImportedParts.length)return;stopPlayback();pushHistory();let max=1;
+        PART_DEFS = JSON.parse(JSON.stringify(midiPendingDefs)); state.parts = JSON.parse(JSON.stringify(midiPendingParts));
+        midiImportedParts.forEach(item=>{state.parts[item.partId].notes=item.notes.map(n=>({...n}));state.parts[item.partId].mute=false;max=Math.max(max,Math.min(64,Math.ceil(item.maxStep/16)));});
+        state.activePart = Object.keys(PART_DEFS)[0];
+        state.bars=Math.max(1,Math.min(64,max));selBars.value=String(state.bars);state.tempo=midiImportedParts[0].tempo;inpTempo.value=String(state.tempo);renderRoll();saveAutoDraft();showToast('MIDIの全パートを反映しました');
+      });
+
       document.getElementById('btnOpenMmlModal').addEventListener('click', () => {
         const en = isEn();
         document.getElementById('uiMmlModalTitle').textContent = en ? '📝 Direct MML Edit & Import' : '📝 MMLコード直接編集・インポート';
@@ -2792,6 +2987,7 @@
       function loadSampleSong() {
         stopPlayback();
         pushHistory();
+        resetToDefaultParts();
         state.songId = null;
         state.songTitle = '';
         state.tempo = 128;
@@ -2898,17 +3094,6 @@
         scrollToActiveNotes();
       });
 
-      document.querySelectorAll('.part-enable-chk').forEach(chk => {
-        chk.addEventListener('change', e => {
-          const pid = e.target.dataset.part;
-          if (state.parts[pid]) {
-            pushHistory();
-            state.parts[pid].mute = !e.target.checked;
-            compileAllMml();
-            saveAutoDraft();
-          }
-        });
-      });
 
       document.getElementById('touchModeBar').addEventListener('click', e => {
         const btn = e.target.closest('.mode-btn');
@@ -2950,6 +3135,9 @@
 
       btnUndo.addEventListener('click', doUndo);
       btnRedo.addEventListener('click', doRedo);
+      document.getElementById('btnDeleteTimelineRange')?.addEventListener('click', () => {
+        deleteTimelineRange();
+      });
 
       // Keyboard Shortcuts (PC)
       window.addEventListener('keydown', e => {
