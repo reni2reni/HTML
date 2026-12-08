@@ -408,7 +408,8 @@
       height: 24px;
       background: #1e293b;
       border-bottom: 1px solid var(--border-accent);
-      touch-action: manipulation;
+      touch-action: pan-y;
+      user-select: none;
     }
 
     .ruler-corner {
@@ -455,6 +456,12 @@
     .ruler-step.beat-start {
       border-left: 1px solid #64748b;
     }
+    .ruler-step.range-selected {
+      background: rgba(250, 204, 21, 0.34) !important;
+      color: #fff7c2 !important;
+      box-shadow: inset 0 0 0 1px #facc15;
+    }
+    .roll-ruler.range-dragging { cursor: col-resize; }
 
     .roll-row {
       display: flex;
@@ -915,7 +922,7 @@
         <button type="button" class="mode-btn" data-mode="scroll" id="modeScroll">👆 スクロール</button>
       </div>
 
-      <span class="pc-hint" id="uiPcHint">PC: 左クリック配置/ドラッグ移動 | 右端ドラッグ長さ調整 | 右クリック削除</span>
+      <span class="pc-hint" id="uiPcHint">小節帯ドラッグで範囲選択 | Ctrl+C/X/V コピー/カット/ペースト | Delete 削除 | クリックで挿入位置</span>
     </div>
 
     <!-- 5. Piano Roll Grid -->
@@ -932,7 +939,6 @@
       <div class="mml-bar-wrap">
         <div class="mml-preview-box" id="mmlPreviewBox" title="クリックでコピー / MML表示">t120 ...</div>
         <button type="button" id="btnCopyMml">📋 コピー</button>
-        <button type="button" id="btnExportMmlJs">⬇ JSライブラリ保存</button>
       </div>
       <div class="footer-btns">
         <button type="button" id="btnLoadSample">✨ サンプル</button>
@@ -1586,6 +1592,10 @@
       const undoStack = [];
       const redoStack = [];
       const MAX_HISTORY = 40;
+      // Timeline range editing (measure selection + clipboard)
+      let timelineSelection = null; // { start, end } in steps; end is exclusive
+      let timelineClipboard = null;  // { length, parts }
+      let rulerDrag = null;
 
       // DOM Elements
       const rollWrapEl = document.getElementById('rollWrap');
@@ -1893,6 +1903,19 @@
         } catch (e) {}
       }
 
+      // Keep the yellow playhead visible while playback advances.
+      function keepPlayheadVisible(contentX) {
+        const left = rollWrapEl.scrollLeft;
+        const right = left + rollWrapEl.clientWidth;
+        const visibleLeft = left + 58; // leave the sticky piano-key column visible
+        const margin = 56;
+        if (contentX > right - margin) {
+          rollWrapEl.scrollLeft = Math.max(0, contentX - rollWrapEl.clientWidth * 0.72);
+        } else if (contentX < visibleLeft + 12) {
+          rollWrapEl.scrollLeft = Math.max(0, contentX - 70);
+        }
+      }
+
       function stopPlayback() {
         state.isPlaying = false;
         btnPlay.textContent = isEn() ? '▶ Play' : '▶ 再生';
@@ -1957,7 +1980,9 @@
             }
             return;
           }
-          playheadEl.style.left = `${keyW + Math.max(0, curStep) * cellW}px`;
+          const playheadX = keyW + Math.max(0, curStep) * cellW;
+          playheadEl.style.left = `${playheadX}px`;
+          keepPlayheadVisible(playheadX);
           state.playheadRaf = requestAnimationFrame(tick);
         };
         state.playheadRaf = requestAnimationFrame(tick);
@@ -2053,7 +2078,8 @@
           const isBeat = s % 4 === 0;
           const barNum = Math.floor(s / 16) + 1;
           const lbl = isBar ? (en ? `B${barNum}` : `${barNum}小節`) : (isBeat ? `${(s % 16) / 4 + 1}` : '');
-          rulerHtml += `<div class="ruler-step ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''}" data-step="${s}">${lbl}</div>`;
+          const selected = timelineSelection && s >= timelineSelection.start && s < timelineSelection.end;
+          rulerHtml += `<div class="ruler-step ${isBar ? 'bar-start' : isBeat ? 'beat-start' : ''} ${selected ? 'range-selected' : ''}" data-step="${s}">${lbl}</div>`;
         }
         rulerHtml += `</div>`;
         rollRulerEl.innerHTML = rulerHtml;
@@ -2119,20 +2145,190 @@
       // =========================================================
       // 8. Unified Mouse & Touch Grid Interaction
       // =========================================================
-      rollRulerEl.addEventListener('pointerdown', e => {
-        const stepEl = e.target.closest('.ruler-step');
-        if (!stepEl) return;
-        const s = Number(stepEl.dataset.step);
-        if (!isNaN(s)) {
-          state.startStep = Math.max(0, Math.min(totalSteps() - 1, s));
-          if (state.isPlaying) {
-            startPlayback();
-          } else {
-            const { keyW, cellW } = getCellDimensions();
-            playheadEl.style.left = `${keyW + state.startStep * cellW}px`;
+      function rulerStepFromPointer(e) {
+        const cells = rollRulerEl.querySelector('.ruler-cells');
+        if (!cells) return 0;
+        const rect = cells.getBoundingClientRect();
+        const { cellW } = getCellDimensions();
+        const x = e.clientX - rect.left;
+        return Math.max(0, Math.min(totalSteps() - 1, Math.floor(x / cellW)));
+      }
+
+      function setTimelineCursor(step) {
+        state.startStep = Math.max(0, Math.min(totalSteps() - 1, step));
+        const { keyW, cellW } = getCellDimensions();
+        playheadEl.style.left = `${keyW + state.startStep * cellW}px`;
+        if (state.isPlaying) startPlayback();
+      }
+
+      let rulerAutoScrollRaf = null;
+
+      function updateRulerDragAtX(clientX) {
+        if (!rulerDrag) return;
+        const step = rulerStepFromPointer({ clientX });
+        rulerDrag.currentStep = step;
+        if (Math.abs(clientX - rulerDrag.startX) > 5) rulerDrag.moved = true;
+        if (rulerDrag.moved) {
+          const a = Math.floor(Math.min(rulerDrag.startStep, step) / 16) * 16;
+          const b = Math.min(totalSteps(), (Math.floor(Math.max(rulerDrag.startStep, step) / 16) + 1) * 16);
+          const prev = timelineSelection;
+          if (!prev || prev.start !== a || prev.end !== b) {
+            timelineSelection = { start: a, end: b };
+            renderRoll();
           }
         }
+      }
+
+      function rulerAutoScrollTick() {
+        if (!rulerDrag) {
+          rulerAutoScrollRaf = null;
+          return;
+        }
+        const rect = rollWrapEl.getBoundingClientRect();
+        const x = rulerDrag.lastClientX;
+        const edge = 52;
+        let delta = 0;
+        if (x > rect.right - edge) {
+          const strength = Math.min(1, (x - (rect.right - edge)) / edge);
+          delta = Math.ceil(5 + strength * 19);
+        } else if (x < rect.left + 58 + edge) {
+          const strength = Math.min(1, ((rect.left + 58 + edge) - x) / edge);
+          delta = -Math.ceil(5 + strength * 19);
+        }
+        if (delta) {
+          const before = rollWrapEl.scrollLeft;
+          rollWrapEl.scrollLeft = Math.max(0, before + delta);
+          if (rollWrapEl.scrollLeft !== before) updateRulerDragAtX(x);
+        }
+        rulerAutoScrollRaf = requestAnimationFrame(rulerAutoScrollTick);
+      }
+
+      rollRulerEl.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        const stepEl = e.target.closest('.ruler-step');
+        if (!stepEl) return;
+        e.preventDefault();
+        const step = Number(stepEl.dataset.step);
+        rulerDrag = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          lastClientX: e.clientX,
+          startStep: step,
+          currentStep: step,
+          moved: false
+        };
+        rollRulerEl.classList.add('range-dragging');
+        try { rollRulerEl.setPointerCapture(e.pointerId); } catch (_) {}
+        if (rulerAutoScrollRaf === null) rulerAutoScrollRaf = requestAnimationFrame(rulerAutoScrollTick);
       });
+
+      rollRulerEl.addEventListener('pointermove', e => {
+        if (!rulerDrag || rulerDrag.pointerId !== e.pointerId) return;
+        rulerDrag.lastClientX = e.clientX;
+        updateRulerDragAtX(e.clientX);
+      });
+
+      function finishRulerDrag(e) {
+        if (!rulerDrag || (e && rulerDrag.pointerId !== e.pointerId)) return;
+        const drag = rulerDrag;
+        rulerDrag = null;
+        if (rulerAutoScrollRaf !== null) {
+          cancelAnimationFrame(rulerAutoScrollRaf);
+          rulerAutoScrollRaf = null;
+        }
+        rollRulerEl.classList.remove('range-dragging');
+        if (drag.moved) {
+          const a = Math.floor(Math.min(drag.startStep, drag.currentStep) / 16) * 16;
+          const b = Math.min(totalSteps(), (Math.floor(Math.max(drag.startStep, drag.currentStep) / 16) + 1) * 16);
+          timelineSelection = { start: a, end: b };
+          setTimelineCursor(a);
+          renderRoll();
+          showToast(`${Math.floor((b-a)/16)}小節を選択`);
+        } else {
+          timelineSelection = null;
+          setTimelineCursor(drag.startStep);
+          renderRoll();
+        }
+      }
+      rollRulerEl.addEventListener('pointerup', finishRulerDrag);
+      rollRulerEl.addEventListener('pointercancel', finishRulerDrag);
+
+      function splitNoteAroundRange(note, start, end, shiftAfter = 0) {
+        const ns = note.step, ne = note.step + note.len;
+        const out = [];
+        if (ns < start) out.push({ ...note, step: ns, len: Math.min(ne, start) - ns });
+        if (ne > end) {
+          const rightStart = Math.max(ns, end) + shiftAfter;
+          out.push({ ...note, step: rightStart, len: ne - Math.max(ns, end) });
+        }
+        return out.filter(n => n.len > 0);
+      }
+
+      function copyTimelineRange(cut = false) {
+        if (!timelineSelection) return false;
+        const { start, end } = timelineSelection;
+        const length = end - start;
+        const parts = {};
+        Object.keys(PART_DEFS).forEach(pid => {
+          parts[pid] = state.parts[pid].notes.flatMap(n => {
+            const a = Math.max(n.step, start), b = Math.min(n.step + n.len, end);
+            return b > a ? [{ ...n, step: a - start, len: b - a }] : [];
+          });
+        });
+        timelineClipboard = { length, parts };
+        if (cut) {
+          pushHistory();
+          Object.keys(PART_DEFS).forEach(pid => {
+            state.parts[pid].notes = state.parts[pid].notes.flatMap(n => splitNoteAroundRange(n, start, end));
+          });
+          renderRoll(); compileAllMml(); saveAutoDraft();
+          showToast('選択範囲をカットしました');
+        } else showToast('選択範囲をコピーしました');
+        return true;
+      }
+
+      function deleteTimelineRange() {
+        if (!timelineSelection) return false;
+        const { start, end } = timelineSelection;
+        pushHistory();
+        Object.keys(PART_DEFS).forEach(pid => {
+          state.parts[pid].notes = state.parts[pid].notes.flatMap(n => splitNoteAroundRange(n, start, end));
+        });
+        renderRoll(); compileAllMml(); saveAutoDraft();
+        showToast('選択範囲を削除しました');
+        return true;
+      }
+
+      function pasteTimelineRange() {
+        if (!timelineClipboard) { showToast('コピーした範囲がありません'); return false; }
+        const insertAt = state.startStep;
+        const clipLen = timelineClipboard.length;
+        const replacing = timelineSelection;
+        const start = replacing ? replacing.start : insertAt;
+        const end = replacing ? replacing.end : insertAt;
+        const delta = clipLen - (end - start);
+        pushHistory();
+        Object.keys(PART_DEFS).forEach(pid => {
+          const existing = state.parts[pid].notes;
+          let transformed;
+          if (replacing) {
+            transformed = existing.flatMap(n => splitNoteAroundRange(n, start, end, delta));
+          } else {
+            // Insert space at the cursor; split notes crossing the insertion point.
+            transformed = existing.flatMap(n => splitNoteAroundRange(n, start, start, clipLen));
+          }
+          const pasted = (timelineClipboard.parts[pid] || []).map(n => ({ ...n, step: n.step + start }));
+          state.parts[pid].notes = transformed.concat(pasted).filter(n => n.len > 0 && n.step >= 0);
+        });
+        const required = Math.max(1, ...Object.keys(PART_DEFS).flatMap(pid => state.parts[pid].notes.map(n => Math.ceil((n.step + n.len) / 16))));
+        state.bars = Math.min(256, Math.max(state.bars, required));
+        selBars.value = String(state.bars);
+        state.startStep = Math.min(totalSteps() - 1, start + clipLen);
+        timelineSelection = null;
+        renderRoll(); compileAllMml(); saveAutoDraft();
+        showToast(replacing ? '選択範囲を置き換えました' : 'カーソル位置に挿入しました');
+        return true;
+      }
 
       rollWrapEl.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -2556,22 +2752,6 @@
         if (mml) copyTextSafe(mml);
       });
 
-
-      document.getElementById('btnExportMmlJs').addEventListener('click', () => {
-        const mml = compileAllMml();
-        if (!mml) { showToast(isEn() ? 'No notes to export' : '保存するMMLがありません'); return; }
-        const js = `/* Generated by Visual MML Sequencer. Load mml-player.js before this file. */\n`+
-          `const SONG_MML = ${JSON.stringify(mml)};\n`+
-          `function playSong(options) { return MMLPlayer.play(SONG_MML, options || {}); }\n`+
-          `function stopSong() { MMLPlayer.stop(); }\n`+
-          `if (typeof module !== 'undefined' && module.exports) module.exports = { playSong, stopSong, SONG_MML };\n`;
-        const blob = new Blob([js], {type:'text/javascript;charset=utf-8'});
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href=url; a.download='my-song.js';
-        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-        showToast(isEn() ? 'JavaScript song file exported' : '演奏用JSファイルを保存しました');
-      });
-
       document.getElementById('btnOpenMmlModal').addEventListener('click', () => {
         const en = isEn();
         document.getElementById('uiMmlModalTitle').textContent = en ? '📝 Direct MML Edit & Import' : '📝 MMLコード直接編集・インポート';
@@ -2773,8 +2953,17 @@
 
       // Keyboard Shortcuts (PC)
       window.addEventListener('keydown', e => {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (mod && e.key.toLowerCase() === 'c') {
+          if (copyTimelineRange(false)) e.preventDefault();
+        } else if (mod && e.key.toLowerCase() === 'x') {
+          if (copyTimelineRange(true)) e.preventDefault();
+        } else if (mod && e.key.toLowerCase() === 'v') {
+          if (pasteTimelineRange()) e.preventDefault();
+        } else if (e.key === 'Delete' || e.key === 'Backspace') {
+          if (deleteTimelineRange()) e.preventDefault();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
           e.preventDefault();
           if (e.shiftKey) doRedo();
           else doUndo();
