@@ -176,6 +176,76 @@
             color: #ffd700;
             margin-bottom: 16px;
         }
+
+        /* ============================================================
+           ★ 追加：スマホ・縦画面向けレスポンシブ＆右側巨大D-pad配置
+        ============================================================ */
+        #game-container {
+            max-width: 96vw;
+        }
+
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        @media (max-width: 768px), (orientation: portrait) {
+            body {
+                padding: 10px 5px;
+                justify-content: flex-start;
+            }
+
+            #game-container {
+                width: 100%;
+                max-width: 100vw;
+                border-radius: 8px;
+            }
+
+            /* コントローラー全体：左右幅いっぱいに広げ、D-padを右へ */
+            #controller-panel {
+                width: 100%;
+                max-width: 100vw;
+                padding: 12px 10px;
+                margin-top: 10px;
+                gap: 12px;
+                justify-content: space-between;
+                box-sizing: border-box;
+            }
+
+            /* アクションボタン群を左側に配置 */
+            #action-buttons {
+                order: 1;
+                flex: 1;
+                gap: 8px;
+            }
+
+            .btn-row {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .c-btn {
+                padding: 10px 8px;
+                font-size: 11px;
+                flex: 1;
+            }
+
+            /* 方向キー（D-pad）を右側に配置＆大型化 */
+            #dpad {
+                order: 2;
+                grid-template-columns: repeat(3, 56px);
+                grid-template-rows: repeat(3, 56px);
+                gap: 6px;
+                flex-shrink: 0;
+            }
+
+            .d-btn {
+                font-size: 24px;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.28);
+                border: 2px solid rgba(255, 255, 255, 0.6);
+            }
+        }
     </style>
 </head>
 
@@ -278,11 +348,25 @@ const bgmMasterGain = audioCtx.createGain();
 bgmMasterGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
 bgmMasterGain.connect(audioCtx.destination);
 
-// クリック等でAudioContextを開始＆BGMループ起動
-function ensureAudioRunning() {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    if (!isMusicPlaying && bgmEnabled) startBgmLoop();
-}
+    // クリック等でAudioContextを開始＆BGMループ起動（修正）
+    function ensureAudioRunning() {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().then(() => {
+                if (!isMusicPlaying && bgmEnabled) startBgmLoop();
+            });
+        } else {
+            if (!isMusicPlaying && bgmEnabled) startBgmLoop();
+        }
+    }
+
+    // ★ 追加：画面をクリック／タップ、またはキー入力した瞬間にBGMを開始
+    const initAudioOnUserGesture = () => {
+        ensureAudioRunning();
+        window.removeEventListener('pointerdown', initAudioOnUserGesture);
+        window.removeEventListener('keydown', initAudioOnUserGesture);
+    };
+    window.addEventListener('pointerdown', initAudioOnUserGesture);
+    window.addEventListener('keydown', initAudioOnUserGesture);
 
 function toggleBGM(e) {
     if (e) e.stopPropagation();
@@ -340,28 +424,28 @@ const bgmMelody = [
     440.00, 523.25, 659.25, 523.25, 349.23, 440.00, 392.00, null
 ];
 
-function startBgmLoop() {
-    isMusicPlaying = true;
-    const stepTime = 135; // テンポ（ミリ秒）
+    function startBgmLoop() {
+        isMusicPlaying = true;
+        const stepTime = 260; // ← 速度を半分に変更（数値を2倍）
 
-    bgmTimer = setInterval(() => {
-        if (!bgmEnabled) return;
-        const now = audioCtx.currentTime;
-        const chordIdx = Math.floor(currentBgmStep / 2) % bgmChords.length;
+        bgmTimer = setInterval(() => {
+            if (!bgmEnabled) return;
+            const now = audioCtx.currentTime;
+            const chordIdx = Math.floor(currentBgmStep / 2) % bgmChords.length;
 
-        // 2拍ごとにコードストローク（ウクレレ）
-        if (currentBgmStep % 2 === 0) {
-            playUkuleleChord(CHORD_NOTES[bgmChords[chordIdx]], now);
-        }
-        // メロディ（マリンバ）
-        const melNote = bgmMelody[currentBgmStep % bgmMelody.length];
-        if (melNote) {
-            playMarimba(melNote, now, 0.2, 0.16);
-        }
+            // 2拍ごとにコードストローク（ウクレレ）
+            if (currentBgmStep % 2 === 0) {
+                playUkuleleChord(CHORD_NOTES[bgmChords[chordIdx]], now, 0.16);
+            }
+            // メロディ（マリンバ）
+            const melNote = bgmMelody[currentBgmStep % bgmMelody.length];
+            if (melNote) {
+                playMarimba(melNote, now, 0.22, 0.32); // テンポに合わせて音の余韻を延長
+            }
 
-        currentBgmStep = (currentBgmStep + 1) % 16;
-    }, stepTime);
-}
+            currentBgmStep = (currentBgmStep + 1) % 16;
+        }, stepTime);
+    }
 
 // 単音再生（SE用）
 function playTone(freq, type, duration, startGain = 0.15) {
