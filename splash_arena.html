@@ -255,20 +255,24 @@
         </div>
         <div id="settingsWeaponTabs" class="grid grid-cols-5 gap-1 mb-2"></div>
 
-        <div class="grid grid-cols-2 gap-2 bg-slate-900/90 border border-slate-800 rounded-xl p-2 mb-2">
+        <div class="grid grid-cols-3 gap-2 bg-slate-900/90 border border-slate-800 rounded-xl p-2 mb-2">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-black text-slate-100">💪 強さ</span>
+            <span class="text-sm font-black text-slate-100">🗡️ 強さ</span>
             <div id="settingStrengthPips"></div>
           </div>
           <div class="flex items-center justify-between">
-            <span class="text-sm font-black text-slate-100">⚡ すばやさ</span>
+            <span class="text-sm font-black text-slate-100">🛡️ 防御力</span>
+            <div id="settingDefensePips"></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-black text-slate-100">🏃 すばやさ</span>
             <div id="settingAgilityPips"></div>
           </div>
         </div>
 
         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
           <div class="flex items-center justify-between gap-1.5 mb-1">
-            <span class="text-sm font-black text-slate-100">🛡 チャージ／潜伏中</span>
+            <span class="text-sm font-black text-slate-100">🛡️ チャージ／潜伏中</span>
             <div id="chargeBehaviorButtons" class="flex gap-1">
               <button type="button" data-charge="invincible"
                 class="charge-btn px-2 py-0.5 rounded-md text-xs font-black border bg-slate-800 border-slate-700 text-slate-300 cursor-pointer">完全無敵</button>
@@ -288,9 +292,22 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 pt-1">
+      <!-- Export Default Splash_NI.js & Close -->
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <div id="adminSecretExportBox" class="hidden flex-col gap-0.5">
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/60 text-[10px] font-black text-rose-300">ADMIN</span>
+            <button id="exportDefaultJsBtn" type="button"
+              class="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/70 text-emerald-200 shadow cursor-pointer transition active:scale-95 text-left">
+              💾 現在の設定を Splash_NI.js として保存
+            </button>
+          </div>
+          <span id="splashNiStatusText" class="text-[11px] text-slate-400 font-bold">
+            ※本体と同じ場所に置くと初期設定データとして読み込みます（現在の設定は上書きしません）
+          </span>
+        </div>
         <button id="saveAndCloseSettingsBtn" type="button"
-          class="px-4 py-1.5 rounded-xl font-splat text-base bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 shadow cursor-pointer">
+          class="ml-auto px-4 py-1.5 rounded-xl font-splat text-base bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 shadow cursor-pointer shrink-0">
           確定して戻る
         </button>
       </div>
@@ -379,7 +396,6 @@
     // ============================================================================
     const FIELD_W = 2400;
     const FIELD_H = 1350;
-    // 約60%のフィールド面積を表示（縦横比はウィンドウに合わせて自動調整）
     const FIELD_VISIBLE_RATIO = 0.60;
     let VIEW_W = Math.round(FIELD_W * Math.sqrt(FIELD_VISIBLE_RATIO)); // ~1859
     let VIEW_H = Math.round(FIELD_H * Math.sqrt(FIELD_VISIBLE_RATIO)); // ~1046
@@ -387,6 +403,7 @@
     const MATCH_DURATION = 180;
     const SAMPLE_STEP = 6;
     const RESULTS_INPUT_LOCK_MS = 5000;
+    const PLAYER_MAX_HP = 10;
 
     // ============================================================================
     // TEAMS, WEAPONS & MAPS
@@ -404,7 +421,7 @@
         stats: { range: 3, power: 3, paint: 4 },
         inkCost: 2.2, fireRate: 0.11, speed: 940, life: 0.44, damage: 28, splatRadius: 39, spread: 0.11,
         initialCustom: {
-          strength: 3, agility: 4, chargeMode: 'by_weapon',
+          strength: 3, defense: 3, agility: 4, chargeMode: 'by_weapon',
           blockByEnemy: { shooter: true, charger: false, slosher: true, roller: false, blaster: false }
         }
       },
@@ -413,7 +430,7 @@
         stats: { range: 5, power: 5, paint: 3 },
         inkCost: 18, chargeTime: 0.85, maxRange: 920, damageMin: 45, damageMax: 120, splatRadius: 24,
         initialCustom: {
-          strength: 5, agility: 2, chargeMode: 'by_weapon',
+          strength: 5, defense: 2, agility: 2, chargeMode: 'by_weapon',
           blockByEnemy: { shooter: true, charger: false, slosher: false, roller: false, blaster: false }
         }
       },
@@ -422,7 +439,7 @@
         stats: { range: 3, power: 4, paint: 5 },
         inkCost: 22, fireRate: 0.42, speed: 680, life: 0.48, damage: 55, splatRadius: 42,
         initialCustom: {
-          strength: 4, agility: 3, chargeMode: 'by_weapon',
+          strength: 4, defense: 3, agility: 3, chargeMode: 'by_weapon',
           blockByEnemy: { shooter: true, charger: false, slosher: true, roller: false, blaster: false }
         }
       },
@@ -431,7 +448,7 @@
         stats: { range: 2, power: 4, paint: 5 },
         inkCostSwing: 20, inkCostRollPerSec: 28, fireRate: 0.45, rollWidth: 86, swingDamage: 65, crushDamage: 110,
         initialCustom: {
-          strength: 4, agility: 4, chargeMode: 'by_weapon',
+          strength: 4, defense: 4, agility: 4, chargeMode: 'by_weapon',
           blockByEnemy: { shooter: true, charger: false, slosher: true, roller: true, blaster: false }
         }
       },
@@ -440,7 +457,7 @@
         stats: { range: 3, power: 5, paint: 4 },
         inkCost: 13, fireRate: 0.52, speed: 720, life: 0.5, directDamage: 85, blastDamage: 55, blastRadius: 84,
         initialCustom: {
-          strength: 5, agility: 3, chargeMode: 'by_weapon',
+          strength: 5, defense: 3, agility: 3, chargeMode: 'by_weapon',
           blockByEnemy: { shooter: true, charger: false, slosher: false, roller: false, blaster: true }
         }
       }
@@ -452,6 +469,7 @@
         w.id,
         {
           strength: w.initialCustom.strength,
+          defense: w.initialCustom.defense,
           agility: w.initialCustom.agility,
           chargeMode: w.initialCustom.chargeMode,
           blockByEnemy: { ...w.initialCustom.blockByEnemy }
@@ -465,12 +483,64 @@
         const base = INITIAL_WEAPON_CUSTOM[w.id];
         copy[w.id] = {
           strength: base.strength,
+          defense: base.defense,
           agility: base.agility,
           chargeMode: base.chargeMode,
           blockByEnemy: { ...base.blockByEnemy }
         };
       }
       return copy;
+    }
+
+    // 組み込み初期値と外部 Splash_NI.js (window.SPLASH_NI_DEFAULT) を統合した「初期設定データ」を生成
+    function getResolvedInitialDefaults() {
+      const ext = (window.SPLASH_NI_DEFAULT && typeof window.SPLASH_NI_DEFAULT === 'object')
+        ? window.SPLASH_NI_DEFAULT
+        : null;
+
+      const resolvedWeapons = cloneInitialWeaponCustom();
+      if (ext && ext.weaponCustomMap && typeof ext.weaponCustomMap === 'object') {
+        for (const w of WEAPONS) {
+          const extW = ext.weaponCustomMap[w.id];
+          if (extW && typeof extW === 'object') {
+            resolvedWeapons[w.id] = {
+              strength: Math.max(1, Math.min(5, Number(extW.strength) || INITIAL_WEAPON_CUSTOM[w.id].strength)),
+              defense: Math.max(1, Math.min(5, Number(extW.defense) || INITIAL_WEAPON_CUSTOM[w.id].defense)),
+              agility: Math.max(1, Math.min(5, Number(extW.agility) || INITIAL_WEAPON_CUSTOM[w.id].agility)),
+              chargeMode: ['invincible', 'by_weapon', 'vulnerable'].includes(extW.chargeMode)
+                ? extW.chargeMode
+                : INITIAL_WEAPON_CUSTOM[w.id].chargeMode,
+              blockByEnemy: {
+                ...INITIAL_WEAPON_CUSTOM[w.id].blockByEnemy,
+                ...(extW.blockByEnemy || {})
+              }
+            };
+          }
+        }
+      }
+
+      return {
+        hasExternalFile: Boolean(ext),
+        selectedWeaponIndex: (ext && typeof ext.selectedWeaponIndex === 'number' && WEAPONS[ext.selectedWeaponIndex])
+          ? ext.selectedWeaponIndex : 0,
+        selectedMapIndex: (ext && typeof ext.selectedMapIndex === 'number' && MAPS[ext.selectedMapIndex])
+          ? ext.selectedMapIndex : 0,
+        battleDurationSec: (ext && [60, 120, 180].includes(Number(ext.battleDurationSec)))
+          ? Number(ext.battleDurationSec) : 180,
+        mapFlowMode: (ext && ['random', 'cycle', 'select'].includes(ext.mapFlowMode))
+          ? ext.mapFlowMode : 'select',
+        continueRunMode: (ext && typeof ext.continueRunMode === 'boolean')
+          ? ext.continueRunMode : false,
+        controlMode: (ext && (ext.controlMode === 'auto' || ext.controlMode === 'manual'))
+          ? ext.controlMode : 'auto',
+        bgmVolume: (ext && typeof ext.bgmVolume === 'number')
+          ? Math.max(0, Math.min(1, ext.bgmVolume)) : 0.55,
+        seVolume: (ext && typeof ext.seVolume === 'number')
+          ? Math.max(0, Math.min(1, ext.seVolume)) : 0.75,
+        muted: (ext && typeof ext.muted === 'boolean')
+          ? ext.muted : false,
+        weaponCustomMap: resolvedWeapons
+      };
     }
 
     const MAPS = [
@@ -981,19 +1051,27 @@
     const respawnWeaponOverlay = document.getElementById('respawnWeaponOverlay');
     const respawnWeaponList = document.getElementById('respawnWeaponList');
 
-    const SETTINGS_STORAGE_KEY = 'splash_arena_all_settings_v2';
+    const SETTINGS_STORAGE_KEY = 'splash_arena_all_settings_v3';
 
+    // まず内蔵デフォルト（または既に読み込まれていれば SPLASH_NI_DEFAULT）を初期ベースにセット
+    const initialDefaults = getResolvedInitialDefaults();
     let isTestMode = false;
     let gameState = 'MENU';
-    let selectedWeaponIndex = 0;
-    let selectedMapIndex = 0;
-    let battleDurationSec = 180;
-    let mapFlowMode = 'select';
+    let selectedWeaponIndex = initialDefaults.selectedWeaponIndex;
+    let selectedMapIndex = initialDefaults.selectedMapIndex;
+    let battleDurationSec = initialDefaults.battleDurationSec;
+    let mapFlowMode = initialDefaults.mapFlowMode;
     let mapCycleCursor = 0;
-    let continueRunMode = false;
-    let controlMode = 'auto';
+    let continueRunMode = initialDefaults.continueRunMode;
+    let controlMode = initialDefaults.controlMode;
     let settingsTargetWeaponId = 'shooter';
-    let weaponCustomMap = cloneInitialWeaponCustom();
+    let weaponCustomMap = initialDefaults.weaponCustomMap;
+
+    sfx.setBgmVolume(initialDefaults.bgmVolume);
+    sfx.setSeVolume(initialDefaults.seVolume);
+    sfx.muted = initialDefaults.muted;
+    sfx.applyVolumes();
+    muteBtn.textContent = sfx.muted ? '🔇 消音' : '🔊 音ON';
 
     function saveAllSettings() {
       try {
@@ -1012,8 +1090,32 @@
       } catch (e) {}
     }
 
+    function hasSavedUserSettings() {
+      try {
+        return Boolean(localStorage.getItem(SETTINGS_STORAGE_KEY));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function applyDefaultsToCurrentState(defaultsObj) {
+      weaponCustomMap = defaultsObj.weaponCustomMap;
+      selectedWeaponIndex = defaultsObj.selectedWeaponIndex;
+      selectedMapIndex = defaultsObj.selectedMapIndex;
+      battleDurationSec = defaultsObj.battleDurationSec;
+      mapFlowMode = defaultsObj.mapFlowMode;
+      continueRunMode = defaultsObj.continueRunMode;
+      controlMode = defaultsObj.controlMode;
+      sfx.setBgmVolume(defaultsObj.bgmVolume);
+      sfx.setSeVolume(defaultsObj.seVolume);
+      sfx.muted = defaultsObj.muted;
+      sfx.applyVolumes();
+      muteBtn.textContent = sfx.muted ? '🔇 消音' : '🔊 音ON';
+    }
+
     function loadAllSettings() {
       try {
+        // 既に保存済みの現在設定がある場合はそちらを優先し、Splash_NI.js で上書きしない
         const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
@@ -1043,14 +1145,16 @@
           muteBtn.textContent = sfx.muted ? '🔇 消音' : '🔊 音ON';
         }
         if (data.weaponCustomMap && typeof data.weaponCustomMap === 'object') {
+          const baseWeapons = getResolvedInitialDefaults().weaponCustomMap;
           for (const w of WEAPONS) {
             const savedW = data.weaponCustomMap[w.id];
             if (savedW) {
               weaponCustomMap[w.id] = {
-                strength: Math.max(1, Math.min(5, Number(savedW.strength) || INITIAL_WEAPON_CUSTOM[w.id].strength)),
-                agility: Math.max(1, Math.min(5, Number(savedW.agility) || INITIAL_WEAPON_CUSTOM[w.id].agility)),
-                chargeMode: ['invincible', 'by_weapon', 'vulnerable'].includes(savedW.chargeMode) ? savedW.chargeMode : INITIAL_WEAPON_CUSTOM[w.id].chargeMode,
-                blockByEnemy: { ...INITIAL_WEAPON_CUSTOM[w.id].blockByEnemy, ...(savedW.blockByEnemy || {}) }
+                strength: Math.max(1, Math.min(5, Number(savedW.strength) || baseWeapons[w.id].strength)),
+                defense: Math.max(1, Math.min(5, Number(savedW.defense) || baseWeapons[w.id].defense)),
+                agility: Math.max(1, Math.min(5, Number(savedW.agility) || baseWeapons[w.id].agility)),
+                chargeMode: ['invincible', 'by_weapon', 'vulnerable'].includes(savedW.chargeMode) ? savedW.chargeMode : baseWeapons[w.id].chargeMode,
+                blockByEnemy: { ...baseWeapons[w.id].blockByEnemy, ...(savedW.blockByEnemy || {}) }
               };
             }
           }
@@ -1059,6 +1163,32 @@
     }
 
     loadAllSettings();
+
+    // 同一フォルダに Splash_NI.js がある場合のみ非同期で読み込み（無い場合は無言でスキップ）
+    function tryLoadExternalSplashNiJs() {
+      try {
+        if (window.location.protocol === 'blob:' || window.location.protocol === 'data:') return;
+        const script = document.createElement('script');
+        script.src = './Splash_NI.js';
+        script.async = true;
+        script.onload = () => {
+          if (window.SPLASH_NI_DEFAULT && typeof window.SPLASH_NI_DEFAULT === 'object') {
+            // 既にユーザー設定が保存されている場合は上書きしない（初回起動時のみ初期値として反映）
+            if (!hasSavedUserSettings()) {
+              applyDefaultsToCurrentState(getResolvedInitialDefaults());
+              menuItem = selectedWeaponIndex;
+              if (gameState === 'MENU') renderMenuSelections();
+            }
+            updateSplashNiStatusLabel();
+          }
+        };
+        script.onerror = () => {
+          // Splash_NI.js が存在しない場合は内蔵初期値のまま正常続行
+        };
+        document.head.appendChild(script);
+      } catch (e) {}
+    }
+    tryLoadExternalSplashNiJs();
 
     let menuSection = 0;
     let menuItem = selectedWeaponIndex;
@@ -1105,7 +1235,6 @@
       canvas.width = winW * dpr;
       canvas.height = winH * dpr;
 
-      // フィールド全体の約60%を表示する仮想ビューポートサイズをウィンドウ比率に合わせて算出
       const targetVisibleArea = FIELD_W * FIELD_H * FIELD_VISIBLE_RATIO;
       const winAspect = winW / winH;
       VIEW_W = Math.min(FIELD_W, Math.round(Math.sqrt(targetVisibleArea * winAspect)));
@@ -1115,7 +1244,6 @@
       viewTransform.offsetX = 0;
       viewTransform.offsetY = 0;
 
-      // ウィンドウサイズに応じてオーバーレイUI・ボタン・フォントを自動スケーリング
       const uiScale = Math.max(0.45, Math.min(1.25, Math.min((winW - 24) / 880, (winH - 24) / 560)));
       const hudScale = Math.max(0.65, Math.min(1.15, winW / 1280));
       document.documentElement.style.setProperty('--ui-scale', uiScale.toFixed(3));
@@ -1171,11 +1299,15 @@
           </div>
           <div class="space-y-1 pt-1 border-t border-slate-700/70 text-xs font-bold text-slate-300">
             <div class="flex items-center justify-between">
-              <span>💪</span>
+              <span>🗡️</span>
               ${buildFiveCirclesHtml(w.id, 'strength', cust.strength)}
             </div>
             <div class="flex items-center justify-between">
-              <span>⚡</span>
+              <span>🛡️</span>
+              ${buildFiveCirclesHtml(w.id, 'defense', cust.defense)}
+            </div>
+            <div class="flex items-center justify-between">
+              <span>🏃</span>
               ${buildFiveCirclesHtml(w.id, 'agility', cust.agility)}
             </div>
           </div>
@@ -1550,12 +1682,15 @@
     }
 
     // ============================================================================
-    // SETTINGS MODAL
+    // SETTINGS MODAL & Splash_NI.js EXPORT / IMPORT
     // ============================================================================
     const settingsModal = document.getElementById('settingsModal');
     const openSettingsBtn = document.getElementById('openSettingsBtn');
     const closeSettingsBtn = document.getElementById('closeSettingsBtn');
     const saveAndCloseSettingsBtn = document.getElementById('saveAndCloseSettingsBtn');
+    const adminSecretExportBox = document.getElementById('adminSecretExportBox');
+    const exportDefaultJsBtn = document.getElementById('exportDefaultJsBtn');
+    const splashNiStatusText = document.getElementById('splashNiStatusText');
     const resetCustomBtn = document.getElementById('resetCustomBtn');
     const runModeNewBtn = document.getElementById('runModeNewBtn');
     const runModeContinueBtn = document.getElementById('runModeContinueBtn');
@@ -1564,12 +1699,63 @@
     const bgmVolumeLabel = document.getElementById('bgmVolumeLabel');
     const seVolumeLabel = document.getElementById('seVolumeLabel');
 
+    function updateSplashNiStatusLabel() {
+      if (!splashNiStatusText) return;
+      if (window.SPLASH_NI_DEFAULT && typeof window.SPLASH_NI_DEFAULT === 'object') {
+        splashNiStatusText.textContent = '✅ Splash_NI.js を初期設定データとして認識済み（現在の設定は保持されます）';
+        splashNiStatusText.className = 'text-[11px] text-emerald-300 font-bold';
+      } else {
+        splashNiStatusText.textContent = '※本体と同じ場所に置くと初期設定データとして読み込みます（現在の設定は上書きしません）';
+        splashNiStatusText.className = 'text-[11px] text-slate-400 font-bold';
+      }
+    }
+
+    function exportCurrentSettingsAsSplashNiJs() {
+      sfx.init();
+      sfx.playMenuBeep(true);
+
+      const snapshot = {
+        selectedWeaponIndex,
+        selectedMapIndex,
+        battleDurationSec,
+        mapFlowMode,
+        continueRunMode,
+        controlMode,
+        bgmVolume: Number(sfx.bgmVolume.toFixed(2)),
+        seVolume: Number(sfx.seVolume.toFixed(2)),
+        muted: Boolean(sfx.muted),
+        weaponCustomMap: JSON.parse(JSON.stringify(weaponCustomMap))
+      };
+
+      const jsContent =
+        `// Splash_NI.js - SPLASH ARENA 2D 初期設定データ\n` +
+        `// このファイルを本体HTMLと同じフォルダに置くと、初回起動時・初期値リセット時の基準データになります。\n` +
+        `window.SPLASH_NI_DEFAULT = ${JSON.stringify(snapshot, null, 2)};\n`;
+
+      const blob = new Blob([jsContent], { type: 'text/javascript;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Splash_NI.js';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      if (splashNiStatusText) {
+        splashNiStatusText.textContent = '📥 Splash_NI.js を保存しました！本体と同じフォルダに配置してください';
+        splashNiStatusText.className = 'text-[11px] text-amber-300 font-black';
+      }
+    }
+
+    exportDefaultJsBtn.addEventListener('click', exportCurrentSettingsAsSplashNiJs);
+
     function renderCircleSelector(containerId, currentVal, onSelectLv) {
       const box = document.getElementById(containerId);
       if (!box) return;
       box.innerHTML = '';
       const wrap = document.createElement('div');
-      wrap.className = 'inline-flex items-center gap-1';
+      wrap.className = 'inline-flex items-center gap-0.5';
       for (let lv = 1; lv <= 5; lv++) {
         const active = lv <= currentVal;
         const btn = document.createElement('button');
@@ -1664,12 +1850,21 @@
         renderMenuSelections();
       });
 
+      renderCircleSelector('settingDefensePips', cust.defense, (lv) => {
+        cust.defense = lv;
+        saveAllSettings();
+        renderSettingsModal();
+        renderMenuSelections();
+      });
+
       renderCircleSelector('settingAgilityPips', cust.agility, (lv) => {
         cust.agility = lv;
         saveAllSettings();
         renderSettingsModal();
         renderMenuSelections();
       });
+
+      updateSplashNiStatusLabel();
 
       document.querySelectorAll('.charge-btn').forEach(btn => {
         const active = btn.dataset.charge === cust.chargeMode;
@@ -1712,12 +1907,20 @@
       sfx.init();
       sfx.playMenuBeep(true);
       settingsTargetWeaponId = WEAPONS[selectedWeaponIndex].id;
+      if (adminSecretExportBox) {
+        adminSecretExportBox.classList.add('hidden');
+        adminSecretExportBox.classList.remove('flex');
+      }
       renderSettingsModal();
       settingsModal.classList.remove('hidden');
     }
 
     function closeSettingsModal() {
       sfx.playMenuBeep(false);
+      if (adminSecretExportBox) {
+        adminSecretExportBox.classList.add('hidden');
+        adminSecretExportBox.classList.remove('flex');
+      }
       settingsModal.classList.add('hidden');
       renderMenuSelections();
     }
@@ -1729,9 +1932,7 @@
     resetCustomBtn.addEventListener('click', () => {
       sfx.init();
       sfx.playMenuBeep(true);
-      weaponCustomMap = cloneInitialWeaponCustom();
-      battleDurationSec = 180;
-      mapFlowMode = 'select';
+      applyDefaultsToCurrentState(getResolvedInitialDefaults());
       mapCycleCursor = 0;
       saveAllSettings();
       renderSettingsModal();
@@ -2049,7 +2250,7 @@
         {
           id: 0, name: 'あなた (YOU)', isHuman: true, team: TEAM_CONFIGS[0], weapon: WEAPONS[selectedWeaponIndex],
           x: spawn0.x, y: spawn0.y, spawnX: spawn0.x, spawnY: spawn0.y, angle: 0,
-          hp: 100, maxHp: 100, ink: 100, maxInk: 100, isSquid: false, inOwnInk: true, inEnemyInk: false,
+          hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, ink: 100, maxInk: 100, isSquid: false, inOwnInk: true, inEnemyInk: false,
           fireCooldown: 0, chargeLevel: 0, isRolling: false, emergencyInkCooldown: 0, emergencyInkTimer: 0,
           dead: false, respawnTimer: 0, invincibleTimer: 0, kills: 0, deaths: 0, paintPoints: 0
         }
@@ -2060,9 +2261,9 @@
         players.push({
           id: i, name: `ターゲット${i}`, isHuman: false, team: TEAM_CONFIGS[i], weapon: WEAPONS[i % WEAPONS.length],
           x: sp.x, y: sp.y, spawnX: sp.x, spawnY: sp.y, angle: Math.PI,
-          hp: 100, maxHp: 100, ink: 100, maxInk: 100, isSquid: false, inOwnInk: false, inEnemyInk: false,
+          hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, ink: 100, maxInk: 100, isSquid: false, inOwnInk: false, inEnemyInk: false,
           fireCooldown: 999, chargeLevel: 0, isRolling: false, emergencyInkCooldown: 0, emergencyInkTimer: 0,
-          dead: false, respawnTimer: 0, kills: 0, deaths: 0, paintPoints: 0, isDummyTarget: true
+          dead: false, respawnTimer: 0, invincibleTimer: 0, kills: 0, deaths: 0, paintPoints: 0, isDummyTarget: true
         });
       }
 
@@ -2118,7 +2319,7 @@
           id: idx, name: team.name, isHuman: team.isHuman, team, weapon: WEAPONS[weaponIdx],
           x: spawn.x, y: spawn.y, spawnX: spawn.x, spawnY: spawn.y,
           angle: Math.atan2(FIELD_H / 2 - spawn.y, FIELD_W / 2 - spawn.x),
-          hp: 100, maxHp: 100, ink: 100, maxInk: 100, isSquid: false, inOwnInk: true, inEnemyInk: false,
+          hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP, ink: 100, maxInk: 100, isSquid: false, inOwnInk: true, inEnemyInk: false,
           fireCooldown: 0, chargeLevel: 0, isRolling: false, emergencyInkCooldown: 0, emergencyInkTimer: 0,
           dead: false, respawnTimer: 0, invincibleTimer: 0, kills: 0, deaths: 0, paintPoints: 0,
           aiTargetX: FIELD_W / 2, aiTargetY: FIELD_H / 2, aiDecisionTimer: 0, aiStrafeDir: 1
@@ -2169,7 +2370,12 @@
       return false;
     }
 
-    function damagePlayer(target, amount, attacker) {
+    /**
+     * 体力10基準のダメージ計算
+     * - 攻撃力 (1〜5): そのまま基準ダメージ（攻撃力5なら2回で体力10を撃破、2なら5回）
+     * - 防御力 (1〜5): 大きいほど受けるダメージを抑える（5なら1/5、3なら3/5、1なら1倍）
+     */
+    function damagePlayer(target, hitScale, attacker) {
       if (target.dead) return;
       if (target.invincibleTimer > 0) return;
       if (isBlockedByCustom(target, attacker)) {
@@ -2177,8 +2383,14 @@
         return;
       }
       const atkCust = attacker && attacker.weapon ? weaponCustomMap[attacker.weapon.id] : null;
-      const strFactor = atkCust ? (0.75 + (atkCust.strength - 1) * 0.14) : 1;
-      target.hp -= amount * strFactor;
+      const defCust = target && target.weapon ? weaponCustomMap[target.weapon.id] : null;
+      const atkPower = atkCust ? atkCust.strength : 3;
+      const defPower = defCust ? defCust.defense : 1;
+      const defenseMult = (6 - defPower) / 5;
+      const scale = typeof hitScale === 'number' ? hitScale : 1.0;
+      const finalDamage = atkPower * scale * defenseMult;
+
+      target.hp -= finalDamage;
       spawnParticles(target.x, target.y, attacker.team.color, 6, 160);
 
       if (target.hp <= 0) {
@@ -2232,7 +2444,7 @@
             paintInkSplat(startX + (endX - startX) * t, startY + (endY - startY) * t, (16 + charge * 12) * (isOutOfInk ? 0.4 : 1), p.id, i === steps);
           }
 
-          const dmg = (w.damageMin + (w.damageMax - w.damageMin) * charge) * (isOutOfInk ? 0.35 : 1.0);
+          const hitScale = (0.4 + 0.6 * charge) * (isOutOfInk ? 0.35 : 1.0);
           for (const other of players) {
             if (other.id === p.id || other.dead) continue;
             const lx = endX - startX;
@@ -2240,7 +2452,7 @@
             const l2 = lx * lx + ly * ly;
             const t = Math.max(0, Math.min(1, l2 > 0 ? ((other.x - startX) * lx + (other.y - startY) * ly) / l2 : 0));
             if (Math.hypot(other.x - (startX + t * lx), other.y - (startY + t * ly)) < 28) {
-              damagePlayer(other, dmg, p);
+              damagePlayer(other, hitScale, p);
             }
           }
 
@@ -2270,7 +2482,7 @@
                 type: 'ink', owner: p, x: p.x + Math.cos(ang) * 26, y: p.y + Math.sin(ang) * 26,
                 vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
                 radius: isOutOfInk ? 6 : 13, splatRadius: isOutOfInk ? 14 : 32,
-                damage: w.swingDamage * (isOutOfInk ? 0.3 : 1), life: isOutOfInk ? 0.18 : 0.3, paintTrail: !isOutOfInk
+                damage: isOutOfInk ? 0.3 : 1.0, life: isOutOfInk ? 0.18 : 0.3, paintTrail: !isOutOfInk
               });
             }
           }
@@ -2286,7 +2498,7 @@
             }
             for (const other of players) {
               if (other.id !== p.id && !other.dead && Math.hypot(other.x - rollX, other.y - rollY) < (isOutOfInk ? 28 : 46)) {
-                damagePlayer(other, w.crushDamage * (isOutOfInk ? 0.3 : 1), p);
+                damagePlayer(other, isOutOfInk ? 0.3 : 1.0, p);
               }
             }
           }
@@ -2309,7 +2521,7 @@
           type: 'ink', owner: p, x: p.x + Math.cos(ang) * 24, y: p.y + Math.sin(ang) * 24,
           vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
           radius: isOutOfInk ? 4 : 8, splatRadius: isOutOfInk ? 12 : w.splatRadius,
-          damage: isOutOfInk ? 10 : w.damage, life: isOutOfInk ? w.life * 0.5 : w.life, paintTrail: !isOutOfInk
+          damage: isOutOfInk ? 0.35 : 1.0, life: isOutOfInk ? w.life * 0.5 : w.life, paintTrail: !isOutOfInk
         });
       } else if (w.id === 'slosher') {
         const offsets = isOutOfInk ? [0] : [-0.22, 0, 0.22];
@@ -2320,7 +2532,7 @@
             type: 'ink', owner: p, x: p.x + Math.cos(ang) * 24, y: p.y + Math.sin(ang) * 24,
             vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
             radius: isOutOfInk ? 6 : (idx === 1 ? 14 : 11), splatRadius: isOutOfInk ? 16 : w.splatRadius,
-            damage: isOutOfInk ? 18 : w.damage, life: isOutOfInk ? w.life * 0.5 : w.life, paintTrail: !isOutOfInk
+            damage: isOutOfInk ? 0.35 : 1.0, life: isOutOfInk ? w.life * 0.5 : w.life, paintTrail: !isOutOfInk
           });
         });
       } else if (w.id === 'blaster') {
@@ -2329,7 +2541,7 @@
           type: 'blaster', owner: p, x: p.x + Math.cos(p.angle) * 26, y: p.y + Math.sin(p.angle) * 26,
           vx: Math.cos(p.angle) * spd, vy: Math.sin(p.angle) * spd,
           radius: isOutOfInk ? 7 : 13, splatRadius: isOutOfInk ? 36 : w.blastRadius,
-          damage: isOutOfInk ? 25 : w.directDamage, blastDamage: isOutOfInk ? 18 : w.blastDamage,
+          damage: isOutOfInk ? 0.35 : 1.0, blastDamage: isOutOfInk ? 0.25 : 0.65,
           life: isOutOfInk ? w.life * 0.5 : w.life, paintTrail: !isOutOfInk
         });
       }
@@ -2360,7 +2572,7 @@
         if (other.id === p.id || other.dead) continue;
         const d = Math.hypot(other.x - p.x, other.y - p.y);
         if (d < nearestDist && !raycastWalls(p.x, p.y, other.x, other.y)) {
-          const score = (780 - d) + (100 - other.hp) * 2.5;
+          const score = (780 - d) + (other.maxHp - other.hp) * 25;
           if (score > bestEnemyScore) {
             bestEnemyScore = score;
             nearestDist = d;
@@ -2496,15 +2708,16 @@
       p.y += moveY * speed * dt;
       resolveCircleWalls(p, p.isSquid ? 14 : 20);
 
+      // 自然回復速度を従来の1/3に設定（体力10基準: 潜伏中 1.2/秒, 通常時 0.8/3/秒）
       if (p.isSquid && p.inOwnInk) {
         p.ink = Math.min(p.maxInk, p.ink + 82 * dt);
-        p.hp = Math.min(p.maxHp, p.hp + 36 * dt);
+        p.hp = Math.min(p.maxHp, p.hp + 1.2 * dt);
       } else if (!p.isSquid) {
-        p.hp = Math.min(p.maxHp, p.hp + 8 * dt);
+        p.hp = Math.min(p.maxHp, p.hp + (0.8 / 3) * dt);
       }
 
-      if (p.inEnemyInk && !p.inOwnInk && p.hp > 15) {
-        p.hp = Math.max(15, p.hp - 10 * dt);
+      if (p.inEnemyInk && !p.inOwnInk && p.hp > 1.5) {
+        p.hp = Math.max(1.5, p.hp - 1.0 * dt);
       }
     }
 
@@ -2882,7 +3095,6 @@
             continue;
           }
 
-          // キャラクター描画：頭・胴体・手足を分け、移動に合わせて歩行アニメーション
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.scale(1.6, 1.6);
@@ -2900,7 +3112,6 @@
           const bob = moving ? Math.abs(Math.sin(now * 13 + p.id * 1.7)) * 2.1 : Math.sin(now * 2.2 + p.id) * 0.7;
 
           if (p.isSquid) {
-            // 潜伏中は塗りの色を使った、外枠だけのイカ形シルエット
             ctx.save();
             ctx.rotate(p.angle);
             const outline = p.inOwnInk ? p.team.lightColor : p.team.color;
@@ -2931,7 +3142,6 @@
             ctx.save();
             ctx.rotate(p.angle);
 
-            // 影と足：左右を逆位相で振って歩いていることが分かるようにする
             ctx.fillStyle = 'rgba(0,0,0,0.28)';
             ctx.beginPath(); ctx.ellipse(0, 20, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -2951,7 +3161,6 @@
             ctx.lineTo(12 - walk * 5, 20 + Math.max(0, -walk) * 2);
             ctx.stroke();
 
-            // 胴体と腕
             ctx.strokeStyle = '#182033';
             ctx.lineWidth = 8;
             ctx.beginPath();
@@ -2965,7 +3174,6 @@
             ctx.roundRect(-11, -9 + bob * 0.25, 22, 22, 7);
             ctx.fill(); ctx.stroke();
 
-            // 首・顔
             ctx.fillStyle = '#f2c6a0';
             ctx.beginPath(); ctx.roundRect(-4, -13 + bob * 0.25, 8, 8, 3); ctx.fill();
             ctx.fillStyle = '#ffd7b5';
@@ -2973,7 +3181,6 @@
             ctx.lineWidth = 1.8;
             ctx.beginPath(); ctx.arc(0, -20 + bob, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-            // オリジナルカラーのヘッドギア（チーム色に左右されない共通デザイン）
             ctx.fillStyle = '#26324a';
             ctx.strokeStyle = '#f4c95d';
             ctx.lineWidth = 2.2;
@@ -2986,7 +3193,6 @@
             ctx.fillStyle = '#f4c95d';
             ctx.beginPath(); ctx.roundRect(-11, -18 + bob, 22, 3.5, 2); ctx.fill();
 
-            // 目と小さなハイライト
             ctx.fillStyle = '#172033';
             ctx.beginPath();
             ctx.ellipse(-4, -20 + bob, 1.5, 2.2, 0, 0, Math.PI * 2);
@@ -2996,21 +3202,18 @@
             ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.arc(0, -15.5 + bob, 2.4, 0.15, Math.PI - 0.15); ctx.stroke();
 
-            // 武器を構える腕
             ctx.strokeStyle = '#f2c6a0';
             ctx.lineWidth = 5;
             ctx.beginPath();
             ctx.moveTo(8, -5); ctx.lineTo(15, -1);
             ctx.stroke();
 
-            // 武器ごとにシルエット・パーツを描き分ける
             const weaponId = p.weapon && p.weapon.id;
             ctx.save();
             ctx.lineJoin = 'round';
             ctx.lineCap = 'round';
 
             if (weaponId === 'shooter') {
-              // スプラシューター：短い銃身、上部サイト、グリップ、後部ストック
               ctx.fillStyle = '#172033'; ctx.strokeStyle = '#dbeafe'; ctx.lineWidth = 1.5;
               ctx.beginPath(); ctx.roundRect(10, -6, 27, 10, 3); ctx.fill(); ctx.stroke();
               ctx.fillStyle = p.team.color;
@@ -3022,7 +3225,6 @@
               ctx.fillStyle = '#f4c95d'; ctx.fillRect(22, -9, 4, 2);
               ctx.fillStyle = '#0f172a'; ctx.fillRect(8, -4, 4, 6);
             } else if (weaponId === 'charger') {
-              // スプラチャージャー：長い精密銃身とスコープ
               ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5;
               ctx.beginPath(); ctx.roundRect(8, -5, 43, 7, 3); ctx.fill(); ctx.stroke();
               ctx.fillStyle = '#64748b'; ctx.fillRect(31, -3, 22, 3);
@@ -3034,7 +3236,6 @@
               ctx.beginPath(); ctx.roundRect(16, 2, 6, 9, 2); ctx.fill();
               ctx.fillStyle = '#94a3b8'; ctx.fillRect(49, -4, 5, 5);
             } else if (weaponId === 'slosher') {
-              // バケットスロッシャー：持ち手と大きなバケツ形状
               ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
               ctx.beginPath(); ctx.moveTo(13, -3); ctx.lineTo(22, -8); ctx.stroke();
               ctx.fillStyle = '#24344d'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.7;
@@ -3048,7 +3249,6 @@
               ctx.beginPath(); ctx.moveTo(20, -10); ctx.quadraticCurveTo(29, -17, 39, -8); ctx.stroke();
               ctx.fillStyle = '#0f172a'; ctx.fillRect(25, 8, 7, 4);
             } else if (weaponId === 'roller') {
-              // スプラローラー：長いシャフトと幅広いローラー部
               ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4;
               ctx.beginPath(); ctx.moveTo(12, -2); ctx.lineTo(39, -2); ctx.stroke();
               ctx.fillStyle = '#26364e'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.7;
@@ -3062,7 +3262,6 @@
               ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
               ctx.beginPath(); ctx.moveTo(39, -13); ctx.lineTo(47, -13); ctx.stroke();
             } else if (weaponId === 'blaster') {
-              // ホットブラスター：太い砲身と大きな発射口
               ctx.fillStyle = '#202e45'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.7;
               ctx.beginPath(); ctx.roundRect(10, -8, 28, 14, 4); ctx.fill(); ctx.stroke();
               ctx.fillStyle = p.team.color;
@@ -3074,7 +3273,6 @@
               ctx.fillStyle = '#334155';
               ctx.beginPath(); ctx.roundRect(17, 5, 7, 9, 2); ctx.fill();
             } else {
-              // 未登録武器用の簡易形状
               ctx.fillStyle = '#172033'; ctx.strokeStyle = p.team.lightColor; ctx.lineWidth = 2;
               ctx.beginPath(); ctx.roundRect(10, -5, 25, 10, 3); ctx.fill(); ctx.stroke();
             }
@@ -3082,7 +3280,6 @@
             ctx.restore();
           }
 
-          // インクタンク残量表示は従来どおり維持
           const tankH = 44, tankW = 9;
           const tankFill = (Math.max(0, p.ink) / p.maxInk) * tankH;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
@@ -3093,10 +3290,11 @@
           ctx.lineWidth = 1.5;
           ctx.strokeRect(-36, -tankH / 2, tankW, tankH);
 
+          // 体力ゲージ（最大10基準）
           if (!p.isSquid) {
             ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
             ctx.fillRect(-19, -39, 38, 5);
-            ctx.fillStyle = p.hp < 30 ? '#f43f5e' : '#22c55e';
+            ctx.fillStyle = p.hp < 3 ? '#f43f5e' : '#22c55e';
             ctx.fillRect(-19, -39, 38 * Math.max(0, p.hp / p.maxHp), 5);
           }
 
@@ -3115,7 +3313,6 @@
           ctx.restore();
         }
 
-        // Aim Reticle
         const human = players[0];
         if (human && !human.dead) {
           let weaponRange = 260;
@@ -3290,6 +3487,20 @@
     // INPUT & GAMEPAD POLLING
     // ============================================================================
     window.addEventListener('keydown', (e) => {
+      // 設定画面が開いている時のみ Ctrl+I で管理者用の Splash_NI.js 保存ボタンを表示
+      if (!settingsModal.classList.contains('hidden') && e.ctrlKey && e.code === 'KeyI') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (adminSecretExportBox && adminSecretExportBox.classList.contains('hidden')) {
+          sfx.init();
+          sfx.playMenuBeep(true);
+          adminSecretExportBox.classList.remove('hidden');
+          adminSecretExportBox.classList.add('flex');
+          updateSplashNiStatusLabel();
+        }
+        return;
+      }
+
       keys[e.code] = true;
 
       if (gameState === 'MENU' || gameState === 'PAUSED' || gameState === 'RESULTS') {
@@ -3391,7 +3602,6 @@
 
       if (gamepadState.navCooldown > 0) gamepadState.navCooldown -= dt;
 
-      // アナログスティックはゲームプレイ中（PLAYING）のみ有効化
       if (gameState === 'PLAYING') {
         const lx = gp.axes[0] || 0;
         const ly = gp.axes[1] || 0;
@@ -3435,7 +3645,6 @@
         else if (dRight) { selectRespawnWeapon((selectedWeaponIndex + 1) % WEAPONS.length); gamepadState.navCooldown = 0.2; }
       } else if ((gameState === 'MENU' || gameState === 'PAUSED' || gameState === 'RESULTS') && gamepadState.navCooldown <= 0) {
         if (gameState === 'RESULTS' && performance.now() < resultsLockUntil) return;
-        // メニュー操作は方向キー（十字キー）とA・Bボタンのみ反応
         if (dLeft) { navigateMenu(-1, 0); gamepadState.navCooldown = 0.2; }
         else if (dRight) { navigateMenu(1, 0); gamepadState.navCooldown = 0.2; }
         else if (dUp) { navigateMenu(0, -1); gamepadState.navCooldown = 0.2; }
