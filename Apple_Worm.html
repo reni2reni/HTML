@@ -430,118 +430,577 @@
     </div>
 
     <script>
+/* MMLPlayer - standalone Web Audio MML playback library */
+(function(root){
+  'use strict';
+  let audioCtx = null;
+  let noiseBuffer = null;
+  let masterVolume = 1;
+  let activeSources = [];
+  function getAudioCtx(){
+    if(!audioCtx || audioCtx.state === 'closed'){
+      const AC = root.AudioContext || root.webkitAudioContext;
+      if(!AC) throw new Error('Web Audio API is not supported in this browser.');
+      audioCtx = new AC(); noiseBuffer = null;
+    }
+    return audioCtx;
+  }
+  function getNoiseBuffer(ctx) {
+        if (noiseBuffer) return noiseBuffer;
+        const sr = ctx.sampleRate;
+        const buf = ctx.createBuffer(1, sr * 1.5, sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        noiseBuffer = buf;
+        return buf;
+      }
+
+function playToneAt(ctx, freq, startTime, duration, waveId, gainVal) {
+        if (!freq || freq <= 0 || gainVal <= 0.0001) return;
+        const w = Number(waveId) || 0;
+        const dur = Math.max(0.04, duration);
+        const endTime = startTime + dur;
+
+        // 20: White Noise
+        if (w === 20) {
+          const src = ctx.createBufferSource();
+          src.buffer = getNoiseBuffer(ctx);
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(Math.min(8000, Math.max(200, freq * 2)), startTime);
+          filter.Q.value = 1.5;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, startTime);
+          g.gain.linearRampToValueAtTime(gainVal * 0.8, startTime + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0008, endTime + 0.04);
+          src.connect(filter);
+          filter.connect(g);
+          g.connect(ctx.destination);
+          src.start(startTime);
+          src.stop(endTime + 0.05);
+          return;
+        }
+
+        // 18: Percussion / Taiko Pitch Drop
+        if (w === 18) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq * 1.6, startTime);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.5), startTime + Math.min(0.18, dur));
+          g.gain.setValueAtTime(0.001, startTime);
+          g.gain.linearRampToValueAtTime(gainVal * 1.2, startTime + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0008, endTime + 0.08);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(endTime + 0.09);
+          return;
+        }
+
+        // Instrument presets
+        let oscType = 'square';
+        let osc2Type = null;
+        let detune2 = 0;
+        let filterFreq = 14000;
+        let filterQ = 1;
+        let attack = 0.008;
+        let decay = 0.12;
+        let sustain = 0.7;
+        let release = 0.05;
+
+        switch (w) {
+          case 0: oscType = 'square'; sustain = 0.75; break;
+          case 1: oscType = 'sawtooth'; sustain = 0.75; break;
+          case 2: oscType = 'triangle'; sustain = 0.85; break;
+          case 3: oscType = 'sine'; sustain = 0.85; break;
+          case 4: // Piano
+            oscType = 'triangle'; osc2Type = 'sine'; detune2 = 3;
+            filterFreq = 2600; attack = 0.006; decay = 0.35; sustain = 0.25; release = 0.18;
+            break;
+          case 5: // E.Piano
+            oscType = 'sine'; osc2Type = 'triangle'; detune2 = 7;
+            filterFreq = 2200; attack = 0.01; decay = 0.4; sustain = 0.35; release = 0.2;
+            break;
+          case 6: // Pluck
+            oscType = 'sawtooth'; filterFreq = 1800; filterQ = 3;
+            attack = 0.004; decay = 0.18; sustain = 0.12; release = 0.08;
+            break;
+          case 7: // Flute
+            oscType = 'sine'; osc2Type = 'triangle'; detune2 = 2;
+            filterFreq = 2400; attack = 0.045; decay = 0.1; sustain = 0.8; release = 0.09;
+            break;
+          case 8: // Reed / Clarinet
+            oscType = 'square'; filterFreq = 1600; filterQ = 2;
+            attack = 0.025; decay = 0.1; sustain = 0.75; release = 0.07;
+            break;
+          case 9: // Brass Fast
+            oscType = 'sawtooth'; osc2Type = 'sawtooth'; detune2 = 6;
+            filterFreq = 2800; filterQ = 1.8; attack = 0.02; decay = 0.12; sustain = 0.75; release = 0.08;
+            break;
+          case 10: // Brass Swell
+            oscType = 'sawtooth'; osc2Type = 'sawtooth'; detune2 = -7;
+            filterFreq = 2400; attack = 0.09; decay = 0.15; sustain = 0.8; release = 0.12;
+            break;
+          case 11: // Strings Fast
+            oscType = 'sawtooth'; osc2Type = 'sawtooth'; detune2 = 9;
+            filterFreq = 3200; attack = 0.04; decay = 0.15; sustain = 0.8; release = 0.15;
+            break;
+          case 12: // Strings Slow
+            oscType = 'sawtooth'; osc2Type = 'triangle'; detune2 = 11;
+            filterFreq = 2600; attack = 0.12; decay = 0.2; sustain = 0.85; release = 0.22;
+            break;
+          case 13: // Synth Bass
+            oscType = 'sawtooth'; osc2Type = 'square'; detune2 = -4;
+            filterFreq = 950; filterQ = 3.5; attack = 0.005; decay = 0.16; sustain = 0.55; release = 0.06;
+            break;
+          case 14: // Finger Bass
+            oscType = 'triangle'; osc2Type = 'sine';
+            filterFreq = 800; attack = 0.008; decay = 0.22; sustain = 0.45; release = 0.08;
+            break;
+          case 15: // Slap Bass
+            oscType = 'square'; osc2Type = 'sawtooth'; detune2 = 5;
+            filterFreq = 1900; filterQ = 4; attack = 0.003; decay = 0.12; sustain = 0.35; release = 0.06;
+            break;
+          case 16: // Acoustic/Wood Bass
+            oscType = 'triangle'; filterFreq = 650;
+            attack = 0.01; decay = 0.25; sustain = 0.3; release = 0.1;
+            break;
+          case 17: // Bell / Marimba
+            oscType = 'sine'; osc2Type = 'sine'; detune2 = 1200;
+            attack = 0.003; decay = 0.28; sustain = 0.1; release = 0.25;
+            break;
+          case 19: // SFX
+            oscType = 'sawtooth'; osc2Type = 'square'; detune2 = 25;
+            filterFreq = 4000; filterQ = 5; attack = 0.01; decay = 0.15; sustain = 0.6; release = 0.1;
+            break;
+        }
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq, startTime);
+        filter.Q.setValueAtTime(filterQ, startTime);
+
+        const g = ctx.createGain();
+        const peak = gainVal * (osc2Type ? 0.65 : 0.95);
+        const susLevel = Math.max(0.001, peak * sustain);
+        const atkEnd = Math.min(endTime, startTime + attack);
+        const decEnd = Math.min(endTime, atkEnd + decay);
+
+        g.gain.setValueAtTime(0.0008, startTime);
+        g.gain.linearRampToValueAtTime(peak, atkEnd);
+        g.gain.exponentialRampToValueAtTime(susLevel, Math.max(atkEnd + 0.005, decEnd));
+        g.gain.setValueAtTime(susLevel, endTime);
+        g.gain.exponentialRampToValueAtTime(0.0008, endTime + release);
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = oscType;
+        osc1.frequency.setValueAtTime(freq, startTime);
+        if (w === 19) {
+          osc1.frequency.exponentialRampToValueAtTime(freq * 1.5, endTime);
+        }
+        osc1.connect(filter);
+        osc1.start(startTime);
+        osc1.stop(endTime + release + 0.02);
+
+        if (osc2Type) {
+          const osc2 = ctx.createOscillator();
+          osc2.type = osc2Type;
+          osc2.frequency.setValueAtTime(freq, startTime);
+          osc2.detune.setValueAtTime(detune2, startTime);
+          osc2.connect(filter);
+          osc2.start(startTime);
+          osc2.stop(endTime + release + 0.02);
+        }
+
+        filter.connect(g);
+        g.connect(ctx.destination);
+      }
+
+function playDrumAt(ctx, bank, pitchIdx, startTime, gainVal) {
+        if (gainVal <= 0.0001) return;
+        const idx = ((Number(pitchIdx) % 12) + 12) % 12;
+
+        const playKick = (startF, endF, dur, punch) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(startF, startTime);
+          osc.frequency.exponentialRampToValueAtTime(endF, startTime + dur);
+          g.gain.setValueAtTime(0.001, startTime);
+          g.gain.linearRampToValueAtTime(gainVal * punch, startTime + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0008, startTime + dur + 0.04);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + dur + 0.05);
+        };
+
+        const playSnare = (toneF, noiseF, dur, noiseMix) => {
+          const osc = ctx.createOscillator();
+          const og = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(toneF, startTime);
+          osc.frequency.exponentialRampToValueAtTime(toneF * 0.45, startTime + dur * 0.6);
+          og.gain.setValueAtTime(gainVal * (1 - noiseMix * 0.4), startTime);
+          og.gain.exponentialRampToValueAtTime(0.0008, startTime + dur * 0.7);
+          osc.connect(og);
+          og.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + dur);
+
+          const src = ctx.createBufferSource();
+          src.buffer = getNoiseBuffer(ctx);
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'highpass';
+          flt.frequency.setValueAtTime(noiseF, startTime);
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(gainVal * noiseMix, startTime);
+          ng.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+          src.connect(flt);
+          flt.connect(ng);
+          ng.connect(ctx.destination);
+          src.start(startTime);
+          src.stop(startTime + dur + 0.02);
+        };
+
+        const playHat = (hpFreq, dur, volMul) => {
+          const src = ctx.createBufferSource();
+          src.buffer = getNoiseBuffer(ctx);
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'highpass';
+          flt.frequency.setValueAtTime(hpFreq, startTime);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(gainVal * volMul, startTime);
+          g.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+          src.connect(flt);
+          flt.connect(g);
+          g.connect(ctx.destination);
+          src.start(startTime);
+          src.stop(startTime + dur + 0.02);
+        };
+
+        if (bank === 1) {
+          // Drum 1: Kick / Snare / Rim / Clap
+          if (idx === 0) playKick(130, 42, 0.22, 1.35);
+          else if (idx === 1) playKick(110, 34, 0.28, 1.45);
+          else if (idx === 2) playKick(165, 48, 0.19, 1.35);
+          else if (idx === 3) playKick(95, 30, 0.34, 1.4);
+          else if (idx === 4) playKick(180, 62, 0.14, 1.15);
+          else if (idx === 5) playSnare(190, 1100, 0.18, 0.95);
+          else if (idx === 6) playSnare(220, 1500, 0.13, 0.9);
+          else if (idx === 7) playSnare(155, 850, 0.22, 0.95);
+          else if (idx === 8) playSnare(340, 2200, 0.07, 0.5);
+          else if (idx === 9) playSnare(260, 1400, 0.22, 1.15);
+          else if (idx === 10) playSnare(250, 1800, 0.16, 1.0);
+          else playSnare(240, 1200, 0.36, 1.1);
+        } else if (bank === 2) {
+          // Drum 2: Hi-Hats & Cymbals
+          if (idx === 0) playHat(7500, 0.055, 0.85);
+          else if (idx === 1) playHat(7000, 0.095, 0.85);
+          else if (idx === 2) playHat(6000, 0.08, 0.8);
+          else if (idx === 3) playHat(8500, 0.045, 0.9);
+          else if (idx === 4) playHat(6200, 0.18, 0.85);
+          else if (idx === 5) playHat(5800, 0.30, 0.85);
+          else if (idx === 6) playHat(5500, 0.46, 0.85);
+          else if (idx === 7) playHat(4200, 0.65, 1.05);
+          else if (idx === 8) playHat(5200, 0.50, 0.8);
+          else if (idx === 9) { playHat(6500, 0.35, 0.7); playKick(880, 860, 0.25, 0.55); }
+          else if (idx === 10) playHat(4800, 0.75, 1.1);
+          else playHat(3600, 0.62, 1.05);
+        } else {
+          // Drum 3: Taiko & Ele-Toms
+          const table = [
+            [95, 42, 0.42], [115, 50, 0.38], [138, 60, 0.34],
+            [165, 78, 0.30], [195, 92, 0.28], [230, 110, 0.25],
+            [270, 140, 0.20], [320, 165, 0.18],
+            [240, 75, 0.26], [310, 95, 0.24], [390, 120, 0.22], [520, 140, 0.22]
+          ];
+          const [sf, ef, d] = table[idx];
+          playKick(sf, ef, d, 1.35);
+        }
+      }
+
+function parseSingleTrackMml(trackStr) {
+        const events = [];
+        let tempo = 120;
+        let octave = 4;
+        let defaultLen = 4;
+        let volume = 12;
+        let waveform = 0;
+        let drumBank = 0;
+        let time = 0;
+
+        const clean = String(trackStr || '').toLowerCase();
+        let i = 0;
+        const len = clean.length;
+
+        const readNumber = () => {
+          let numStr = '';
+          while (i < len && clean[i] >= '0' && clean[i] <= '9') {
+            numStr += clean[i++];
+          }
+          return numStr ? parseInt(numStr, 10) : null;
+        };
+
+        const readLengthSeconds = () => {
+          const n = readNumber();
+          const baseDiv = n || defaultLen;
+          let stepBeats = 4 / Math.max(1, baseDiv);
+          let totalBeats = stepBeats;
+          while (i < len && clean[i] === '.') {
+            i++;
+            stepBeats *= 0.5;
+            totalBeats += stepBeats;
+          }
+          return totalBeats * (60 / tempo);
+        };
+
+        const noteMap = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+
+        while (i < len) {
+          const ch = clean[i];
+          if (/\s/.test(ch)) {
+            i++;
+            continue;
+          }
+
+          if (ch === 't') {
+            i++;
+            const v = readNumber();
+            if (v) tempo = Math.max(40, Math.min(300, v));
+          } else if (ch === 'o') {
+            i++;
+            const v = readNumber();
+            if (v !== null) octave = Math.max(1, Math.min(8, v));
+          } else if (ch === '>') {
+            i++;
+            octave = Math.min(8, octave + 1);
+          } else if (ch === '<') {
+            i++;
+            octave = Math.max(1, octave - 1);
+          } else if (ch === 'l') {
+            i++;
+            const v = readNumber();
+            if (v) defaultLen = Math.max(1, Math.min(64, v));
+          } else if (ch === 'v') {
+            i++;
+            const v = readNumber();
+            if (v !== null) volume = Math.max(0, Math.min(15, v));
+          } else if (ch === '@') {
+            i++;
+            if (clean[i] === 'd') {
+              i++;
+              const db = readNumber();
+              if (db >= 1 && db <= 3) drumBank = db;
+            } else {
+              if (clean[i] === 'w') i++;
+              const wv = readNumber();
+              if (wv !== null) {
+                waveform = Math.max(0, Math.min(20, wv));
+                drumBank = 0;
+              }
+            }
+          } else if (ch === 'r') {
+            i++;
+            const dur = readLengthSeconds();
+            time += dur;
+          } else if (ch === '[') {
+            // Chord block: [ceg]4
+            i++;
+            const chordNotes = [];
+            let tempOct = octave;
+            while (i < len && clean[i] !== ']') {
+              const c2 = clean[i];
+              if (c2 === 'o') {
+                i++;
+                const ov = readNumber();
+                if (ov !== null) tempOct = ov;
+              } else if (c2 === '>') {
+                i++; tempOct++;
+              } else if (c2 === '<') {
+                i++; tempOct--;
+              } else if (noteMap[c2] !== undefined) {
+                i++;
+                let semi = noteMap[c2];
+                if (clean[i] === '+' || clean[i] === '#') { semi++; i++; }
+                else if (clean[i] === '-') { semi--; i++; }
+                const midi = (tempOct + 1) * 12 + semi;
+                chordNotes.push({ midi, pitchIdx: ((semi % 12) + 12) % 12 });
+              } else {
+                i++;
+              }
+            }
+            if (clean[i] === ']') i++;
+            octave = tempOct;
+            let dur = readLengthSeconds();
+            while (i < len && clean[i] === '&') {
+              i++;
+              if (noteMap[clean[i]] !== undefined) i++;
+              if (clean[i] === '+' || clean[i] === '#' || clean[i] === '-') i++;
+              dur += readLengthSeconds();
+            }
+            for (const cn of chordNotes) {
+              events.push({
+                start: time,
+                duration: dur,
+                midi: cn.midi,
+                pitchIdx: cn.pitchIdx,
+                frequency: 440 * Math.pow(2, (cn.midi - 69) / 12),
+                volume,
+                waveform,
+                drumBank
+              });
+            }
+            time += dur;
+          } else if (noteMap[ch] !== undefined) {
+            i++;
+            let semi = noteMap[ch];
+            if (clean[i] === '+' || clean[i] === '#') { semi++; i++; }
+            else if (clean[i] === '-') { semi--; i++; }
+            const midi = (octave + 1) * 12 + semi;
+            const pitchIdx = ((semi % 12) + 12) % 12;
+            let dur = readLengthSeconds();
+
+            // Tie (&) handling
+            while (i < len && clean[i] === '&') {
+              i++;
+              if (clean[i] === 'o') { i++; const ov = readNumber(); if (ov !== null) octave = ov; }
+              if (noteMap[clean[i]] !== undefined) {
+                i++;
+                if (clean[i] === '+' || clean[i] === '#' || clean[i] === '-') i++;
+              }
+              dur += readLengthSeconds();
+            }
+
+            events.push({
+              start: time,
+              duration: dur,
+              midi,
+              pitchIdx,
+              frequency: 440 * Math.pow(2, (midi - 69) / 12),
+              volume,
+              waveform,
+              drumBank
+            });
+            time += dur;
+          } else {
+            i++;
+          }
+        }
+
+        return { events, tempo, totalDuration: time };
+      }
+
+function parseFullMml(mmlString) {
+        const tracks = String(mmlString || '').split(/\s*\/\s*/).filter(Boolean);
+        let allEvents = [];
+        let detectedTempo = 120;
+        tracks.forEach((tr, idx) => {
+          const parsed = parseSingleTrackMml(tr);
+          if (idx === 0) detectedTempo = parsed.tempo;
+          allEvents = allEvents.concat(parsed.events);
+        });
+        return { events: allEvents, tempo: detectedTempo };
+      }
+  function stop(){
+    activeSources.forEach(node=>{try{node.stop();}catch(e){}}); activeSources=[];
+    if(audioCtx && audioCtx.state!=='closed'){ try{audioCtx.close();}catch(e){} }
+    audioCtx=null; noiseBuffer=null;
+  }
+  async function play(mml, options={}){
+    stop();
+    const ctx=getAudioCtx();
+    if(ctx.state==='suspended') await ctx.resume();
+    const parsed=parseFullMml(mml);
+    if(!parsed.events.length) throw new Error('No playable notes found in MML.');
+    const volume=Math.max(0,Math.min(2,Number(options.volume ?? 1)));
+    masterVolume=volume;
+    const start=ctx.currentTime+0.06;
+    let end=0;
+    for(const ev of parsed.events){
+      if(ev.volume<=0) continue;
+      const at=start+ev.start;
+      if(ev.drumBank>0) playDrumAt(ctx,ev.drumBank,ev.pitchIdx,at,0.28*(ev.volume/15)*masterVolume);
+      else if(ev.frequency>0) playToneAt(ctx,ev.frequency,at,ev.duration,ev.waveform,0.24*(ev.volume/15)*masterVolume);
+      end=Math.max(end,ev.start+ev.duration);
+    }
+    return {duration:end, tempo:parsed.tempo, stop};
+  }
+  root.MMLPlayer={play,stop,parse:parseFullMml,version:'1.0.0'};
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+    </script>
+
+    <script>
         /* ============================================================
-   効果音＆本家風BGMエンジン (Web Audio API)
+   効果音エンジン（Web Audio API）
 ============================================================ */
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let bgmEnabled = true;
 let isMusicPlaying = false;
 let bgmTimer = null;
-let currentBgmStep = 0;
 
-// ボリューム調整
-const bgmMasterGain = audioCtx.createGain();
-bgmMasterGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-bgmMasterGain.connect(audioCtx.destination);
+// my-song.js の曲データをHTML内に直接組み込み（外部JSファイル不要）
+    const SONG_MML = "t130 @w7 v7 l16 o4 g16 r8. g+16 r16 a16 r4r16 g+16 r8. d16 r16 e16 r16 d16 r16 e16 r2r16 g16 r8. g+16 r16 a16 r4r16 g+16 r8. b16 r16 a+16 r16 a16 r16 g16 / t130 @w6 v4 l16 r1r1r1r2r8 o5 e16 r16 o4 b16 r16 g8 / t130 @w16 v5 l16 o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16";
+        function playSong(options) { return MMLPlayer.play(SONG_MML, options || {}); }
+        function stopSong() { MMLPlayer.stop(); }
 
-    // クリック等でAudioContextを開始＆BGMループ起動（修正）
-    function ensureAudioRunning() {
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume().then(() => {
-                if (!isMusicPlaying && bgmEnabled) startBgmLoop();
-            });
-        } else {
-            if (!isMusicPlaying && bgmEnabled) startBgmLoop();
-        }
+function stopBgmLoop() {
+    if (bgmTimer !== null) {
+        clearTimeout(bgmTimer);
+        bgmTimer = null;
     }
+    isMusicPlaying = false;
+    if (window.MMLPlayer) stopSong();
+}
 
-    // ★ 追加：画面をクリック／タップ、またはキー入力した瞬間にBGMを開始
-    const initAudioOnUserGesture = () => {
-        ensureAudioRunning();
-        window.removeEventListener('pointerdown', initAudioOnUserGesture);
-        window.removeEventListener('keydown', initAudioOnUserGesture);
-    };
-    window.addEventListener('pointerdown', initAudioOnUserGesture);
-    window.addEventListener('keydown', initAudioOnUserGesture);
+function startBgmLoop() {
+    if (!bgmEnabled || isMusicPlaying) return;
+    if (!window.MMLPlayer) {
+        console.error('MMLPlayer library is not loaded.');
+        return;
+    }
+    isMusicPlaying = true;
+    playSong({ volume: 0.72 }).then((result) => {
+        bgmTimer = setTimeout(() => {
+            bgmTimer = null;
+            isMusicPlaying = false;
+            if (bgmEnabled) startBgmLoop();
+        }, Math.max(0, result.duration * 1000 + 25));
+    }).catch((error) => {
+        isMusicPlaying = false;
+        console.error('BGM playback failed:', error);
+    });
+}
+
+function ensureAudioRunning() {
+    if (bgmEnabled && !isMusicPlaying) startBgmLoop();
+}
+
+// 最初のユーザー操作でブラウザの音声再生を許可し、BGMを開始
+const initAudioOnUserGesture = () => {
+    ensureAudioRunning();
+    window.removeEventListener('pointerdown', initAudioOnUserGesture);
+    window.removeEventListener('keydown', initAudioOnUserGesture);
+};
+window.addEventListener('pointerdown', initAudioOnUserGesture);
+window.addEventListener('keydown', initAudioOnUserGesture);
 
 function toggleBGM(e) {
     if (e) e.stopPropagation();
     bgmEnabled = !bgmEnabled;
     const btn = document.getElementById('bgm-toggle-btn');
     if (bgmEnabled) {
-        btn.innerText = "🎵 BGM: ON";
-        bgmMasterGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        btn.innerText = '🎵 BGM: ON';
         ensureAudioRunning();
     } else {
-        btn.innerText = "🔇 BGM: OFF";
-        bgmMasterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        btn.innerText = '🔇 BGM: OFF';
+        stopBgmLoop();
     }
 }
-
-// マリンバ／木琴風のぽこぽこした音
-function playMarimba(freq, time, vol = 0.22, duration = 0.18) {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, time);
-    gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(vol, time + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-    osc.connect(gain); gain.connect(bgmMasterGain);
-    osc.start(time); osc.stop(time + duration);
-}
-
-// ウクレレ風のコードストローク（ポロロン♪）
-function playUkuleleChord(freqs, time, vol = 0.15) {
-    freqs.forEach((freq, i) => {
-        const strumTime = time + i * 0.014;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, strumTime);
-        gain.gain.setValueAtTime(0.0001, strumTime);
-        gain.gain.linearRampToValueAtTime(vol, strumTime + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0001, strumTime + 0.28);
-        osc.connect(gain); gain.connect(bgmMasterGain);
-        osc.start(strumTime); osc.stop(strumTime + 0.3);
-    });
-}
-
-// 本家特有の軽快なウクレレ＆マリンバループ（BPM約140、16拍サイクル）
-const CHORD_NOTES = {
-    C:  [261.63, 329.63, 392.00, 523.25], // ド・ミ・ソ・ド
-    G:  [196.00, 246.94, 293.66, 392.00], // ソ・シ・レ・ソ
-    Am: [220.00, 261.63, 329.63, 440.00], // ラ・ド・ミ・ラ
-    F:  [174.61, 220.00, 261.63, 349.23]  // ファ・ラ・ド・ファ
-};
-const bgmChords = ['C', 'C', 'G', 'G', 'Am', 'Am', 'F', 'G'];
-const bgmMelody = [
-    523.25, 659.25, 783.99, 659.25, 587.33, 493.88, 392.00, 493.88,
-    440.00, 523.25, 659.25, 523.25, 349.23, 440.00, 392.00, null
-];
-
-    function startBgmLoop() {
-        isMusicPlaying = true;
-        const stepTime = 260; // ← 速度を半分に変更（数値を2倍）
-
-        bgmTimer = setInterval(() => {
-            if (!bgmEnabled) return;
-            const now = audioCtx.currentTime;
-            const chordIdx = Math.floor(currentBgmStep / 2) % bgmChords.length;
-
-            // 2拍ごとにコードストローク（ウクレレ）
-            if (currentBgmStep % 2 === 0) {
-                playUkuleleChord(CHORD_NOTES[bgmChords[chordIdx]], now, 0.16);
-            }
-            // メロディ（マリンバ）
-            const melNote = bgmMelody[currentBgmStep % bgmMelody.length];
-            if (melNote) {
-                playMarimba(melNote, now, 0.22, 0.32); // テンポに合わせて音の余韻を延長
-            }
-
-            currentBgmStep = (currentBgmStep + 1) % 16;
-        }, stepTime);
-    }
 
 // 単音再生（SE用）
 function playTone(freq, type, duration, startGain = 0.15) {
