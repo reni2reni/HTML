@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HTML App Launcher</title>
+<!-- ZIP作成用ライブラリ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -26,20 +28,53 @@
   button {
     background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
     padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    transition: all 0.2s;
   }
   button:hover { background: #334155; border-color: #38bdf8; }
   #status { font-size: 0.85rem; color: #94a3b8; margin-bottom: 20px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
   .card {
     background: #1e293b; border: 1px solid #334155; border-radius: 12px;
     padding: 20px; text-decoration: none; color: inherit;
     display: flex; flex-direction: column; justify-content: space-between;
     transition: transform 0.2s, border-color 0.2s;
+    cursor: pointer;
   }
   .card:hover { transform: translateY(-4px); border-color: #38bdf8; }
   .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; color: #f1f5f9; }
-  .card-file { font-size: 0.8rem; color: #94a3b8; font-family: monospace; }
-  .badge { margin-top: 14px; font-size: 0.75rem; color: #38bdf8; }
+  .card-file { font-size: 0.8rem; color: #94a3b8; font-family: monospace; word-break: break-all; }
+  
+  .card-footer {
+    margin-top: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge { font-size: 0.8rem; color: #38bdf8; }
+  
+  /* ダウンロードボタンのスタイル */
+  .dl-btn {
+    background: #0284c7;
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.2s;
+  }
+  .dl-btn:hover { background: #38bdf8; }
+  .dl-btn:disabled {
+    background: #475569;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
 </style>
 </head>
 <body>
@@ -75,12 +110,94 @@ function escapeHtml(str) {
   })[m]);
 }
 
+// 関連ファイルを含めてZIP作成＆ダウンロード
+async function downloadAsZip(htmlUrl, fileName, btn) {
+  const originalText = btn.textContent;
+  btn.textContent = '解析中...';
+  btn.disabled = true;
+
+  try {
+    const zip = new JSZip();
+    const pageUrl = new URL(htmlUrl, location.href);
+    const basePath = pageUrl.pathname.replace(/\/[^\/]*$/, '/');
+
+    // 1. HTML本体を取得
+    const res = await fetch(htmlUrl);
+    if (!res.ok) throw new Error('HTMLファイルの取得に失敗しました');
+    const htmlText = await res.text();
+    zip.file(fileName, htmlText);
+
+    // 2. HTML内のリンク・リソース（CSS, JS, 画像, メディア）を抽出
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlText, 'text/html');
+    const elements = doc.querySelectorAll('script[src], link[href], img[src], audio[src], video[src], source[src]');
+
+    const assetUrls = new Set();
+    for (const el of elements) {
+      const attr = el.hasAttribute('src') ? 'src' : 'href';
+      const rawSrc = el.getAttribute(attr);
+      if (!rawSrc || rawSrc.startsWith('data:') || rawSrc.startsWith('#') || rawSrc.startsWith('javascript:')) {
+        continue;
+      }
+      try {
+        const resolved = new URL(rawSrc, pageUrl);
+        // 同一ドメインかつ同階層・下層の相対ファイルのみ対象
+        if (resolved.origin === pageUrl.origin && resolved.pathname.startsWith(basePath)) {
+          assetUrls.add(resolved.href);
+        }
+      } catch (e) {}
+    }
+
+    // 3. 関連リソースを取得してZIPにフォルダ階層ごと格納
+    let count = 0;
+    for (const assetHref of assetUrls) {
+      count++;
+      btn.textContent = `DL中(${count}/${assetUrls.size})...`;
+      try {
+        const assetUrl = new URL(assetHref);
+        // ベースディレクトリ以降の相対パスを取り出す
+        const relativePath = decodeURIComponent(assetUrl.pathname.slice(basePath.length));
+        if (!relativePath || relativePath === fileName) continue;
+
+        const assetRes = await fetch(assetHref);
+        if (assetRes.ok) {
+          const blob = await assetRes.blob();
+          zip.file(relativePath, blob);
+        }
+      } catch (err) {
+        console.warn('スキップしたファイル:', assetHref, err);
+      }
+    }
+
+    // 4. ZIPを生成して保存
+    btn.textContent = '圧縮中...';
+    const content = await zip.generateAsync({ type: 'blob' });
+    const zipName = fileName.replace(/\.[^.]+$/, '') + '.zip';
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(content);
+    a.download = zipName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+
+    btn.textContent = '完了!';
+    setTimeout(() => {
+      btn.textContent = originalText;
+      btn.disabled = false;
+    }, 1500);
+
+  } catch (err) {
+    alert('ダウンロードに失敗しました: ' + err.message);
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
+}
+
 async function loadFromSitemap() {
   grid.innerHTML = '';
   statusEl.textContent = 'ファイル一覧を読み込み中...';
 
   try {
-    // 同じサーバー内の sitemap.xml を取得（外部APIを使わないためブロックされない）
     const basePath = location.pathname.replace(/\/[^\/]*$/, '/');
     const res = await fetch(basePath + 'sitemap.xml?t=' + Date.now());
     if (!res.ok) throw new Error('sitemap.xml がまだ生成されていません（_config.yml追加後1〜2分お待ちください）');
@@ -108,17 +225,32 @@ async function loadFromSitemap() {
       const fileName = decodeURIComponent(url.split('/').pop());
       const title = await fetchPageTitle(url, fileName);
 
-      const card = document.createElement('a');
+      const card = document.createElement('div');
       card.className = 'card';
-      card.href = url;
-      card.target = '_blank';
+      
+      // カードクリックでアプリ起動
+      card.addEventListener('click', () => {
+        window.open(url, '_blank');
+      });
+
       card.innerHTML = `
         <div>
           <div class="card-title">${escapeHtml(title)}</div>
           <div class="card-file">${escapeHtml(fileName)}</div>
         </div>
-        <div class="badge">クリックして起動 →</div>
+        <div class="card-footer">
+          <span class="badge">起動 →</span>
+          <button class="dl-btn" title="関連ファイルを含めてZIP保存">DL →</button>
+        </div>
       `;
+
+      // DLボタンクリック時のイベント（カードのクリック伝播を防止）
+      const dlBtn = card.querySelector('.dl-btn');
+      dlBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        downloadAsZip(url, fileName, dlBtn);
+      });
+
       grid.appendChild(card);
     }
   } catch (err) {
