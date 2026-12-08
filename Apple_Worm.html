@@ -944,7 +944,7 @@ let isMusicPlaying = false;
 let bgmTimer = null;
 
 // my-song.js の曲データをHTML内に直接組み込み（外部JSファイル不要）
-    const SONG_MML = "t130 @w7 v4 l16 o4 g16 r8. g+16 r16 a16 r4r16 g+16 r8. d16 r16 e16 r16 d16 r16 e16 r2r16 g16 r8. g+16 r16 a16 r4r16 g+16 r8. b16 r16 a+16 r16 a16 r16 g16 / t130 @w6 v2 l16 r1r1r1r2r8 o5 e16 r16 o4 b16 r16 g8 / t130 @w16 v3 l16 o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16";
+    const SONG_MML = "t130 @w7 v4 l16 o4 g16 r8. g+16 r16 a16 r4r16 g+16 r8. d16 r16 e16 r16 d16 r16 e16 r2r16 g16 r8. g+16 r16 a16 r4r16 g+16 r8. b16 r16 a+16 r16 a16 r16 g16 r2r16 g16 r8. g+16 r16 a16 r4r16 g+16 r8. d16 r16 e16 r16 d16 r16 e16 r2r16 g16 r8. g+16 r16 a16 r4r16 g+16 r8. b16 r16 a+16 r16 a16 r16 g16 / t130 @w6 v2 l16 r1r1r1r2r8 o5 e16 r16 o4 b16 r16 g8 r1r1r1r2r8 o5 e16 r16 o4 b16 r16 g8 / t130 @w16 v3 l16 o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16 r8. o3 c16 r8. o2 g16";
         function playSong(options) { return MMLPlayer.play(SONG_MML, options || {}); }
         function stopSong() { MMLPlayer.stop(); }
 
