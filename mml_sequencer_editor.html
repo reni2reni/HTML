@@ -25,8 +25,8 @@
 
     @media (max-width: 640px) {
       :root {
-        --key-w: 92px;
-        --cell-w: 30px;
+        --key-w: 74px;
+        --cell-w: 32px;
         --row-h: 28px;
       }
     }
@@ -45,7 +45,7 @@
       background: var(--bg-app);
       color: var(--text-main);
       font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
-      font-size: 13px;
+      font-size: 12.5px;
       user-select: none;
     }
 
@@ -63,15 +63,15 @@
       background: #1e293b;
       color: var(--text-main);
       border: 1px solid var(--border-accent);
-      border-radius: 7px;
-      padding: 6px 10px;
-      font-size: 12px;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11.5px;
       font-weight: 700;
-      line-height: 1.2;
+      line-height: 1.15;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       white-space: nowrap;
       transition: background 0.12s, transform 0.06s, border-color 0.12s;
     }
@@ -129,50 +129,52 @@
       background: #0f172a;
       color: #f8fafc;
       border: 1px solid var(--border-accent);
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 12px;
+      border-radius: 5px;
+      padding: 4px 6px;
+      font-size: 11.5px;
       font-family: inherit;
     }
 
-    /* 1. Header */
+    /* 1. Compact Header */
     .app-header {
       flex: 0 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 8px 12px;
+      gap: 6px;
+      padding: 5px 8px;
       background: var(--bg-header);
       border-bottom: 1px solid var(--border-strong);
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .app-header::-webkit-scrollbar { display: none; }
 
     .brand-area {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
+      flex: 0 1 auto;
     }
 
     .brand-title {
-      font-size: 15px;
+      font-size: 13.5px;
       font-weight: 800;
       color: #6ee7b7;
-      letter-spacing: 0.02em;
+      letter-spacing: 0.01em;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .current-song-badge {
-      font-size: 11px;
-      padding: 2px 7px;
+      font-size: 10.5px;
+      padding: 2px 6px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.15);
       border: 1px solid rgba(56, 189, 248, 0.4);
       color: #7dd3fc;
-      max-width: 140px;
+      max-width: 105px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -181,17 +183,17 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
+      gap: 4px;
+      flex: 0 0 auto;
     }
 
-    /* 2. Transport Bar */
+    /* 2. Single-Line Transport Bar */
     .transport-bar {
       flex: 0 0 auto;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 4px;
+      padding: 4px 8px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border-subtle);
       overflow-x: auto;
@@ -202,29 +204,31 @@
     .control-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       background: #1e293b;
       border: 1px solid var(--border-strong);
-      border-radius: 7px;
-      padding: 3px 7px;
-      font-size: 11.5px;
+      border-radius: 6px;
+      padding: 2px 5px;
+      font-size: 11px;
       color: #cbd5e1;
       white-space: nowrap;
+      flex: 0 0 auto;
     }
     .control-pill input, .control-pill select {
-      padding: 3px 5px;
+      padding: 2px 4px;
       border: 1px solid #475569;
       background: #0f172a;
       font-weight: 700;
+      font-size: 11px;
     }
 
-    /* 3. Part Tabs */
+    /* 3. Compact Part Tabs */
     .part-tabs-bar {
       flex: 0 0 auto;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 4px;
+      padding: 4px 8px;
       background: #0b1120;
       border-bottom: 1px solid var(--border-subtle);
       overflow-x: auto;
@@ -235,14 +239,355 @@
     .part-tab {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 8px;
+      gap: 4px;
+      padding: 4px 7px;
+      border-radius: 7px;
       border: 1px solid var(--border-strong);
       background: #1e293b;
       color: var(--text-muted);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
+      flex: 0 0 auto;
+    }
+
+    .part-tab.active {
+      background: var(--accent-blue);
+      border-color: #60a5fa;
+      color: #ffffff;
+      box-shadow: 0 1px 6px rgba(37, 99, 235, 0.45);
+    }
+
+    .part-enable-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.55);
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    .part-enable-wrap input {
+      margin: 0;
+      width: 12px;
+      height: 12px;
+      accent-color: #34d399;
+      cursor: pointer;
+    }
+
+    /* 4. Compact Part Subbar & Touch Mode Bar */
+    .part-subbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 4px 8px;
+      background: var(--bg-sub);
+      border-bottom: 1px solid var(--border-strong);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .part-subbar::-webkit-scrollbar { display: none; }
+
+    .part-params {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+
+    .touch-modes {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      background: #090d16;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      flex: 0 0 auto;
+    }
+
+    .mode-btn {
+      padding: 4px 6px;
+      font-size: 10.5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 5px;
+    }
+
+    .mode-btn.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    .pc-hint {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    @media (max-width: 1024px) {
+      .pc-hint { display: none; }
+    }
+
+    /* 5. Piano Roll Area (Takes majority of viewport height) */
+    .roll-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
+      background: #090d16;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .roll-wrap.scroll-mode-active .roll-cell,
+    .roll-wrap.scroll-mode-active .note-bar,
+    .roll-wrap.scroll-mode-active .resize-handle {
+      touch-action: pan-x pan-y;
+    }
+
+    .roll-wrap:not(.scroll-mode-active) .roll-cell,
+    .roll-wrap:not(.scroll-mode-active) .note-bar,
+    .roll-wrap:not(.scroll-mode-active) .resize-handle {
+      touch-action: none;
+    }
+
+    .roll-grid-container {
+      position: relative;
+      display: inline-block;
+      min-width: 100%;
+    }
+
+    .roll-ruler {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      height: 24px;
+      background: #1e293b;
+      border-bottom: 1px solid var(--border-accent);
+      touch-action: manipulation;
+    }
+
+    .ruler-corner {
+      position: sticky;
+      left: 0;
+      z-index: 25;
+      width: var(--key-w);
+      min-width: var(--key-w);
+      height: 24px;
+      background: #1e293b;
+      border-right: 1px solid var(--border-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .ruler-cells {
+      display: flex;
+    }
+
+    .ruler-step {
+      width: var(--cell-w);
+      min-width: var(--cell-w);
+      height: 24px;
+      border-right: 1px solid #334155;
+      font-size: 10px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ruler-step.bar-start {
+      border-left: 2px solid #60a5fa;
+      color: #f8fafc;
+      font-weight: 800;
+      background: rgba(59, 130, 246, 0.16);
+    }
+
+    .ruler-step.beat-start {
+      border-left: 1px solid #64748b;
+    }
+
+    .roll-row {
+      display: flex;
+      height: var(--row-h);
+      border-bottom: 1px solid #162033;
+    }
+
+    .roll-key {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      width: var(--key-w);
+      min-width: var(--key-w);
+      height: var(--row-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5px;
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      border-right: 1px solid var(--border-accent);
+      border-bottom: 1px solid #1e293b;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .roll-key.white-key {
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+    .roll-key.black-key {
+      background: #0f172a;
+      color: #94a3b8;
+    }
+    .roll-key.c-key {
+      background: #26354d;
+      color: #60a5fa;
+      font-weight: 800;
+    }
+    .roll-key.drum-key {
+      background: #1a2438;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 10px;
+    }
+    .roll-key-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .roll-cells {
+      display: flex;
+      position: relative;
+    }
+
+    .roll-cell {
+      width: var(--cell-w);
+      min-width: var(--cell-w);
+      height: var(--row-h);
+      border-right: 1px solid #162033;
+      position: relative;
+      cursor: crosshair;
+    }
+
+    .roll-cell.black-row {
+      background: rgba(15, 23, 42, 0.58);
+    }
+    .roll-cell.bar-start {
+      border-left: 2px solid #3b82f6;
+    }
+    .roll-cell.beat-start {
+      border-left: 1px solid #2c3e5a;
+    }
+    .roll-cell:hover {
+      background: rgba(96, 165, 250, 0.16);
+    }
+
+    .note-bar {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 1px;
+      border-radius: 5px;
+      z-index: 6;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding-left: 4px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #ffffff;
+      overflow: hidden;
+      white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+    }
+
+    .note-bar.part-melody { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+    .note-bar.part-chord  { background: linear-gradient(90deg, #059669, #10b981); }
+    .note-bar.part-bass   { background: linear-gradient(90deg, #d97706, #f59e0b); }
+    .note-bar.part-drum1  { background: linear-gradient(90deg, #dc2626, #ef4444); }
+    .note-bar.part-drum2  { background: linear-gradient(90deg, #7c3aed, #8b5cf6); }
+    .note-bar.part-drum3  { background: linear-gradient(90deg, #db2777, #ec4899); }
+
+    .resize-handle {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 11px;
+      background: rgba(255, 255, 255, 0.3);
+      border-left: 1px solid rgba(0, 0, 0, 0.45);
+      border-radius: 0 4px 4px 0;
+      cursor: ew-resize;
+    }
+
+    .playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #facc15;
+      box-shadow: 0 0 8px #facc15;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    /* 6. Compact Footer */
+    .app-footer {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 5px 8px;
+      background: var(--bg-header);
+      border-top: 1px solid var(--border-strong);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .app-footer::-webkit-scrollbar { display: none; }
+
+    .mml-bar-wrap {
+      flex: 1 1 120px;
+      min-width: 90px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mml-preview-box {
+      flex: 1 1 auto;
+      min-width: 0;
+      background: #090d16;
+      color: #38bdf8;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      padding: 5px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .footer-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
       flex: 0 0 auto;
     }
 
@@ -1553,8 +1898,8 @@
       function getCellDimensions() {
         const isMobile = window.innerWidth <= 640;
         return {
-          keyW: isMobile ? 92 : 132,
-          cellW: isMobile ? 30 : 28,
+          keyW: isMobile ? 74 : 132,
+          cellW: isMobile ? 32 : 28,
           rowH: isMobile ? 28 : 24
         };
       }
@@ -2080,12 +2425,13 @@
         // Key preview
         const keyEl = e.target.closest('.roll-key');
         if (keyEl) {
+          e.preventDefault();
           const pitch = Number(keyEl.dataset.keyPitch);
           previewSingleNote(state.activePart, pitch, 1);
           return;
         }
 
-        // Scroll mode (for mobile touch scrolling)
+        // Scroll mode allows native touch scrolling on the roll container
         if (state.touchMode === 'scroll' && e.pointerType === 'touch') {
           return;
         }
@@ -2123,11 +2469,13 @@
 
           previewSingleNote(state.activePart, note.pitch, note.len);
 
+          const isResizeHandle = Boolean(e.target.closest('.resize-handle'));
           const barRect = noteBar.getBoundingClientRect();
-          const isRightEdge = (e.clientX - barRect.left) >= (barRect.width - 10);
-          const isResize = !def.isDrum && (state.touchMode === 'resize' || e.ctrlKey || e.metaKey || isRightEdge);
+          const isRightEdge = (e.clientX - barRect.left) >= (barRect.width - 11);
+          const isResize = !def.isDrum && (state.touchMode === 'resize' || isResizeHandle || e.ctrlKey || e.metaKey || isRightEdge);
 
           state.dragState = {
+            pointerId: e.pointerId,
             type: isResize ? 'resize' : 'move',
             note,
             startX: e.clientX,
@@ -2152,7 +2500,8 @@
 
           if (!def.isDrum) {
             state.dragState = {
-              type: 'create-resize',
+              pointerId: e.pointerId,
+              type: state.touchMode === 'resize' ? 'resize' : 'create-resize',
               note: newNote,
               startStep: step,
               hasMoved: false
@@ -2165,6 +2514,7 @@
 
       window.addEventListener('pointermove', e => {
         if (!state.dragState) return;
+        if (state.dragState.pointerId !== undefined && e.pointerId !== state.dragState.pointerId) return;
         const ds = state.dragState;
         const def = PART_DEFS[state.activePart];
         const { keyW, cellW } = getCellDimensions();
@@ -2199,8 +2549,9 @@
         }
       });
 
-      window.addEventListener('pointerup', () => {
+      window.addEventListener('pointerup', e => {
         if (!state.dragState) return;
+        if (state.dragState.pointerId !== undefined && e.pointerId !== state.dragState.pointerId) return;
         const ds = state.dragState;
         if (ds.hasMoved) {
           if (ds.snapBefore) {
@@ -2211,6 +2562,12 @@
           }
           saveAutoDraft();
         }
+        state.dragState = null;
+      });
+
+      window.addEventListener('pointercancel', e => {
+        if (!state.dragState) return;
+        if (state.dragState.pointerId !== undefined && e.pointerId !== state.dragState.pointerId) return;
         state.dragState = null;
       });
 
@@ -2647,6 +3004,7 @@
         if (!btn) return;
         state.touchMode = btn.dataset.mode;
         document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+        rollWrapEl.classList.toggle('scroll-mode-active', state.touchMode === 'scroll');
       });
 
       document.getElementById('btnToggleLang').addEventListener('click', () => {
