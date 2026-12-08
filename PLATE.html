@@ -77,7 +77,9 @@
             border-radius: 10px;
             border: 1px solid #e9ecef;
             transition: all 0.2s ease;
+            cursor: pointer; /* ← この行を追加 */
         }
+
 
         .color-card:hover {
             transform: translateY(-2px);
@@ -334,6 +336,23 @@
                 info.appendChild(code);
                 card.appendChild(swatch);
                 card.appendChild(info);
+
+                /* --- ここから追加 --- */
+                card.addEventListener('click', () => {
+                    const hexCode = color.code.toUpperCase();
+                    navigator.clipboard.writeText(hexCode).then(() => {
+                        const originalText = code.textContent;
+                        code.textContent = 'COPIED!';
+                        code.style.color = '#e76f51'; // コピー時の文字色
+
+                        setTimeout(() => {
+                            code.textContent = originalText;
+                            code.style.color = '';
+                        }, 1000);
+                    });
+                });
+                /* --- ここまで追加 --- */
+
                 grid.appendChild(card);
             });
 
