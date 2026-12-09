@@ -2298,6 +2298,20 @@
           <button type="button" class="btn-run" id="btnMmlSeqPlay">▶ エディタ試聴</button>
           <button type="button" class="btn-stop" id="btnMmlSeqStop">■ 停止</button>
           <label>テンポ(BPM)<input type="number" id="mmlSeqTempo" min="40" max="300" value="120" style="width:56px;"></label>
+          <label>マスター音量
+            <select id="mmlSeqMasterVolume">
+              <option value="10">10 (最大)</option>
+              <option value="9">9</option>
+              <option value="8" selected>8 (標準)</option>
+              <option value="7">7</option>
+              <option value="6">6</option>
+              <option value="5">5</option>
+              <option value="4">4</option>
+              <option value="3">3</option>
+              <option value="2">2</option>
+              <option value="1">1 (最小)</option>
+            </select>
+          </label>
           <label>小節数
             <select id="mmlSeqBars">
               <option value="1">1小節</option>

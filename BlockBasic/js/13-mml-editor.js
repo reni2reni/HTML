@@ -104,6 +104,7 @@
   const MAX_HISTORY = 40;
 
   const tempoEl = document.getElementById('mmlSeqTempo');
+  const masterVolEl = document.getElementById('mmlSeqMasterVolume'); // ★追加
   const barsEl = document.getElementById('mmlSeqBars');
   const waveEl = document.getElementById('mmlPartWaveform');
   const volEl = document.getElementById('mmlPartVolume');
@@ -367,12 +368,15 @@
 
     if (!notes.length) return '';
 
-    // ★ ミュート時は音量を 0 (v0) として出力（演奏は無音、コードと音符は完全保持）
-    const outputVol = pData.mute ? 0 : (pData.volume || 11);
+    // ★ エディタ上部のマスターボリューム（1〜10）を取得し、各パートの音量(1〜15)に比例配分する
+    const masterVol10 = masterVolEl ? (Number(masterVolEl.value) || 8) : 8;
+    const baseVol15 = pData.mute ? 0 : (Number(pData.volume) || Number(def.defaultVol) || 11);
+    // 1〜15の範囲にスケーリング
+    const scaledVol = pData.mute ? 0 : Math.max(1, Math.min(15, Math.round(baseVol15 * (masterVol10 / 10))));
 
     const header = def.isDrum
-      ? `t${seqState.tempo} @d${def.drumBank} v${outputVol} o4 l16`
-      : `t${seqState.tempo} @w${pData.waveform} v${outputVol} l16`;
+      ? `t${seqState.tempo} @d${def.drumBank} v${scaledVol} o4 l16`
+      : `t${seqState.tempo} @w${pData.waveform} v${scaledVol} l16`;
 
     if (def.isDrum) {
       const byStep = new Map();
@@ -448,8 +452,13 @@
     const en = isEn();
     const order = ['melody', 'chord', 'bass', 'drum1', 'drum2', 'drum3'];
     const compiled = order.map(compilePartToMml).filter(Boolean);
+    if (!compiled.length) {
+      previewCodeEl.textContent = en ? '(No notes placed)' : '(ノートが配置されていません)';
+      return '';
+    }
+    // 各パートのヘッダーに音量が内包されるため、結合するだけでOK
     const result = compiled.join(' / ');
-    previewCodeEl.textContent = result || (en ? '(No notes placed)' : '(ノートが配置されていません)');
+    previewCodeEl.textContent = result;
     return result;
   }
 
@@ -467,6 +476,7 @@
 
     const tracks = raw.split(/\s*\/\s*/).filter(Boolean);
     let detectedTempo = 120;
+    let detectedMasterVol = 8;
     let maxEndStep = 32;
     const melodicSlots = ['melody', 'chord', 'bass'];
     let melodicIdx = 0;
@@ -474,6 +484,7 @@
     tracks.forEach((tr, idx) => {
       const lower = tr.toLowerCase();
       const tMatch = lower.match(/t(\d+)/);
+      const vMasterMatch = lower.match(/^v(\d+)/);
       if (tMatch && idx === 0) detectedTempo = Math.max(40, Math.min(300, Number(tMatch[1]) || 120));
 
       const dMatch = lower.match(/@d([1-3])/);
@@ -517,6 +528,7 @@
 
     seqState.tempo = detectedTempo;
     tempoEl.value = String(detectedTempo);
+    if (masterVolEl) masterVolEl.value = String(detectedMasterVol);
     const neededBars = maxEndStep <= 16 ? 1 : maxEndStep <= 32 ? 2 : maxEndStep <= 64 ? 4 : 8;
     seqState.bars = neededBars;
     barsEl.value = String(neededBars);
@@ -887,6 +899,13 @@
     tempoEl.value = String(seqState.tempo);
     compileAllMml();
   });
+
+  if (masterVolEl) {
+    masterVolEl.addEventListener('change', () => {
+      pushHistory();
+      compileAllMml();
+    });
+  }
 
   barsEl.addEventListener('change', () => {
     pushHistory();
