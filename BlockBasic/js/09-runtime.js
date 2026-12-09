@@ -604,323 +604,319 @@
 function playToneAt(ctx, frequency, start, duration, tailSeconds, waveform, volume = 0.22) {
   if (!(frequency > 0) || !(duration > 0)) return;
   const freq = Math.max(1, Math.min(20000, frequency));
-
-  // ★実際の音の減衰・持続時間を余音(tailSeconds)に基づいて決定
-  const actualTail = Math.max(0.005, tailSeconds);
-  const stop = start + actualTail;
-
+  const dur = Math.max(0.005, duration);
+  const end = start + dur;
+  const safeTail = Math.max(0.01, Number.isFinite(tailSeconds) ? tailSeconds : 0.05);
+  const stop = end + safeTail;
   const inst = (typeof waveform === 'object' && waveform !== null)
     ? waveform
     : (INSTRUMENT_DEFS.find(d => d.oscType === waveform) || INSTRUMENT_DEFS.find(d => d.id === Number(waveform)) || INSTRUMENT_DEFS[0]);
   const kind = inst.kind || 'basic';
 
-      if (kind === 'noise') {
-        const src = ctx.createBufferSource();
-        src.buffer = getDrumNoiseBuffer(ctx);
-        src.loop = true;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(Math.min(14000, Math.max(250, freq * 2.5)), start);
-        filter.Q.setValueAtTime(1.2, start);
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 0.85, Math.min(end, start + 0.006));
-        gain.gain.setValueAtTime(volume * 0.75, end);
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
-        src.start(start); src.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'noise') {
+    const src = ctx.createBufferSource();
+    src.buffer = getDrumNoiseBuffer(ctx);
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(Math.min(14000, Math.max(250, freq * 2.5)), start);
+    filter.Q.setValueAtTime(1.2, start);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 0.85, Math.min(end, start + 0.006));
+    gain.gain.setValueAtTime(volume * 0.75, end);
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(start); src.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'perc') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(Math.min(900, freq * 1.45), start);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(32, freq * 0.42), Math.min(stop, start + Math.min(0.28, duration + 0.08)));
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 1.35, start + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0001, Math.min(stop, start + Math.max(0.12, duration + tailSeconds * 0.6)));
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(start); osc.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'perc') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(Math.min(900, freq * 1.45), start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(32, freq * 0.42), Math.min(stop, start + Math.min(0.28, duration + 0.08)));
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 1.35, start + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, Math.min(stop, start + Math.max(0.12, duration + tailSeconds * 0.6)));
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'sfx') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, start);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(18000, freq * 1.85)), end);
-        osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * 0.65), stop);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume, start + 0.01);
-        gain.gain.setValueAtTime(volume * 0.8, end);
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(start); osc.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'sfx') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(18000, freq * 1.85)), end);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * 0.65), stop);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume, start + 0.01);
+    gain.gain.setValueAtTime(volume * 0.8, end);
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'piano') {
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc1.type = 'triangle';
-        osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(freq, start);
-        osc2.frequency.setValueAtTime(freq * 2, start);
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(Math.min(16000, freq * 7.5), start);
-        filter.frequency.exponentialRampToValueAtTime(Math.min(12000, Math.max(220, freq * 1.8)), stop);
-        const subGain = ctx.createGain();
-        subGain.gain.setValueAtTime(0.28, start);
-        subGain.gain.exponentialRampToValueAtTime(0.01, Math.min(stop, start + 0.25));
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 1.1, start + 0.006);
-        gain.gain.exponentialRampToValueAtTime(volume * 0.45, start + Math.min(0.35, duration * 0.6 + 0.05));
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        osc1.connect(filter);
-        osc2.connect(subGain); subGain.connect(filter);
-        filter.connect(gain); gain.connect(ctx.destination);
-        osc1.start(start); osc2.start(start);
-        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'piano') {
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, start);
+    osc2.frequency.setValueAtTime(freq * 2, start);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(16000, freq * 7.5), start);
+    filter.frequency.exponentialRampToValueAtTime(Math.min(12000, Math.max(220, freq * 1.8)), stop);
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(0.28, start);
+    subGain.gain.exponentialRampToValueAtTime(0.01, Math.min(stop, start + 0.25));
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 1.1, start + 0.006);
+    gain.gain.exponentialRampToValueAtTime(volume * 0.45, start + Math.min(0.35, duration * 0.6 + 0.05));
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    osc1.connect(filter);
+    osc2.connect(subGain); subGain.connect(filter);
+    filter.connect(gain); gain.connect(ctx.destination);
+    osc1.start(start); osc2.start(start);
+    osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'epiano') {
-        const carrier = ctx.createOscillator();
-        const mod = ctx.createOscillator();
-        const modGain = ctx.createGain();
-        const gain = ctx.createGain();
-        carrier.type = 'sine';
-        mod.type = 'sine';
-        carrier.frequency.setValueAtTime(freq, start);
-        mod.frequency.setValueAtTime(freq * 2, start);
-        modGain.gain.setValueAtTime(freq * 0.85, start);
-        modGain.gain.exponentialRampToValueAtTime(0.5, Math.min(stop, start + 0.22));
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 1.05, start + 0.008);
-        gain.gain.exponentialRampToValueAtTime(volume * 0.35, Math.min(stop, end + 0.05));
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        mod.connect(modGain); modGain.connect(carrier.frequency);
-        carrier.connect(gain); gain.connect(ctx.destination);
-        mod.start(start); carrier.start(start);
-        mod.stop(stop + 0.02); carrier.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'epiano') {
+    const carrier = ctx.createOscillator();
+    const mod = ctx.createOscillator();
+    const modGain = ctx.createGain();
+    const gain = ctx.createGain();
+    carrier.type = 'sine';
+    mod.type = 'sine';
+    carrier.frequency.setValueAtTime(freq, start);
+    mod.frequency.setValueAtTime(freq * 2, start);
+    modGain.gain.setValueAtTime(freq * 0.85, start);
+    modGain.gain.exponentialRampToValueAtTime(0.5, Math.min(stop, start + 0.22));
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 1.05, start + 0.008);
+    gain.gain.exponentialRampToValueAtTime(volume * 0.35, Math.min(stop, end + 0.05));
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    mod.connect(modGain); modGain.connect(carrier.frequency);
+    carrier.connect(gain); gain.connect(ctx.destination);
+    mod.start(start); carrier.start(start);
+    mod.stop(stop + 0.02); carrier.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'pluck') {
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, start);
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(Math.min(16000, freq * 9), start);
-        filter.frequency.exponentialRampToValueAtTime(Math.max(160, freq * 1.2), Math.min(stop, start + Math.max(0.12, duration * 0.85)));
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 0.95, start + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0001, Math.min(stop, start + Math.max(0.14, duration + tailSeconds * 0.7)));
-        osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
-        osc.start(start); osc.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'pluck') {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, start);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(16000, freq * 9), start);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(160, freq * 1.2), Math.min(stop, start + Math.max(0.12, duration * 0.85)));
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 0.95, start + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, Math.min(stop, start + Math.max(0.14, duration + tailSeconds * 0.7)));
+    osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'flute') {
-        const osc = ctx.createOscillator();
-        const over = ctx.createOscillator();
-        const overGain = ctx.createGain();
-        const vib = ctx.createOscillator();
-        const vibGain = ctx.createGain();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        over.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, start);
-        over.frequency.setValueAtTime(freq * 2, start);
-        overGain.gain.setValueAtTime(0.14, start);
-        vib.type = 'sine';
-        vib.frequency.setValueAtTime(5.2, start);
-        vibGain.gain.setValueAtTime(freq * 0.012, start);
-        const att = Math.min(0.06, duration * 0.35);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 1.05, start + att);
-        gain.gain.setValueAtTime(volume * 0.92, end);
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        vib.connect(vibGain); vibGain.connect(osc.frequency);
-        osc.connect(gain); over.connect(overGain); overGain.connect(gain);
-        gain.connect(ctx.destination);
-        vib.start(start); osc.start(start); over.start(start);
-        vib.stop(stop + 0.02); osc.stop(stop + 0.02); over.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'flute') {
+    const osc = ctx.createOscillator();
+    const over = ctx.createOscillator();
+    const overGain = ctx.createGain();
+    const vib = ctx.createOscillator();
+    const vibGain = ctx.createGain();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    over.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, start);
+    over.frequency.setValueAtTime(freq * 2, start);
+    overGain.gain.setValueAtTime(0.14, start);
+    vib.type = 'sine';
+    vib.frequency.setValueAtTime(5.2, start);
+    vibGain.gain.setValueAtTime(freq * 0.012, start);
+    const att = Math.min(0.06, duration * 0.35);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 1.05, start + att);
+    gain.gain.setValueAtTime(volume * 0.92, end);
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    vib.connect(vibGain); vibGain.connect(osc.frequency);
+    osc.connect(gain); over.connect(overGain); overGain.connect(gain);
+    gain.connect(ctx.destination);
+    vib.start(start); osc.start(start); over.start(start);
+    vib.stop(stop + 0.02); osc.stop(stop + 0.02); over.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'reed') {
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(freq, start);
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(Math.min(9000, freq * 2.8), start);
-        filter.Q.setValueAtTime(1.8, start);
-        const att = Math.min(0.045, duration * 0.3);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 0.95, start + att);
-        gain.gain.setValueAtTime(volume * 0.85, end);
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
-        osc.start(start); osc.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'reed') {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, start);
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(Math.min(9000, freq * 2.8), start);
+    filter.Q.setValueAtTime(1.8, start);
+    const att = Math.min(0.045, duration * 0.3);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 0.95, start + att);
+    gain.gain.setValueAtTime(volume * 0.85, end);
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'brass_fast' || kind === 'brass_swell') {
-        const isSwell = kind === 'brass_swell';
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc1.type = 'sawtooth';
-        osc2.type = 'sawtooth';
-        osc1.frequency.setValueAtTime(freq, start);
-        osc2.frequency.setValueAtTime(freq * 1.004, start);
-        filter.type = 'lowpass';
-        const att = isSwell
-          ? Math.min(0.28, Math.max(0.09, duration * 0.65))
-          : Math.min(0.035, duration * 0.2);
-        filter.frequency.setValueAtTime(Math.max(160, freq * (isSwell ? 1.2 : 2.2)), start);
-        filter.frequency.linearRampToValueAtTime(Math.min(15000, freq * 6.0), start + att);
-        filter.frequency.setValueAtTime(Math.min(12000, freq * 4.4), end);
-        filter.frequency.exponentialRampToValueAtTime(Math.max(140, freq * 1.3), stop);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 0.92, start + att);
-        gain.gain.setValueAtTime(volume * 0.85, end);
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        osc1.connect(filter); osc2.connect(filter);
-        filter.connect(gain); gain.connect(ctx.destination);
-        osc1.start(start); osc2.start(start);
-        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'brass_fast' || kind === 'brass_swell') {
+    const isSwell = kind === 'brass_swell';
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(freq, start);
+    osc2.frequency.setValueAtTime(freq * 1.004, start);
+    filter.type = 'lowpass';
+    const att = isSwell
+      ? Math.min(0.28, Math.max(0.09, duration * 0.65))
+      : Math.min(0.035, duration * 0.2);
+    filter.frequency.setValueAtTime(Math.max(160, freq * (isSwell ? 1.2 : 2.2)), start);
+    filter.frequency.linearRampToValueAtTime(Math.min(15000, freq * 6.0), start + att);
+    filter.frequency.setValueAtTime(Math.min(12000, freq * 4.4), end);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(140, freq * 1.3), stop);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 0.92, start + att);
+    gain.gain.setValueAtTime(volume * 0.85, end);
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    osc1.connect(filter); osc2.connect(filter);
+    filter.connect(gain); gain.connect(ctx.destination);
+    osc1.start(start); osc2.start(start);
+    osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'strings_fast' || kind === 'strings_slow') {
-        const isSlow = kind === 'strings_slow';
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc1.type = 'sawtooth';
-        osc2.type = 'sawtooth';
-        osc1.frequency.setValueAtTime(freq * 0.996, start);
-        osc2.frequency.setValueAtTime(freq * 1.004, start);
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(Math.min(11000, freq * (isSlow ? 3.6 : 4.6)), start);
-        const att = isSlow
-          ? Math.min(0.38, Math.max(0.12, duration * 0.72))
-          : Math.min(0.045, duration * 0.25);
-        const relStop = isSlow ? stop + 0.18 : stop;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 0.85, start + att);
-        gain.gain.setValueAtTime(volume * 0.8, end);
-        gain.gain.exponentialRampToValueAtTime(0.0001, relStop);
-        osc1.connect(filter); osc2.connect(filter);
-        filter.connect(gain); gain.connect(ctx.destination);
-        osc1.start(start); osc2.start(start);
-        osc1.stop(relStop + 0.02); osc2.stop(relStop + 0.02);
-        return;
-      }
+  if (kind === 'strings_fast' || kind === 'strings_slow') {
+    const isSlow = kind === 'strings_slow';
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(freq * 0.996, start);
+    osc2.frequency.setValueAtTime(freq * 1.004, start);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(11000, freq * (isSlow ? 3.6 : 4.6)), start);
+    const att = isSlow
+      ? Math.min(0.38, Math.max(0.12, duration * 0.72))
+      : Math.min(0.045, duration * 0.25);
+    const relStop = isSlow ? stop + 0.18 : stop;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 0.85, start + att);
+    gain.gain.setValueAtTime(volume * 0.8, end);
+    gain.gain.exponentialRampToValueAtTime(0.0001, relStop);
+    osc1.connect(filter); osc2.connect(filter);
+    filter.connect(gain); gain.connect(ctx.destination);
+    osc1.start(start); osc2.start(start);
+    osc1.stop(relStop + 0.02); osc2.stop(relStop + 0.02);
+    return;
+  }
 
-      if (kind === 'bass_synth' || kind === 'bass_finger' || kind === 'bass_slap' || kind === 'bass_wood') {
-        const osc = ctx.createOscillator();
-        const sub = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        const subGain = ctx.createGain();
+  if (kind === 'bass_synth' || kind === 'bass_finger' || kind === 'bass_slap' || kind === 'bass_wood') {
+    const osc = ctx.createOscillator();
+    const sub = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    const subGain = ctx.createGain();
 
-        osc.frequency.setValueAtTime(freq, start);
-        sub.frequency.setValueAtTime(freq * 0.5, start);
-        filter.type = 'lowpass';
+    osc.frequency.setValueAtTime(freq, start);
+    sub.frequency.setValueAtTime(freq * 0.5, start);
+    filter.type = 'lowpass';
 
-        if (kind === 'bass_finger') {
-          osc.type = 'triangle';
-          sub.type = 'sine';
-          filter.frequency.setValueAtTime(Math.min(3200, freq * 3.8), start);
-          filter.frequency.exponentialRampToValueAtTime(Math.max(110, freq * 1.5), Math.min(stop, start + 0.25));
-          subGain.gain.setValueAtTime(0.35, start);
-        } else if (kind === 'bass_slap') {
-          osc.type = 'sawtooth';
-          sub.type = 'square';
-          filter.Q.setValueAtTime(4.5, start);
-          filter.frequency.setValueAtTime(Math.min(9500, freq * 9.0), start);
-          filter.frequency.exponentialRampToValueAtTime(Math.max(140, freq * 1.8), Math.min(stop, start + 0.14));
-          subGain.gain.setValueAtTime(0.25, start);
-        } else if (kind === 'bass_wood') {
-          osc.type = 'sine';
-          sub.type = 'triangle';
-          filter.frequency.setValueAtTime(Math.min(1800, freq * 2.6), start);
-          filter.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 1.1), Math.min(stop, start + 0.18));
-          subGain.gain.setValueAtTime(0.5, start);
-        } else {
-          osc.type = 'sawtooth';
-          sub.type = 'sine';
-          filter.frequency.setValueAtTime(Math.min(6000, freq * 5.5), start);
-          filter.frequency.exponentialRampToValueAtTime(Math.max(90, freq * 1.4), Math.min(stop, start + Math.max(0.12, duration * 0.8)));
-          subGain.gain.setValueAtTime(0.45, start);
-        }
+    if (kind === 'bass_finger') {
+      osc.type = 'triangle';
+      sub.type = 'sine';
+      filter.frequency.setValueAtTime(Math.min(3200, freq * 3.8), start);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(110, freq * 1.5), Math.min(stop, start + 0.25));
+      subGain.gain.setValueAtTime(0.35, start);
+    } else if (kind === 'bass_slap') {
+      osc.type = 'sawtooth';
+      sub.type = 'square';
+      filter.Q.setValueAtTime(4.5, start);
+      filter.frequency.setValueAtTime(Math.min(9500, freq * 9.0), start);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(140, freq * 1.8), Math.min(stop, start + 0.14));
+      subGain.gain.setValueAtTime(0.25, start);
+    } else if (kind === 'bass_wood') {
+      osc.type = 'sine';
+      sub.type = 'triangle';
+      filter.frequency.setValueAtTime(Math.min(1800, freq * 2.6), start);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 1.1), Math.min(stop, start + 0.18));
+      subGain.gain.setValueAtTime(0.5, start);
+    } else {
+      osc.type = 'sawtooth';
+      sub.type = 'sine';
+      filter.frequency.setValueAtTime(Math.min(6000, freq * 5.5), start);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(90, freq * 1.4), Math.min(stop, start + Math.max(0.12, duration * 0.8)));
+      subGain.gain.setValueAtTime(0.45, start);
+    }
 
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 1.12, start + 0.005);
-        if (kind === 'bass_wood') {
-          gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume * 0.35), end);
-        } else {
-          gain.gain.setValueAtTime(volume * 0.9, end);
-        }
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 1.12, start + 0.005);
+    if (kind === 'bass_wood') {
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume * 0.35), end);
+    } else {
+      gain.gain.setValueAtTime(volume * 0.9, end);
+    }
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
 
-        osc.connect(filter); sub.connect(subGain); subGain.connect(filter);
-        filter.connect(gain); gain.connect(ctx.destination);
-        osc.start(start); sub.start(start);
-        osc.stop(stop + 0.02); sub.stop(stop + 0.02);
-        return;
-      }
+    osc.connect(filter); sub.connect(subGain); subGain.connect(filter);
+    filter.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); sub.start(start);
+    osc.stop(stop + 0.02); sub.stop(stop + 0.02);
+    return;
+  }
 
-      if (kind === 'bell') {
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const g2 = ctx.createGain();
-        const gain = ctx.createGain();
-        osc1.type = 'sine';
-        osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(freq, start);
-        osc2.frequency.setValueAtTime(freq * 2.756, start);
-        g2.gain.setValueAtTime(0.32, start);
-        g2.gain.exponentialRampToValueAtTime(0.001, Math.min(stop, start + 0.22));
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(volume * 1.05, start + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-        osc1.connect(gain); osc2.connect(g2); g2.connect(gain);
-        gain.connect(ctx.destination);
-        osc1.start(start); osc2.start(start);
-        osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
-        return;
-      }
+  if (kind === 'bell') {
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    const gain = ctx.createGain();
+    osc1.type = 'sine';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, start);
+    osc2.frequency.setValueAtTime(freq * 2.756, start);
+    g2.gain.setValueAtTime(0.32, start);
+    g2.gain.exponentialRampToValueAtTime(0.001, Math.min(stop, start + 0.22));
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(volume * 1.05, start + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    osc1.connect(gain); osc2.connect(g2); g2.connect(gain);
+    gain.connect(ctx.destination);
+    osc1.start(start); osc2.start(start);
+    osc1.stop(stop + 0.02); osc2.stop(stop + 0.02);
+    return;
+  }
 
-  // ★末尾の基本波形（矩形波・ノコギリ波・三角波・サイン波）の処理：
+  // 基本波形（矩形波・ノコギリ波・三角波・サイン波）
   const osc = ctx.createOscillator(), gain = ctx.createGain();
-  osc.type = inst.oscType || 'square';
-  osc.frequency.setValueAtTime(freq, start);
-
-  const attack = Math.min(0.004, actualTail * 0.2); // 極小アタック
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.linearRampToValueAtTime(volume, start + attack);
-  // 余音(tail)の時間で0に向かって減衰
-  gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(start);
-  osc.stop(stop + 0.015);
+      osc.type = inst.oscType || 'square';
+      osc.frequency.setValueAtTime(freq, start);
+      const attack = Math.min(0.006, dur * 0.2);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(volume, start + attack);
+      gain.gain.setValueAtTime(volume, end);
+      // ★linearRamp にすることで、指定した余音(tail)の時間をフルに使ってスーッと美しく消える
+      gain.gain.linearRampToValueAtTime(0.0001, stop);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(start); osc.stop(stop + 0.03);
 }
     function parseSingleMmlTrack(source, defaultWaveform = null) {
       const text=String(source||'').toLowerCase();
@@ -1125,14 +1121,49 @@ function playToneAt(ctx, frequency, start, duration, tailSeconds, waveform, volu
             break;
           }
           case 'beep': {
-            const ctx = getSoundAudioContext(); if (ctx.state === 'suspended') await ctx.resume();
+            const ctx = getSoundAudioContext();
+            if (ctx.state === 'suspended') await ctx.resume();
+
             const frequency = Math.max(1, Math.min(20000, Number(evalExpr(b.frequency ?? 440, vars)) || 440));
-            const duration = Math.max(1, Math.min(60000, Number(evalExpr(b.duration ?? 200, vars)) || 200)) / 1000;
-            // ★以前は Math.max(10, ...) だったものを 1ms から有効に
-            const tail = Math.max(1, Math.min(5000, Number(evalExpr(b.tail ?? 120, vars)) || 120)) / 1000;
+            const durationMs = Math.max(1, Math.min(60000, Number(evalExpr(b.duration ?? 200, vars)) || 200));
+            const tailMs = Math.max(1, Math.min(5000, Number(evalExpr(b.tail ?? 120, vars)) || 120));
             const waveform = waveformName(evalExpr(b.waveform ?? 0, vars));
-            playToneAt(ctx, frequency, ctx.currentTime + .02, duration, tail, waveform, .22);
-            await sleepMs(duration * 1000, sessionId);
+
+            const start = ctx.currentTime + 0.02;
+            const tailSec = Math.max(0.005, tailMs / 1000);
+            const totalDurSec = Math.max(durationMs, tailMs) / 1000;
+
+            // ★弦を弾く（プラック）サウンドの生成
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const filter = ctx.createBiquadFilter();
+
+            osc.type = waveform;
+            osc.frequency.setValueAtTime(frequency, start);
+
+            // 弦の倍音フィルター（弾いた瞬間に明るく開き、減衰とともにまろやかになる）
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(Math.min(16000, frequency * 6), start);
+            filter.frequency.exponentialRampToValueAtTime(Math.max(100, frequency * 1.1), start + tailSec);
+
+            // 弦を弾くアタック（3msで立ち上がり）→ 余音(tail)の長さに応じて直ちにポーンと指数減衰
+            const volume = 0.25;
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(volume, start + 0.003);
+
+            // 余音(tail)の時間をかけて弦の響きが自然に対数減衰
+            const decayConstant = Math.max(0.003, tailSec / 2.8);
+            gain.gain.setTargetAtTime(0, start + 0.003, decayConstant);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(start);
+            osc.stop(start + tailSec * 1.5 + 0.05);
+
+            // ブロックの待機時間
+            await sleepMs(durationMs, sessionId);
             break;
           }
 

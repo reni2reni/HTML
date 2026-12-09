@@ -150,7 +150,7 @@ const BASIC_DEFAULTS = {
   return: 'RETURN',
 
   // --- サウンド ---
-  play: 'PLAY 8, 0, "t120 o4 l4 c d e f g a b > c"',
+  play: 'PLAY 5, 0, "t120 o4 l4 c d e f g a b > c"',
   beep: 'BEEP 440, 200, 120, 0',
 
   // --- 文字・画面 ---
