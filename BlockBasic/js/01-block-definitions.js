@@ -134,182 +134,199 @@
       }
     ];
 
-    const DEFAULTS = {
-      rule_start: {},
-      rule_event: { eventType: 'any', eventPhase: 'DOWN', targetName: '', eventNameVar: '' },
-      event_if: { eventType: 'mouse', targetName: 'left', eventPhase: 'DOWN' },
-      wait: { ms: '300' },
-      play: { volume: '8', mml: 't120 o4 l4 c d e f g a b > c' },
-      beep: { frequency: '440', duration: '200', tail: '120', waveform: '0' },
-      label: { name: 'MARK_1' },
-      print: {
-        text: '値={n}, 範囲={val}',
-        x: '36',
-        y: '64',
-        size: '26',
-        colorMode: 'screen',
-        color: '#0f172a',
-        r: '15',
-        g: '23',
-        b: '42'
-      },
-      input: { prompt: '値を入力してください', variable: 'n' },
-      clear: {},
-      point_get: { x: '200', y: '200', rVar: 'R', gVar: 'G', bVar: 'B' },
-      point: {
-        x: '200',
-        y: '200',
-        size: '8',
-        colorMode: 'picker',
-        color: '#ef4444',
-        r: '239',
-        g: '68',
-        b: '68'
-      },
-      rect: {
-        x: '120',
-        y: '140',
-        w: '160',
-        h: '110',
-        cx: '80',    // 追加 (左上からの相対X: 半分の80で中心)
-        cy: '55',    // 追加 (左上からの相対Y: 半分の55で中心)
-        deg: '0',    // 追加 (回転θ)
-        fill: true,
-        colorMode: 'picker',
-        color: '#3b82f6',
-        r: '59',
-        g: '130',
-        b: '246'
-      },
-      circle: {
-        x: '420',
-        y: '310',
-        r: '75',
-        ex: '1',
-        ey: '1',
-        deg: '0',
-        startAngle: '0',     // ★追加：開始角（度）
-        endAngle: '360',     // ★追加：終了角（度）
-        arcType: 'pie',      // ★追加：'pie'（弧と中心線）または 'arc'（弧のみ）
-        fill: true,
-        colorMode: 'rgb',
-        color: '#10b981',
-        cr: '40 + n * 15',
-        cg: '160',
-        cb: '220 - n * 10'
-      },
-      line: {
-        x1: '60',
-        y1: '80',
-        x2: '340',
-        y2: '260',
-        width: '4',
-        colorMode: 'picker',
-        color: '#f59e0b',
-        r: '245',
-        g: '158',
-        b: '11'
-      },
-      sprite_register: { number: '0' },
-      sprite_slot: { slot: '0' },
-      sprite_show: { number: '0', x: '0', y: '0', scale: '1', deg: '0', source: 'sprite' },
-      bg_register: { number: '0' },
-      bg_slot: { slot: '0' },
-      bg_show: { number: '0', x: '0', y: '0', source: 'bg' },
-      screen: {
-        resolution: '1', display: '1', spriteSize: '0',
-        textColorMode: 'picker', textColor: '#0f172a', textR: '15', textG: '23', textB: '42',
-        bgColorMode: 'picker', bgColor: '#ffffff', bgR: '255', bgG: '255', bgB: '255'
-      },
-      button: {
-        label: '実行トリガ',
-        eventName: 'btnAction',
-        placement: 'top',
-        row: '1',
-        align: 'left',
-        x: '0',
-        width: '80',
-        canvasY: '20'
-      },
-      textbox: {
-        variable: 'msg',
-        placeholder: '文字を入力',
-        eventName: 'txtEvent',
-        placement: 'top',
-        row: '1',
-        align: 'left',
-        x: '130',
-        width: '80',
-        canvasY: '20'
-      },
-      number_input: {
-        variable: 'numVal',
-        min: '0',
-        max: '100',
-        step: '1',
-        initialVal: '0',
-        placeholder: '数値を入力',
-        eventName: 'numEvent',
-        placement: 'top',
-        row: '1',
-        align: 'left',
-        x: '450',
-        width: '100',
-        canvasY: '200'
-      },
-      radio: {
-        groupName: 'paletteGrp',
-        options: '赤,緑,青',
-        optionValues: '1,2,3',
-        variable: 'colorChoice',
-        eventName: 'radioEvent',
-        placement: 'top',
-        row: '1',
-        align: 'left',
-        x: '300',
-        width: '80',
-        canvasY: '65'
-      },
-      checkbox: {
-        label: '塗りつぶし',
-        variable: 'fillMode',
-        checkedVal: '1',
-        uncheckedVal: '0',
-        defaultChecked: true,
-        eventName: 'chkEvent',
-        placement: 'bottom',
-        row: '1',
-        align: 'left',
-        x: '0',
-        width: '80',
-        canvasY: '110'
-      },
-      slider: {
-        variable: 'val',
-        min: '0',
-        max: '100',
-        step: '1',
-        initialVal: '40',
-        eventName: 'sliderEvent',
-        placement: 'bottom',
-        row: '1',
-        align: 'right',
-        x: '0',
-        width: '140',
-        canvasY: '155'
-      },
-      if: { leftExpr: 'n', op: '>', rightExpr: '3' },
-      for: { variable: 'i', start: '1', end: '5', step: '1' },
-      while: { cond: '1' },
-      loop_count: { count: '4' },
-      select: { expr: 'n' },
-      let: { variable: '', value: '', assignments: [{ id: 1, variable: '', value: '' }] },
-      array_set: { name: 'A', dimensions: '1', assignments: [{ id: 1, index1: '0', index2: '0', value: '0' }] },
-      sub: { name: 'renderScene' },
-      gosub: { target: 'renderScene' },
-      goto: { target: 'MARK_1' },
-      return: {}
+// =========================================================
+// 2. ブロック初期設定（BASICコード表記で変更可能）
+// =========================================================
+const BASIC_DEFAULTS = {
+  // --- ルール・制御 ---
+  rule_start: 'ONSTART START',
+  rule_event: 'RULE ALL *',
+  event_if: 'EVENTIF mouse "left" DOWN THEN',
+  wait: 'WAIT 300',
+  label: '*MARK_1',
+  goto: 'GOTO MARK_1',
+  gosub: 'GOSUB renderScene',
+  sub: 'SUB renderScene',
+  return: 'RETURN',
+
+  // --- サウンド ---
+  play: 'PLAY 8, 0, "t120 o4 l4 c d e f g a b > c"',
+  beep: 'BEEP 440, 200, 120, 0',
+
+  // --- 文字・画面 ---
+  print: 'PRINT "Hello", 36, 64, 26, PAL(10)',
+  input: 'INPUT "値を入力してください", n',
+  clear: 'CLS',
+  screen: 'SCREEN MODE, 1, 1, 1',
+
+  // --- 図形描画 ---
+  point: 'PSET (200, 200), 1, PAL(10)',
+  point_get: 'POINT (200, 200) -> R, G, B',
+  line: 'DRAWLINE (60, 80)-(340, 260), PAL(9), 4',
+  rect: 'RECT (120, 140), 160, 110, PAL(11), 1, 80, 55, 0',
+  circle: 'CIRCLE (420, 310), 75, PAL(12), 1, 1, 1, 0, 0, 360, pie',
+
+  // --- スプライト・BG ---
+  sprite_register: 'SPRITEREG 0',
+  sprite_slot: 'SPRITESLOT 0',
+  sprite_show: 'SPRITESHOW 0, 0, 0, 1, 0, sprite',
+  bg_register: 'BGREG 0',
+  bg_slot: 'BGTILE 0',
+  bg_show: 'BGSHOW 0, 0, 0, bg',
+
+  // --- ユーザーインターフェース (UI) ---
+  button: 'UI BUTTON "btnAction", "実行トリガ", top, 1, 0, 80',
+  textbox: 'UI TEXTBOX "txtEvent", msg, top, 1, 130, 80',
+  number_input: 'UI NUMINPUT "numEvent", numVal, 0, 100, 1, 0, "数値を入力", top, 1, 450, 100',
+  radio: 'UI RADIO "radioEvent", "paletteGrp", "赤,緑,青", "1,2,3", colorChoice, top, 1, 300, 80',
+  checkbox: 'UI CHECKBOX "chkEvent", "塗りつぶし", fillMode, bottom, 1, 0, 80',
+  slider: 'UI SLIDER "sliderEvent", 0, 100, 1, val, bottom, 1, 0, 140',
+
+  // --- 条件・ループ・変数 ---
+  if: 'IF n > 0 THEN',
+  for: 'FOR i = 1 TO 5 STEP 1',
+  while: 'WHILE 1',
+  loop_count: 'LOOP (4)',
+  select: 'SELECT CASE n',
+  let: 'LET n = 0',
+  array_set: 'LET A(0) = 0'
+};
+
+// BASICコードから内部オブジェクトDEFAULTSを自動生成するパーサー
+function parseBasicCodeToDefault(code) {
+  const line = String(code || '').trim();
+
+  // ★引数分割関数：keepQuotes が true の時は "" を外さずに保持する
+  const splitArgs = (s, keepQuotes = false) => {
+    const res = []; let cur = '', q = false, depth = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === '"') { cur += ch; if (q && s[i + 1] === '"') { cur += s[++i]; continue; } q = !q; continue; }
+      if (!q && ch === '(') depth++; else if (!q && ch === ')') depth--;
+      if (ch === ',' && !q && depth === 0) {
+        const val = cur.trim();
+        res.push(keepQuotes ? val : val.replace(/^"|"$/g, '').replace(/""/g, '"'));
+        cur = ''; continue;
+      }
+      cur += ch;
+    }
+    if (cur.trim()) {
+      const val = cur.trim();
+      res.push(keepQuotes ? val : val.replace(/^"|"$/g, '').replace(/""/g, '"'));
+    }
+    return res;
+  };
+
+  const parseColor = (c, isCircle = false) => {
+
+    c = String(c || '').trim();
+    if (/^TEXT$/i.test(c)) return { colorMode: 'screen', color: '#0f172a' };
+    const rgb = c.match(/^RGB\s*\((.*)\)$/i);
+    if (rgb) {
+      const a = splitArgs(rgb[1]);
+      return isCircle
+        ? { colorMode: 'rgb', color: '#10b981', cr: a[0] || '0', cg: a[1] || '0', cb: a[2] || '0' }
+        : { colorMode: 'rgb', color: '#3b82f6', r: a[0] || '0', g: a[1] || '0', b: a[2] || '0' };
+    }
+    const pal = c.match(/^PAL\s*\((.*)\)$/i);
+    if (pal) return { colorMode: 'palette', paletteIndex: pal[1].trim(), color: '#3b82f6' };
+    if (/^#[0-9a-f]{3,8}$/i.test(c)) return { colorMode: 'picker', color: c };
+    return { colorMode: 'expr', colorExpr: c, color: '#3b82f6' };
+  };
+
+  let m;
+  if (/^ONSTART/i.test(line)) return {};
+  if (/^RULE/i.test(line)) return { eventType: 'any', eventPhase: 'DOWN', targetName: '', eventNameVar: '' };
+  if ((m = line.match(/^EVENTIF\s+(\S+)\s+"([^"]*)"\s+(\S+)/i))) return { eventType: m[1], targetName: m[2], eventPhase: m[3] };
+  if ((m = line.match(/^WAIT\s+(.*)$/i))) return { ms: m[1] };
+  if ((m = line.match(/^PLAY\s*(.*)$/i))) { const a = splitArgs(m[1]); return { volume: a[0] || '8', loop: a[1] || '0', mml: a[2] || '' }; }
+  if ((m = line.match(/^BEEP\s*(.*)$/i))) { const a = splitArgs(m[1]); return { frequency: a[0] || '440', duration: a[1] || '200', tail: a[2] || '120', waveform: a[3] || '0' }; }
+  if ((m = line.match(/^\*(\S+)$/))) return { name: m[1] };
+  if ((m = line.match(/^GOTO\s+(\S+)$/i))) return { target: m[1] };
+  if ((m = line.match(/^GOSUB\s+(\S+)$/i))) return { target: m[1] };
+  if ((m = line.match(/^SUB\s+(\S+)$/i))) return { name: m[1] };
+  if (/^RETURN$/i.test(line)) return {};
+  if (/^CLS$/i.test(line)) return {};
+  if ((m = line.match(/^INPUT\s+(.*)$/i))) {
+    const a = splitArgs(m[1]);
+    return { prompt: a[0] || '値を入力してください', variable: a[1] || 'n' };
+  }
+  if ((m = line.match(/^SCREEN\s+MODE\s*,\s*(.*)$/i))) {
+    const a = splitArgs(m[1]);
+    return { resolution: a[0] || '1', display: a[1] || '1', spriteSize: a[2] || '0', textColorMode: 'picker', textColor: '#0f172a', textR: '15', textG: '23', textB: '42', bgColorMode: 'picker', bgColor: '#ffffff', bgR: '255', bgG: '255', bgB: '255' };
+  }
+  if ((m = line.match(/^PRINT\s+(.*)$/i))) {
+    const a = splitArgs(m[1], true);
+    return {
+      text: a[0] || '""',
+      x: a[1] ? a[1].replace(/^"|"$/g, '') : '36',
+      y: a[2] ? a[2].replace(/^"|"$/g, '') : '64',
+      size: a[3] ? a[3].replace(/^"|"$/g, '') : '26',
+      ...parseColor(a[4] ? a[4].replace(/^"|"$/g, '') : '')
     };
+  }
+  if ((m = line.match(/^PSET\s*\(([^,]+),\s*([^)]+)\)\s*,\s*([^,]+),\s*(.*)$/i))) {
+    return { x: m[1].trim(), y: m[2].trim(), size: m[3].trim(), ...parseColor(m[4]) };
+  }
+  if ((m = line.match(/^POINT\s*\(([^,]+),\s*([^)]+)\)\s*->\s*(.*)$/i))) {
+    const a = splitArgs(m[3]); return { x: m[1].trim(), y: m[2].trim(), rVar: a[0] || 'R', gVar: a[1] || 'G', bVar: a[2] || 'B' };
+  }
+  if ((m = line.match(/^DRAWLINE\s*\(([^,]+),\s*([^)]+)\)\s*-\s*\(([^,]+),\s*([^)]+)\)\s*,\s*([^,]+),\s*(.*)$/i))) {
+    return { x1: m[1].trim(), y1: m[2].trim(), x2: m[3].trim(), y2: m[4].trim(), width: m[6].trim(), ...parseColor(m[5]) };
+  }
+  if ((m = line.match(/^RECT\s*\(([^,]+),\s*([^)]+)\)\s*,\s*(.*)$/i))) {
+    const a = splitArgs(m[3]);
+    return { x: m[1].trim(), y: m[2].trim(), w: a[0] || '160', h: a[1] || '110', fill: a[3] === '1', cx: a[4] || '80', cy: a[5] || '55', deg: a[6] || '0', ...parseColor(a[2]) };
+  }
+  if ((m = line.match(/^CIRCLE\s*\(([^,]+),\s*([^)]+)\)\s*,\s*(.*)$/i))) {
+    const a = splitArgs(m[3]);
+    return { x: m[1].trim(), y: m[2].trim(), r: a[0] || '75', fill: a[2] === '1', ex: a[3] || '1', ey: a[4] || '1', deg: a[5] || '0', startAngle: a[6] || '0', endAngle: a[7] || '360', arcType: a[8] || 'pie', ...parseColor(a[1], true) };
+  }
+  if ((m = line.match(/^SPRITEREG\s+(.*)$/i))) return { number: m[1] || '0' };
+  if ((m = line.match(/^SPRITESLOT\s*(.*)$/i))) return { slot: m[1] || '0' };
+  if ((m = line.match(/^SPRITESHOW\s*(.*)$/i))) {
+    const a = splitArgs(m[1]); return { number: a[0] || '0', x: a[1] || '0', y: a[2] || '0', scale: a[3] || '1', deg: a[4] || '0', source: a[5] || 'sprite' };
+  }
+  if ((m = line.match(/^BGREG\s+(.*)$/i))) return { number: m[1] || '0' };
+  if ((m = line.match(/^BGTILE\s*(.*)$/i))) return { slot: m[1] || '0' };
+  if ((m = line.match(/^BGSHOW\s*(.*)$/i))) {
+    const a = splitArgs(m[1]); return { number: a[0] || '0', x: a[1] || '0', y: a[2] || '0', source: a[3] || 'bg' };
+  }
+  if ((m = line.match(/^UI\s+BUTTON\s+(.*)$/i))) {
+    const a = splitArgs(m[1]); return { eventName: a[0] || '', label: a[1] || '', placement: a[2] || 'top', row: a[3] || '1', align: 'left', x: a[4] || '0', width: a[5] || '80', canvasY: '20' };
+  }
+  if ((m = line.match(/^UI\s+TEXTBOX\s+(.*)$/i))) {
+    const a = splitArgs(m[1]); return { eventName: a[0] || '', variable: a[1] || '', placeholder: '文字を入力', placement: a[2] || 'top', row: a[3] || '1', align: 'left', x: a[4] || '130', width: a[5] || '80', canvasY: '20' };
+  }
+  if ((m = line.match(/^UI\s+NUMINPUT\s+(.*)$/i))) {
+    const a = splitArgs(m[1]); return { eventName: a[0] || '', variable: a[1] || '', min: a[2] || '0', max: a[3] || '100', step: a[4] || '1', initialVal: a[5] || '0', placeholder: a[6] || '数値を入力', placement: a[7] || 'top', row: a[8] || '1', align: 'left', x: a[9] || '450', width: a[10] || '100', canvasY: '200' };
+  }
+  if ((m = line.match(/^UI\s+RADIO\s+(.*)$/i))) {
+    const a = splitArgs(m[1]); return { eventName: a[0] || '', groupName: a[1] || 'grp', options: a[2] || '', optionValues: a[3] || '1,2,3', variable: a[4] || '', placement: a[5] || 'top', row: a[6] || '1', align: 'left', x: a[7] || '300', width: a[8] || '80', canvasY: '65' };
+  }
+  if ((m = line.match(/^UI\s+CHECKBOX\s+(.*)$/i))) {
+    const a = splitArgs(m[1]); return { eventName: a[0] || '', label: a[1] || '', variable: a[2] || '', checkedVal: '1', uncheckedVal: '0', defaultChecked: true, placement: a[3] || 'bottom', row: a[4] || '1', align: 'left', x: a[5] || '0', width: a[6] || '80', canvasY: '110' };
+  }
+  if ((m = line.match(/^UI\s+SLIDER\s+(.*)$/i))) {
+    const a = splitArgs(m[1]); return { eventName: a[0] || '', min: a[1] || '0', max: a[2] || '100', step: a[3] || '1', initialVal: '40', variable: a[4] || '', placement: a[5] || 'bottom', row: a[6] || '1', align: 'right', x: a[7] || '0', width: a[8] || '140', canvasY: '155' };
+  }
+  if ((m = line.match(/^IF\s+(.+?)\s*([<>=!]+)\s*(.+?)\s+THEN$/i))) return { leftExpr: m[1].trim(), op: m[2], rightExpr: m[3].trim() };
+  if ((m = line.match(/^FOR\s+(\w+)\s*=\s*(.+?)\s+TO\s+(.+?)\s+STEP\s+(.*)$/i))) return { variable: m[1], start: m[2], end: m[3], step: m[4] };
+  if ((m = line.match(/^WHILE\s+(.*)$/i))) return { cond: m[1].trim() };
+  if ((m = line.match(/^LOOP\s*\((.*)\)$/i))) return { count: m[1].trim() };
+  if ((m = line.match(/^SELECT\s+CASE\s+(.*)$/i))) return { expr: m[1].trim() };
+  if ((m = line.match(/^LET\s+([A-Za-z_][\w$]*)\s*=\s*(.*)$/i))) return { variable: m[1], value: m[2].trim(), assignments: [{ id: 1, variable: m[1], value: m[2].trim() }] };
+  if ((m = line.match(/^LET\s+([A-Za-z_][\w$]*)\s*\((.*?)\)\s*=\s*(.*)$/i))) {
+    const ix = splitArgs(m[2]); return { name: m[1], dimensions: ix.length > 1 ? '2' : '1', assignments: [{ id: 1, index1: ix[0] || '0', index2: ix[1] || '0', value: m[3].trim() }] };
+  }
+  return {};
+}
+
+// 各ブロックの既定値オブジェクト（DEFAULTS）を生成
+const DEFAULTS = {};
+for (const [key, code] of Object.entries(BASIC_DEFAULTS)) {
+  DEFAULTS[key] = parseBasicCodeToDefault(code);
+}
 
     const ROOT_TYPES = new Set(['rule_start', 'rule_event', 'sub']);
     const CONTAINER_TYPES = new Set([

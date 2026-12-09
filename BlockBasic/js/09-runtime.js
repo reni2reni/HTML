@@ -601,15 +601,18 @@
         }
       }
     }
-    function playToneAt(ctx, frequency, start, duration, tailSeconds, waveform, volume=0.22) {
-      if (!(frequency>0) || !(duration>0)) return;
-      const freq = Math.max(1, Math.min(20000, frequency));
-      const end = start + duration;
-      const stop = end + Math.max(0.015, tailSeconds);
-      const inst = (typeof waveform === 'object' && waveform !== null)
-        ? waveform
-        : (INSTRUMENT_DEFS.find(d => d.oscType === waveform) || INSTRUMENT_DEFS.find(d => d.id === Number(waveform)) || INSTRUMENT_DEFS[0]);
-      const kind = inst.kind || 'basic';
+function playToneAt(ctx, frequency, start, duration, tailSeconds, waveform, volume = 0.22) {
+  if (!(frequency > 0) || !(duration > 0)) return;
+  const freq = Math.max(1, Math.min(20000, frequency));
+
+  // ★実際の音の減衰・持続時間を余音(tailSeconds)に基づいて決定
+  const actualTail = Math.max(0.005, tailSeconds);
+  const stop = start + actualTail;
+
+  const inst = (typeof waveform === 'object' && waveform !== null)
+    ? waveform
+    : (INSTRUMENT_DEFS.find(d => d.oscType === waveform) || INSTRUMENT_DEFS.find(d => d.id === Number(waveform)) || INSTRUMENT_DEFS[0]);
+  const kind = inst.kind || 'basic';
 
       if (kind === 'noise') {
         const src = ctx.createBufferSource();
@@ -903,16 +906,22 @@
         return;
       }
 
-      const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = inst.oscType || 'square';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(.0001, start);
-      gain.gain.linearRampToValueAtTime(volume, Math.min(end, start + .008));
-      gain.gain.setValueAtTime(volume, end);
-      gain.gain.exponentialRampToValueAtTime(.0001, stop);
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(start); osc.stop(stop + .015);
-    }
+  // ★末尾の基本波形（矩形波・ノコギリ波・三角波・サイン波）の処理：
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type = inst.oscType || 'square';
+  osc.frequency.setValueAtTime(freq, start);
+
+  const attack = Math.min(0.004, actualTail * 0.2); // 極小アタック
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(volume, start + attack);
+  // 余音(tail)の時間で0に向かって減衰
+  gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(stop + 0.015);
+}
     function parseSingleMmlTrack(source, defaultWaveform = null) {
       const text=String(source||'').toLowerCase();
       let i=0,octave=4,defaultLength=4,tempo=120,volume=8,cursor=0,tieNext=false;
@@ -1116,12 +1125,15 @@
             break;
           }
           case 'beep': {
-            const ctx=getSoundAudioContext();if(ctx.state==='suspended')await ctx.resume();
-            const frequency=Math.max(1,Math.min(20000,Number(evalExpr(b.frequency ?? 440,vars))||440));
-            const duration=Math.max(1,Math.min(60000,Number(evalExpr(b.duration ?? 200,vars))||200))/1000;
-            const tail=Math.max(10,Math.min(5000,Number(evalExpr(b.tail ?? 120,vars))||120))/1000;
-            const waveform=waveformName(evalExpr(b.waveform ?? 0,vars));
-            playToneAt(ctx,frequency,ctx.currentTime+.02,duration,tail,waveform,.22);await sleepMs(duration*1000,sessionId);break;
+            const ctx = getSoundAudioContext(); if (ctx.state === 'suspended') await ctx.resume();
+            const frequency = Math.max(1, Math.min(20000, Number(evalExpr(b.frequency ?? 440, vars)) || 440));
+            const duration = Math.max(1, Math.min(60000, Number(evalExpr(b.duration ?? 200, vars)) || 200)) / 1000;
+            // ★以前は Math.max(10, ...) だったものを 1ms から有効に
+            const tail = Math.max(1, Math.min(5000, Number(evalExpr(b.tail ?? 120, vars)) || 120)) / 1000;
+            const waveform = waveformName(evalExpr(b.waveform ?? 0, vars));
+            playToneAt(ctx, frequency, ctx.currentTime + .02, duration, tail, waveform, .22);
+            await sleepMs(duration * 1000, sessionId);
+            break;
           }
 
           case 'let': {

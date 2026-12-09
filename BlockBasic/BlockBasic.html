@@ -1942,7 +1942,66 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
+/* BASICコード用 オートコンプリート＆パラメータナビゲーション */
+    #basicCodeView {
+      position: relative;
+    }
+    .basic-suggest-popup {
+      position: absolute;
+      z-index: 1000;
+      background: #111c2b;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      max-height: 240px;
+      width: min(540px, 90%);
+      overflow-y: auto;
+      display: none;
+    }
+    .basic-suggest-item {
+      padding: 6px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .basic-suggest-item:hover,
+    .basic-suggest-item.selected {
+      background: #1e3a5f;
+    }
+    .basic-suggest-cmd {
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .basic-suggest-syntax {
+      font-family: monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+    .basic-suggest-desc {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .basic-param-guide-bar {
+      flex: 0 0 auto;
+      background: #162235;
+      border-top: 1px solid #334760;
+      padding: 6px 12px;
+      font-family: monospace;
+      font-size: 12.5px;
+      color: #7dd3fc;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .basic-param-guide-bar strong {
+      color: #facc15;
+    }
 </style>
 </head>
 
@@ -2033,9 +2092,13 @@
 
       <div class="panel-scroll ws-body" id="wsBody"></div>
       <div id="basicCodeView"
-        style="display:none;flex:1 1 auto;min-height:0;overflow:hidden;padding:12px;background:#0b111a;">
+        style="display:none;flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden;padding:0;background:#0b111a;">
         <textarea id="basicCodeText" spellcheck="false"
-          style="width:100%;height:100%;min-height:0;box-sizing:border-box;resize:none;white-space:pre;font:18px/1.6 ui-monospace,monospace;color:#dbeafe;background:#0b111a;border:0;outline:none;margin:0;"></textarea>
+          style="flex:1 1 auto;width:100%;height:100%;min-height:0;box-sizing:border-box;resize:none;white-space:pre;font:18px/1.6 ui-monospace,monospace;color:#dbeafe;background:#0b111a;border:0;outline:none;padding:12px;margin:0;"></textarea>
+        <!-- ★パラメータ案内バー -->
+        <div id="basicParamGuideBar" class="basic-param-guide-bar"></div>
+        <!-- ★候補サジェストポップアップ -->
+        <div id="basicSuggestPopup" class="basic-suggest-popup"></div>
       </div>
     </section>
 

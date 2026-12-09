@@ -690,9 +690,11 @@
           case 'beep':
             fields = `<label>音色<select data-key="waveform">${buildInstrumentOptionsHtml(b.waveform ?? 0, 'short')}</select></label>` + fld('frequency', '音の高さ(Hz)', b.frequency ?? '440', 'narrow', 'expr') + fld('duration', '音長(ms)', b.duration ?? '200', 'narrow', 'expr') + fld('tail', '余音(ms)', b.tail ?? '120', 'narrow', 'expr');
             break;
-          case 'label':
-            fields = fld('name', 'ラベル名', b.name, 'wide');
+          case 'input':
+            fields = fld('prompt', '案内文', b.prompt, 'wide') +
+              fld('variable', '格納変数', b.variable, 'narrow', 'replace');
             break;
+
           case 'print': case 'point': case 'point_get': case 'rect': case 'circle': case 'line':
           case 'button': case 'textbox': case 'number_input': case 'radio': case 'checkbox': case 'slider':
             fields = renderMultiBlockFields(b);
@@ -1435,7 +1437,17 @@
           applyPref(prev, 'text', m[1]); applyPref(prev, 'bg', m[2]); continue;
         }
         else if ((m = line.match(/^COLOR\s+(.+)$/i))) { /* Legacy COLOR is retained as a no-op compatibility command. */ continue; }
-        else if ((m = line.match(/^PRINT\s+(.+)$/i))) { const a = parseBasicArgs(m[1]); if (a.length >= 5) { b = { type: 'print', text: a[0], x: a[1], y: a[2], size: a[3] }; applyParsedColor(b, a.slice(4).join(', ')); } }
+        else if ((m = line.match(/^PRINT\s+(.+)$/i))) {
+          const a = parseBasicArgs(m[1]);
+          if (a.length >= 5) {
+            // ★先頭引数がもともと "..." で囲まれていた場合は、ダブルクォーテーションを復元して変数扱いを防ぐ
+            const firstRaw = m[1].trim();
+            const isQuoted = firstRaw.startsWith('"');
+            const textVal = isQuoted ? `"${a[0]}"` : a[0];
+            b = { type: 'print', text: textVal, x: a[1], y: a[2], size: a[3] };
+            applyParsedColor(b, a.slice(4).join(', '));
+          }
+        }
         else if ((m = line.match(/^RECT\s*(.+)$/i))) {
           const coord = parseBasicCoordinateCommand('RECT ' + m[1], 'RECT');
           if (coord && coord.pair) {
@@ -2291,5 +2303,500 @@
         });
       });
     }
+// =========================================================
+// BASICコード入力アシスタント（統合完成・重複排除版）
+// =========================================================
+(function initBasicCodeEditorAssistant() {
+  const textarea = document.getElementById('basicCodeText');
+  const container = document.getElementById('basicCodeView');
+  if (!textarea || !container) return;
 
-    // =========================================================
+  // 1. スタイルの注入
+  if (!document.getElementById('basic-editor-assistant-style')) {
+    const style = document.createElement('style');
+    style.id = 'basic-editor-assistant-style';
+    style.textContent = `
+      #basicCodeView { position: relative !important; display: flex !important; flex-direction: column !important; }
+      
+      /* タイピング補完ポップアップ */
+      .bea-typing-pop {
+        position: absolute; z-index: 10000; background: #0f172a; border: 1.5px solid #38bdf8;
+        border-radius: 8px; box-shadow: 0 12px 36px rgba(0,0,0,0.85); max-height: 220px;
+        width: 440px; max-width: 90%; overflow-y: auto; display: none; padding: 4px 0; user-select: none;
+      }
+      .bea-item {
+        padding: 7px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+      }
+      .bea-item:hover, .bea-item.selected { background: #1e3a5f; }
+      .bea-cmd { font-family: monospace; font-size: 14px; font-weight: 800; color: #38bdf8; pointer-events: none; }
+      .bea-syntax { font-family: monospace; font-size: 11px; color: #cbd5e1; pointer-events: none; }
+      .bea-desc { font-size: 11px; color: #94a3b8; pointer-events: none; }
+
+      /* 右クリック全コマンドメニュー */
+      .bea-context-pop {
+        position: fixed; z-index: 100005; background: #0f172a; border: 1.5px solid #38bdf8;
+        border-radius: 8px; box-shadow: 0 16px 40px rgba(0,0,0,0.85); width: 450px; max-width: 92vw;
+        max-height: 380px; display: none; flex-direction: column; overflow: hidden; user-select: none;
+      }
+      .bea-search-wrap {
+        padding: 8px; background: #1e293b; border-bottom: 1px solid #334760; flex: 0 0 auto;
+      }
+      .bea-search-input {
+        width: 100%; box-sizing: border-box; background: #0b111a; border: 1px solid #475569;
+        border-radius: 6px; color: #f8fafc; padding: 6px 10px; font-size: 13px; outline: none;
+      }
+      .bea-search-input:focus { border-color: #38bdf8; }
+      .bea-context-list {
+        flex: 1 1 auto; overflow-y: auto; padding: 4px 0;
+      }
+
+      /* パラメータ案内バー */
+      .bea-guide-bar {
+        flex: 0 0 auto; background: #111c2b; border-top: 1px solid #334760; padding: 6px 12px;
+        font-family: monospace; font-size: 12px; color: #7dd3fc; display: none; align-items: center;
+        gap: 8px; overflow-x: auto; white-space: nowrap; z-index: 10;
+      }
+      .bea-guide-bar strong { color: #facc15; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  // 2. UI要素の生成
+  let guideBar = document.getElementById('basicParamGuideBar');
+  if (!guideBar) {
+    guideBar = document.createElement('div');
+    guideBar.id = 'basicParamGuideBar';
+    guideBar.className = 'bea-guide-bar';
+    container.appendChild(guideBar);
+  }
+
+  let typingPop = document.getElementById('basicTypingPop');
+  if (!typingPop) {
+    typingPop = document.createElement('div');
+    typingPop.id = 'basicTypingPop';
+    typingPop.className = 'bea-typing-pop';
+    container.appendChild(typingPop);
+  }
+
+  let contextPop = document.getElementById('basicContextPop');
+  if (!contextPop) {
+    contextPop = document.createElement('div');
+    contextPop.id = 'basicContextPop';
+    contextPop.className = 'bea-context-pop';
+    contextPop.innerHTML = `
+      <div class="bea-search-wrap">
+        <input type="text" class="bea-search-input" placeholder="🔍 コマンドを絞り込み（スクロール選択もOK）...">
+      </div>
+      <div class="bea-context-list"></div>
+    `;
+    document.body.appendChild(contextPop);
+  }
+
+  const searchInput = contextPop.querySelector('.bea-search-input');
+  const contextListWrap = contextPop.querySelector('.bea-context-list');
+
+  // 3. 全コマンド辞書（A-Z順、重複なし）
+  const COMMANDS = [
+    { cmd: 'ARRAYDATA', syntax: 'ARRAYDATA <配列名> = {値1, 値2...}', desc: '配列にテキスト・マップデータを一括代入' },
+    { cmd: 'BEEP', syntax: 'BEEP <周波数(Hz)>, <音長(ms)>, <余音(ms)>, <音色(0〜20)>', desc: '単音・効果音を再生' },
+    { cmd: 'BGREG', syntax: 'BGREG <開始BG番号>', desc: 'BGタイル登録ブロックの開始' },
+    { cmd: 'BGSHOW', syntax: 'BGSHOW <番号>, <マスX>, <マスY>, <画像元(bg/sprite)>', desc: 'BGタイルをマス座標に表示' },
+    { cmd: 'CASE', syntax: 'CASE <値>', desc: 'SELECT内の値一致分岐' },
+    { cmd: 'CASE ELSE', syntax: 'CASE ELSE', desc: 'SELECT内のどれにも一致しない場合' },
+    { cmd: 'CIRCLE', syntax: 'CIRCLE (<X>, <Y>), <半径>, <色>, <塗り(0/1)>, <比率X>, <比率Y>, <回転θ>, <開始角>, <終了角>, <形状(pie/arc)>', desc: '円・楕円・扇形・円弧を描画' },
+    { cmd: 'CLS', syntax: 'CLS', desc: '画面全体を背景色でクリア' },
+    { cmd: 'COLOR', syntax: 'COLOR TEXT=<文字色>, BG=<背景色>', desc: 'SCREEN標準文字色と背景色を設定' },
+    { cmd: 'DRAWLINE', syntax: 'DRAWLINE (<X1>, <Y1>)-(<X2>, <Y2>), <色>, <太さ>', desc: '2点間に直線を描画' },
+    { cmd: 'ELSE', syntax: 'ELSE', desc: '条件不一致時の分岐' },
+    { cmd: 'END IF', syntax: 'END IF', desc: 'IFブロックを終了' },
+    { cmd: 'END LOOP', syntax: 'END LOOP', desc: 'LOOPブロックの終端' },
+    { cmd: 'END SELECT', syntax: 'END SELECT', desc: 'SELECTブロックを終了' },
+    { cmd: 'END SUB', syntax: 'END SUB', desc: 'サブルーチン定義を終了' },
+    { cmd: 'ENDONSTART', syntax: 'ENDONSTART', desc: 'ONSTARTブロックの終了' },
+    { cmd: 'ENDRULE', syntax: 'ENDRULE', desc: 'RULEブロックの終了' },
+    { cmd: 'FOR', syntax: 'FOR <変数> = <開始> TO <終了> STEP <増分>', desc: 'カウンタ繰り返しを開始' },
+    { cmd: 'GOSUB', syntax: 'GOSUB <サブルーチン名>', desc: '指定サブルーチンを呼出' },
+    { cmd: 'GOTO', syntax: 'GOTO <ラベル名>', desc: '指定*ラベルへジャンプ' },
+    { cmd: 'IF', syntax: 'IF <条件式> THEN', desc: '条件分岐を開始' },
+    { cmd: 'INPUT', syntax: 'INPUT "<案内文>", <変数名>', desc: 'ダイアログでユーザー入力を取得' },
+    { cmd: 'LET', syntax: 'LET <変数名> = <値または式>', desc: '変数へ計算結果や値を代入' },
+    { cmd: 'LOOP', syntax: 'LOOP (<回数>)', desc: '指定回数繰り返し' },
+    { cmd: 'NEXT', syntax: 'NEXT <変数>', desc: 'FORループの終端' },
+    { cmd: 'ONSTART', syntax: 'ONSTART <ルール名>', desc: '起動時実行ルールの開始' },
+    { cmd: 'PLAY', syntax: 'PLAY <マスター音量(0-10)>, <LOOP(0/1)>, "<MML楽譜>"', desc: 'MML形式で音楽を再生' },
+    { cmd: 'POINT', syntax: 'POINT (<X>, <Y>) -> <R変数>, <G変数>, <B変数>', desc: '指定座標のピクセル色成分を取得' },
+    { cmd: 'PRINT', syntax: 'PRINT <式/文字>, <X>, <Y>, <サイズ>, <色>', desc: '画面に文字を描画。文字列は "文字"、変数はそのまま記述' },
+    { cmd: 'PSET', syntax: 'PSET (<X>, <Y>), <半径>, <色>', desc: '指定座標に点を描画' },
+    { cmd: 'RECT', syntax: 'RECT (<X>, <Y>), <幅W>, <高H>, <色>, <塗り(0/1)>, <中心X>, <中心Y>, <回転θ>', desc: '四角形を描画' },
+    { cmd: 'RETURN', syntax: 'RETURN', desc: 'GOSUB呼出元へ戻る' },
+    { cmd: 'RULE', syntax: 'RULE <イベント種別> <対象名> [EVENTVAR <変数>] [PHASE <DOWN/UP/HOLD>]', desc: 'イベント駆動ルールブロックの開始' },
+    { cmd: 'SCREEN MODE', syntax: 'SCREEN MODE, <解像度(0:320/1:640)>, <表示(0/1/3)>, <スプライトサイズ(0:8/1:16)>', desc: '画面モード・解像度を設定' },
+    { cmd: 'SELECT CASE', syntax: 'SELECT CASE <判定対象の式/変数>', desc: '多岐分岐を開始' },
+    { cmd: 'SPRITEREG', syntax: 'SPRITEREG <開始スプライト番号>', desc: 'スプライト登録ブロックの開始' },
+    { cmd: 'SPRITESHOW', syntax: 'SPRITESHOW <番号>, <X>, <Y>, <倍率>, <回転θ>, <画像元(sprite/bg)>', desc: 'スプライトを画面に表示' },
+    { cmd: 'SUB', syntax: 'SUB <サブルーチン名>', desc: 'サブルーチン定義を開始' },
+    { cmd: 'UI BUTTON', syntax: 'UI BUTTON "<イベント名>", "<表示文字>", <配置(top/bottom/canvas)>, <行(1/2)>, <X>, <幅>', desc: 'ボタン部品を配置' },
+    { cmd: 'UI CHECKBOX', syntax: 'UI CHECKBOX "<イベント名>", "<表示文字>", <変数名>, <配置>, <行>, <X>, <幅>', desc: 'チェックボックスを配置' },
+    { cmd: 'UI NUMINPUT', syntax: 'UI NUMINPUT "<イベント名>", <変数名>, <最小>, <最大>, <刻み>, <初期値>, "<案内>", <配置>, <行>, <X>, <幅>', desc: '数値スピン入力欄を配置' },
+    { cmd: 'UI RADIO', syntax: 'UI RADIO "<イベント名>", "<グループ名>", "<選択肢1,2...>", "<値1,2...>", <変数名>, <配置>, <行>, <X>, <幅>', desc: 'ラジオボタンを配置' },
+    { cmd: 'UI SLIDER', syntax: 'UI SLIDER "<イベント名>", <最小>, <最大>, <刻み>, <変数名>, <配置>, <行>, <X>, <幅>', desc: 'スライダー部品を配置' },
+    { cmd: 'UI TEXTBOX', syntax: 'UI TEXTBOX "<イベント名>", <変数名>, <配置>, <行>, <X>, <幅>', desc: '1行入力欄を配置' },
+    { cmd: 'WAIT', syntax: 'WAIT <ミリ秒>', desc: '指定ミリ秒処理を待機' },
+    { cmd: 'WEND', syntax: 'WEND', desc: 'WHILEループの終端' },
+    { cmd: 'WHILE', syntax: 'WHILE <条件式(1で継続)>', desc: '条件が真の間ループ' }
+  ];
+
+  COMMANDS.sort((a, b) => a.cmd.localeCompare(b.cmd));
+
+  let typingMatches = [];
+  let typingActiveIdx = 0;
+  let typingDebounceTimer = null;
+  let contextInsertPos = 0;
+
+  // 4. カーソル位置計算
+  let mirrorEl = null;
+  function getCaretXY() {
+    if (!mirrorEl) {
+      mirrorEl = document.createElement('div');
+      mirrorEl.style.position = 'fixed';
+      mirrorEl.style.visibility = 'hidden';
+      mirrorEl.style.pointerEvents = 'none';
+      mirrorEl.style.whiteSpace = 'pre-wrap';
+      mirrorEl.style.wordWrap = 'break-word';
+      document.body.appendChild(mirrorEl);
+    }
+    const s = window.getComputedStyle(textarea);
+    const props = ['boxSizing', 'width', 'fontStyle', 'fontWeight', 'fontSize', 'lineHeight', 'fontFamily', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'letterSpacing', 'tabSize'];
+    props.forEach(p => { mirrorEl.style[p] = s[p]; });
+    const pos = textarea.selectionStart;
+    mirrorEl.textContent = textarea.value.slice(0, pos);
+    const span = document.createElement('span');
+    span.textContent = textarea.value.slice(pos) || '.';
+    mirrorEl.appendChild(span);
+    return {
+      x: span.offsetLeft - textarea.scrollLeft,
+      y: span.offsetTop - textarea.scrollTop
+    };
+  }
+
+  // 5. コマンド挿入の共通実行処理（上書き対応）
+  function insertCommand(cmdName, isFromContextMenu = false) {
+    if (!cmdName) return;
+    const doc = COMMANDS.find(d => d.cmd === cmdName);
+    recordUndo();
+
+    const text = textarea.value;
+    const pos = isFromContextMenu ? contextInsertPos : textarea.selectionStart;
+    const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
+    const before = text.slice(lineStart, pos);
+
+    // タイピング補完の場合は直前の入力途中英字を置換対象にする
+    const m = before.match(/([A-Za-z0-9_]+)$/);
+    const replaceLen = (!isFromContextMenu && m) ? m[0].length : 0;
+    const replaceStart = pos - replaceLen;
+
+    const hasParam = doc && (doc.syntax.includes(' ') || doc.syntax.includes(','));
+    const insertCode = cmdName + (hasParam ? ' ' : '');
+
+    textarea.value = text.slice(0, replaceStart) + insertCode + text.slice(pos);
+    const nextPos = replaceStart + insertCode.length;
+    textarea.setSelectionRange(nextPos, nextPos);
+    textarea.focus();
+
+    hideTypingPop();
+    hideContextPop();
+    updateGuide();
+    recordUndo();
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // --- タイピング補完ポップアップ ---
+  function hideTypingPop() {
+    typingPop.style.display = 'none';
+    typingMatches = [];
+  }
+
+  function showTypingPop(list) {
+    typingMatches = list;
+    typingActiveIdx = 0;
+    typingPop.innerHTML = list.map((m, i) => `
+      <div class="bea-item ${i === 0 ? 'selected' : ''}" data-idx="${i}" data-cmd="${esc(m.cmd)}">
+        <span class="bea-cmd">${esc(m.cmd)}</span>
+        <span class="bea-syntax">${esc(m.syntax)}</span>
+        <span class="bea-desc">${esc(m.desc)}</span>
+      </div>
+    `).join('');
+
+    typingPop.style.display = 'block';
+    typingPop.style.visibility = 'hidden';
+
+    const caret = getCaretXY();
+    const viewRect = container.getBoundingClientRect();
+    const popW = typingPop.offsetWidth || 420;
+    const popH = typingPop.offsetHeight || 200;
+    const guideH = guideBar.offsetHeight || 0;
+    const availW = viewRect.width;
+    const availH = viewRect.height - guideH;
+
+    let tx = caret.x + 20;
+    let ty = caret.y;
+
+    if (tx + popW > availW - 12) tx = Math.max(10, availW - popW - 16);
+    if (ty + popH > availH - 8) ty = Math.max(8, availH - popH - 8);
+    if (ty < 8) ty = 8;
+
+    typingPop.style.left = `${Math.round(tx)}px`;
+    typingPop.style.top = `${Math.round(ty)}px`;
+    typingPop.style.visibility = 'visible';
+  }
+
+  // タイピング補完の1クリック確定
+  typingPop.addEventListener('pointerdown', e => {
+    const item = e.target.closest('.bea-item');
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
+    insertCommand(item.getAttribute('data-cmd'), false);
+  });
+
+  // --- 右クリック全メニュー ---
+  function hideContextPop() {
+    contextPop.style.display = 'none';
+  }
+
+  function renderContextList(filterText = '') {
+    const q = filterText.trim().toUpperCase();
+    const filtered = COMMANDS.filter(d => !q || d.cmd.toUpperCase().includes(q) || d.desc.includes(q));
+    contextListWrap.innerHTML = filtered.map(m => `
+      <div class="bea-item" data-cmd="${esc(m.cmd)}">
+        <span class="bea-cmd">${esc(m.cmd)}</span>
+        <span class="bea-syntax">${esc(m.syntax)}</span>
+        <span class="bea-desc">${esc(m.desc)}</span>
+      </div>
+    `).join('');
+  }
+
+  function showContextMenu(x, y) {
+    hideTypingPop();
+    contextInsertPos = textarea.selectionStart;
+    searchInput.value = '';
+    renderContextList('');
+
+    contextPop.style.display = 'flex';
+    contextPop.style.visibility = 'hidden';
+
+    const menuW = contextPop.offsetWidth || 450;
+    const menuH = contextPop.offsetHeight || 380;
+    let left = x + 4;
+    let top = y + 4;
+
+    if (left + menuW > window.innerWidth - 12) left = Math.max(10, window.innerWidth - menuW - 12);
+    if (top + menuH > window.innerHeight - 12) top = Math.max(10, window.innerHeight - menuH - 12);
+
+    contextPop.style.left = `${Math.round(left)}px`;
+    contextPop.style.top = `${Math.round(top)}px`;
+    contextPop.style.visibility = 'visible';
+    searchInput.focus();
+  }
+
+  // 右クリックメニューの1クリック確定
+  contextListWrap.addEventListener('pointerdown', e => {
+    const item = e.target.closest('.bea-item');
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
+    insertCommand(item.getAttribute('data-cmd'), true);
+  });
+
+  searchInput.addEventListener('input', () => renderContextList(searchInput.value));
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const first = contextListWrap.querySelector('.bea-item');
+      if (first) insertCommand(first.getAttribute('data-cmd'), true);
+    }
+    if (e.key === 'Escape') {
+      hideContextPop();
+      textarea.focus();
+    }
+  });
+
+  // 右クリックイベント
+  textarea.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    showContextMenu(e.clientX, e.clientY);
+  });
+
+  // 外側クリックで閉じる
+  document.addEventListener('pointerdown', e => {
+    if (typingPop.style.display === 'block' && !typingPop.contains(e.target) && e.target !== textarea) {
+      hideTypingPop();
+    }
+    if (contextPop.style.display === 'flex' && !contextPop.contains(e.target)) {
+      hideContextPop();
+    }
+  });
+
+  // 6. 下部パラメータガイドバー
+  function updateGuide() {
+    const text = textarea.value;
+    const pos = textarea.selectionStart;
+    const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
+    let lineEnd = text.indexOf('\n', pos);
+    if (lineEnd === -1) lineEnd = text.length;
+    const curLine = text.slice(lineStart, lineEnd).trim().toUpperCase();
+
+    const matched = COMMANDS.find(d => {
+      const c = d.cmd.toUpperCase();
+      return curLine === c || curLine.startsWith(c + ' ') || curLine.startsWith(c + '(') || curLine.startsWith(c + ',');
+    });
+
+    if (matched) {
+      guideBar.innerHTML = `<strong>💡 [${esc(matched.cmd)}]</strong> 構文: <span>${esc(matched.syntax)}</span> <span style="color:#94a3b8;margin-left:8px;">(${esc(matched.desc)})</span>`;
+      guideBar.style.display = 'flex';
+    } else {
+      guideBar.style.display = 'none';
+    }
+  }
+
+  // 7. UNDO / REDO (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y)
+  const undoStack = [];
+  const redoStack = [];
+  let undoTimer = null;
+
+  function recordUndo() {
+    const snap = { text: textarea.value, pos: textarea.selectionStart };
+    const last = undoStack[undoStack.length - 1];
+    if (!last || last.text !== snap.text) {
+      undoStack.push(snap);
+      if (undoStack.length > 100) undoStack.shift();
+      redoStack.length = 0;
+    }
+  }
+
+  function triggerUndo() {
+    if (undoStack.length === 0) return;
+    redoStack.push({ text: textarea.value, pos: textarea.selectionStart });
+    let snap = undoStack.pop();
+    if (snap.text === textarea.value && undoStack.length > 0) snap = undoStack.pop();
+    textarea.value = snap.text;
+    textarea.setSelectionRange(snap.pos, snap.pos);
+    hideTypingPop();
+    hideContextPop();
+    updateGuide();
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function triggerRedo() {
+    if (redoStack.length === 0) return;
+    undoStack.push({ text: textarea.value, pos: textarea.selectionStart });
+    const snap = redoStack.pop();
+    textarea.value = snap.text;
+    textarea.setSelectionRange(snap.pos, snap.pos);
+    hideTypingPop();
+    hideContextPop();
+    updateGuide();
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // 8. 入力イベント（タイピング補完の制御）
+  textarea.addEventListener('input', () => {
+    clearTimeout(typingDebounceTimer);
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(recordUndo, 400);
+    updateGuide();
+
+    const text = textarea.value;
+    const pos = textarea.selectionStart;
+    const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
+    const before = text.slice(lineStart, pos);
+
+    // ★重要：「?」や「？」のときは絶対に補完リストを出さない！
+    if (/[?？]$/.test(before)) {
+      hideTypingPop();
+      return;
+    }
+
+    // 英字入力（SやPなど）の場合のみ絞り込みサジェストを表示
+    typingDebounceTimer = setTimeout(() => {
+      const curText = textarea.value;
+      const curPos = textarea.selectionStart;
+      const curLineStart = curText.lastIndexOf('\n', curPos - 1) + 1;
+      const curBefore = curText.slice(curLineStart, curPos);
+
+      // 行頭（またはインデント後）の英字のみマッチ
+      const m = curBefore.match(/^(\s*)([A-Za-z][A-Za-z0-9_]*)$/);
+      if (!m) {
+        hideTypingPop();
+        return;
+      }
+
+      const prefix = m[2].toUpperCase();
+      const list = COMMANDS.filter(d => d.cmd.toUpperCase().startsWith(prefix));
+      if (list.length > 0) {
+        showTypingPop(list);
+      } else {
+        hideTypingPop();
+      }
+    }, 180);
+  });
+
+  // 9. キーボード操作
+  textarea.addEventListener('keydown', e => {
+    const isCtrl = e.ctrlKey || e.metaKey;
+
+    if (isCtrl && (e.key === 'z' || e.key === 'Z')) {
+      e.preventDefault();
+      if (e.shiftKey) triggerRedo();
+      else triggerUndo();
+      return;
+    }
+    if (isCtrl && (e.key === 'y' || e.key === 'Y')) {
+      e.preventDefault();
+      triggerRedo();
+      return;
+    }
+
+    // タイピング補完表示中のキーボード操作
+    if (typingPop.style.display === 'block') {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        typingActiveIdx = (typingActiveIdx + 1) % typingMatches.length;
+        refreshTypingHighlight();
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        typingActiveIdx = (typingActiveIdx - 1 + typingMatches.length) % typingMatches.length;
+        refreshTypingHighlight();
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        const activeEl = typingPop.querySelector(`.bea-item[data-idx="${typingActiveIdx}"]`);
+        if (activeEl) {
+          insertCommand(activeEl.getAttribute('data-cmd'), false);
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        hideTypingPop();
+        return;
+      }
+    }
+
+    setTimeout(updateGuide, 10);
+  });
+
+  function refreshTypingHighlight() {
+    const items = typingPop.querySelectorAll('.bea-item');
+    items.forEach((it, i) => {
+      it.classList.toggle('selected', i === typingActiveIdx);
+      if (i === typingActiveIdx) it.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  textarea.addEventListener('click', () => { hideTypingPop(); updateGuide(); });
+})();
