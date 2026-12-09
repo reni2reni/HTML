@@ -1397,7 +1397,14 @@
               const ex = Math.max(0.001, Number(evalExpr(item.ex ?? 1, vars)) || 1);
               const ey = Math.max(0.001, Number(evalExpr(item.ey ?? 1, vars)) || 1);
               const deg = Math.max(-360, Math.min(360, Number(evalExpr(item.deg ?? 0, vars)) || 0));
-              const rotation = (deg * Math.PI) / 180; // 時計回り (0°=回転なし/真上基準、90°=3時)
+              const rotation = (deg * Math.PI) / 180;
+
+              // ★開始角・終了角（度からラジアンに変換）
+              const startDeg = Number(evalExpr(item.startAngle ?? 0, vars)) || 0;
+              const endDeg = Number(evalExpr(item.endAngle ?? 360, vars)) || 360;
+              const startRad = (startDeg * Math.PI) / 180;
+              const endRad = (endDeg * Math.PI) / 180;
+              const arcType = String(item.arcType ?? 'pie'); // 'arc': 弧のみ, 'pie': 弧と中心線
 
               const rx = rad * ex;
               const ry = rad * ey;
@@ -1407,13 +1414,31 @@
               activeDrawCtx.strokeStyle = col;
               activeDrawCtx.lineWidth = 2;
               activeDrawCtx.beginPath();
-              activeDrawCtx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
 
-              const rawFill = typeof item.fill === 'boolean' ? item.fill : evalExpr(item.fill ?? '0', vars);
-              const isFilled = rawFill === true || rawFill === 1 || String(rawFill).trim().toLowerCase() === 'true' || String(rawFill).trim() === '1';
+              const angleDiff = Math.abs(endDeg - startDeg);
+              const isFullCircle = angleDiff >= 360;
 
-              if (isFilled) activeDrawCtx.fill();
-              else activeDrawCtx.stroke();
+              if (arcType === 'arc') {
+                // 【弧のみ】中心線は引かず、塗りつぶしは常に無し（線のみ）
+                activeDrawCtx.ellipse(x, y, rx, ry, rotation, startRad, endRad);
+                activeDrawCtx.stroke();
+              } else {
+                // 【弧と中心までの線（扇形）】
+                if (isFullCircle) {
+                  activeDrawCtx.ellipse(x, y, rx, ry, rotation, startRad, endRad);
+                } else {
+                  // 中心から開始点へ移動 → 弧を描画 → closePathで中心へ閉じる
+                  activeDrawCtx.moveTo(x, y);
+                  activeDrawCtx.ellipse(x, y, rx, ry, rotation, startRad, endRad);
+                  activeDrawCtx.closePath();
+                }
+
+                const rawFill = typeof item.fill === 'boolean' ? item.fill : evalExpr(item.fill ?? '0', vars);
+                const isFilled = rawFill === true || rawFill === 1 || String(rawFill).trim().toLowerCase() === 'true' || String(rawFill).trim() === '1';
+
+                if (isFilled) activeDrawCtx.fill();
+                else activeDrawCtx.stroke();
+              }
             }
             markScreenDirty();
             break;

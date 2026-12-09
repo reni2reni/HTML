@@ -355,7 +355,7 @@
         case 'point': return `(${b.x},${b.y}) r:${b.size} ${colorDesc(b)}`;
         case 'point_get': return `(${b.x},${b.y}) → R:${b.rVar} G:${b.gVar} B:${b.bVar}`;
         case 'rect': return `(${b.x},${b.y}) ${b.w}x${b.h} 中心:(${b.cx ?? 0},${b.cy ?? 0}) θ:${b.deg ?? 0}° 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
-        case 'circle': return `(${b.x},${b.y}) r:${b.r} 比率:${b.ex ?? 1}:${b.ey ?? 1} θ:${b.deg ?? 0}° 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
+        case 'circle': return `(${b.x},${b.y}) r:${b.r} 比率:${b.ex ?? 1}:${b.ey ?? 1} θ:${b.deg ?? 0}° 範囲:${b.startAngle ?? 0}°〜${b.endAngle ?? 360}° [${b.arcType === 'arc' ? '弧のみ' : '扇形'}] 塗り:${b.fill ?? '0'} ${colorDesc(b)}`;
         case 'line': return `(${b.x1},${b.y1})→(${b.x2},${b.y2}) ${colorDesc(b)}`;
         case 'screen': return `解像度:${b.resolution} 表示:${b.display} スプライト:${b.spriteSize ?? 0}`;
         case 'sprite_register': return `番号:${b.number} / ${ (b.body || []).length }スロット`;
@@ -591,7 +591,19 @@
         case 'point': h = c('x','X') + c('y','Y') + c('size','半径') + colorControls({...item,type}); break;
         case 'point_get': h = c('x','X') + c('y','Y') + fld('rVar','R格納変数',item.rVar,'','replace') + fld('gVar','G格納変数',item.gVar,'','replace') + fld('bVar','B格納変数',item.bVar,'','replace'); break;
         case 'rect': h = c('x', 'X') + c('y', 'Y') + c('w', '幅W') + c('h', '高H') + c('cx', '中心X(cx)') + c('cy', '中心Y(cy)') + angleFld('deg', '回転θ(度)', item.deg ?? '0') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
-        case 'circle': h = c('x', '中心X') + c('y', '中心Y') + c('r', '半径R') + c('ex', '比率X(ex)') + c('ey', '比率Y(ey)') + angleFld('deg', '回転θ(度)', item.deg ?? '0') + c('fill', '塗り指定（枠=0 / 塗る=1）') + colorControls({ ...item, type }); break;
+        case 'circle':
+          h = c('x', '中心X') + c('y', '中心Y') + c('r', '半径R') +
+            c('ex', '比率X(ex)') + c('ey', '比率Y(ey)') +
+            angleFld('deg', '回転θ(度)', item.deg ?? '0') +
+            angleFld('startAngle', '開始角(度)', item.startAngle ?? '0') +
+            angleFld('endAngle', '終了角(度)', item.endAngle ?? '360') +
+            `<label>円弧<select data-key="arcType">
+                <option value="pie" ${(item.arcType ?? 'pie') === 'pie' ? 'selected' : ''}>弧と中心線（扇形）</option>
+                <option value="arc" ${item.arcType === 'arc' ? 'selected' : ''}>弧のみ（線のみ）</option>
+              </select></label>` +
+            c('fill', '塗り指定（枠=0 / 塗る=1）') +
+            colorControls({ ...item, type });
+          break;
         case 'line': h = c('x1','X1') + c('y1','Y1') + c('x2','X2') + c('y2','Y2') + c('width','太さ') + colorControls({...item,type}); break;
         case 'button': h = fld('label','表示文字',item.label) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
         case 'textbox': h = fld('variable','変数',item.variable,'','replace') + fld('placeholder','案内',trFieldValue(item.placeholder)) + fld('eventName','イベント名',item.eventName) + uiPlacementFields(item); break;
@@ -999,7 +1011,7 @@
             emitGroupedRows(out, pad, 'RECT', multiRowsForBlock(b), item => `RECT (${item.x ?? 0}, ${item.y ?? 0}), ${item.w ?? 0}, ${item.h ?? 0}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}, ${item.cx ?? 0}, ${item.cy ?? 0}, ${item.deg ?? 0}`);
             break;
           case 'circle':
-            emitGroupedRows(out, pad, 'CIRCLE', multiRowsForBlock(b), item => `CIRCLE (${item.x ?? 0}, ${item.y ?? 0}), ${item.r ?? 20}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}, ${item.ex ?? 1}, ${item.ey ?? 1}, ${item.deg ?? 0}`);
+            emitGroupedRows(out, pad, 'CIRCLE', multiRowsForBlock(b), item => `CIRCLE (${item.x ?? 0}, ${item.y ?? 0}), ${item.r ?? 20}, ${formatColorExpr({ ...b, ...item })}, ${item.fill === true ? '1' : item.fill === false ? '0' : (item.fill ?? '0')}, ${item.ex ?? 1}, ${item.ey ?? 1}, ${item.deg ?? 0}, ${item.startAngle ?? 0}, ${item.endAngle ?? 360}, ${item.arcType ?? 'pie'}`);
             break;
           case 'line':
             emitGroupedRows(out, pad, 'LINE', multiRowsForBlock(b), item => `DRAWLINE (${item.x1 ?? 0}, ${item.y1 ?? 0})-(${item.x2 ?? 0}, ${item.y2 ?? 0}), ${formatColorExpr({ ...b, ...item })}, ${item.width ?? 1}`);
@@ -1523,7 +1535,10 @@
                 fill: /^(F|BF)$/i.test(fillRaw) ? '1' : /^B$/i.test(fillRaw) ? '0' : fillRaw,
                 ex: a[3] ?? '1',
                 ey: a[4] ?? '1',
-                deg: a[5] ?? '0'
+                deg: a[5] ?? '0',
+                startAngle: a[6] ?? '0',     // ★追加
+                endAngle: a[7] ?? '360',     // ★追加
+                arcType: a[8] ?? 'pie'       // ★追加
               };
               applyParsedColor(b, a[1], true);
             }
@@ -2070,7 +2085,7 @@
                   point: ['x', 'y', 'size', 'r', 'g', 'b', 'paletteIndex'],
                   point_get: ['x', 'y'],
                   rect: ['x', 'y', 'w', 'h', 'cx', 'cy', 'deg', 'fill', 'r', 'g', 'b', 'paletteIndex'],
-                  circle: ['x', 'y', 'r', 'ex', 'ey', 'deg', 'fill', 'cr', 'cg', 'cb', 'paletteIndex'],
+                  circle: ['x', 'y', 'r', 'ex', 'ey', 'deg', 'startAngle', 'endAngle', 'fill', 'cr', 'cg', 'cb', 'paletteIndex'],
                   line: ['x1', 'y1', 'x2', 'y2', 'width', 'r', 'g', 'b', 'paletteIndex'],
                   button: ['x', 'width', 'canvasY'],
                   textbox: ['x', 'width', 'canvasY'],
