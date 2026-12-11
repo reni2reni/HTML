@@ -612,7 +612,7 @@
         <label>円錐・円柱・球の円分割数（6〜12）</label>
         <div class="row">
             <input id="circleSegments" type="range" min="3" max="12" step="1" value="8">
-            <input id="circleSegmentsNum" type="number" min="6" max="12" step="1" value="8" style="max-width:64px">
+            <input id="circleSegmentsNum" type="number" min="3" max="12" step="1" value="8" style="max-width:64px">
         </div>
         <h2>直接選択・移動</h2>
         
@@ -920,7 +920,7 @@
         function clampCircleSegments(val) {
             const n = Math.round(Number(val));
             if (!Number.isFinite(n)) return 8;
-            return Math.max(6, Math.min(12, n));
+            return Math.max(3, Math.min(12, n));
         }
         const segRange = $('#circleSegments'), segNum = $('#circleSegmentsNum');
         segRange.oninput = () => { segNum.value = segRange.value };
