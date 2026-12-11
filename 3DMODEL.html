@@ -582,6 +582,20 @@
             transform: none;
             filter: none
         }
+        /* メニュー全体のフォントサイズ */
+.face-ctx-menu {
+  font-size: 18px;
+}
+
+/* ボタン要素に親のフォントサイズを強制的に引き継がせる */
+.face-ctx-menu button {
+  font-size: inherit;
+}
+
+/* タイトル部分のサイズを個別に変えたい場合 */
+.face-ctx-menu .ctx-title {
+  font-size: 16px;
+}
     </style>
 </head>
 
@@ -3403,16 +3417,17 @@
         <div id="paletteGrid16" class="palette-grid-16"></div>
     </div>
 
-    <div id="faceContextMenu" class="face-ctx-menu" role="menu">
+    <div id="faceContextMenu" class="face-ctx-menu" class="face-ctx-menu" role="menu">
         <div class="ctx-title">面アクション（右クリック）</div>
-        <button type="button" id="ctxPickFaceColor"><span>面の色を取得</span><span></span></button>
+
+        <button type="button" id="ctxSplitV">横2分割⊟</button>
+        <button type="button" id="ctxSplitH">縦2分割◫</button>
+        <button type="button" id="ctxExtrudeMenu"><span>面押し出し❒</span><span>▶</span></button>
+        <button type="button" id="ctxMoveMenu"><span>面移動❐</span><span>▶</span></button>
+        <button type="button" id="ctxSelectModelMenu"><span>モデル選択</span><span>▶</span></button>
         <button type="button" id="ctxPaintFaceMenu"><span>面に色を塗る</span><span>▶</span></button>
         <button type="button" id="ctxPaintAllFacesMenu"><span>すべての面に色を塗る</span><span>▶</span></button>
-        <button type="button" id="ctxSelectModelMenu"><span>モデル選択</span><span>▶</span></button>
-        <button type="button" id="ctxSplitV">横2分割</button>
-        <button type="button" id="ctxSplitH">縦2分割</button>
-        <button type="button" id="ctxExtrudeMenu"><span>面押し出し</span><span>▶</span></button>
-        <button type="button" id="ctxMoveMenu"><span>面移動</span><span>▶</span></button>
+        <button type="button" id="ctxPickFaceColor"><span>面の色を取得</span><span></span></button>
     </div>
     <div id="faceContextSubMenu" class="face-ctx-sub" role="menu"></div>
 
