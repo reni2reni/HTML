@@ -194,7 +194,8 @@
             display: block;
             width: 100%;
             height: 100%;
-            image-rendering: pixelated
+            image-rendering: pixelated;
+            touch-action: none;
         }
 
         #overlayCanvas {
@@ -596,6 +597,40 @@
 .face-ctx-menu .ctx-title {
   font-size: 12px;
 }
+
+        details.io-drawer {
+            margin-top: 8px;
+            border: 2px solid #536783;
+            background: #0b1220;
+            padding: 6px 8px;
+        }
+        details.io-drawer summary {
+            cursor: pointer;
+            font-weight: bold;
+            color: #7dd3fc;
+            user-select: none;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2px 0;
+        }
+        details.io-drawer summary::-webkit-details-marker {
+            display: none;
+        }
+        details.io-drawer summary::after {
+            content: '▶';
+            font-size: 10px;
+            color: #a8b8cf;
+        }
+        details.io-drawer[open] summary::after {
+            content: '▼';
+        }
+        details.io-drawer .drawer-body {
+            margin-top: 6px;
+            padding-top: 4px;
+            border-top: 1px solid #334155;
+        }
     </style>
 </head>
 
@@ -607,7 +642,7 @@
         <div class="grid2">
             <button data-prim="cube">立方体</button><button data-prim="pyramid">四角錐</button>
             <button data-prim="cone">円錐</button><button data-prim="cylinder">円柱</button>
-            <button data-prim="sphere">球</button>
+            <button data-prim="sphere">球</button><button data-prim="plane">板</button>
         </div>
         <label>円錐・円柱・球の円分割数（6〜12）</label>
         <div class="row">
@@ -670,6 +705,7 @@
                     checked> 側面グリッド</label><label><input type="checkbox" id="gridSnap"> グリッドスナップ</label></div>
         <div class="mode-bar" role="group" aria-label="操作モード"><button type="button" id="modeMove"
                 class="active">移動</button><button type="button" id="modeExtrude" class="secondary">押出</button><button
+                type="button" id="modeRotate" class="secondary">回転</button><button
                 type="button" id="modeBoxSelect" class="secondary">範囲選択</button></div>
         <div class="hud" style="top:92px">
             <div class="chip">X 赤 / Y 緑 / Z 青</div>
@@ -684,7 +720,7 @@
         <div class="toolbar"><button id="viewFront">正面</button><button id="viewTop">上面</button><button
                 id="viewSide">側面</button></div>
         <div class="chip counter-chip" id="counter">Objects: 0</div>
-        <div class="help">移動モード：ドラッグで移動（穴自動補完） / 押出モード：ドラッグで押し出し / 範囲選択モード：ドラッグ枠内のプリミティブを選択 / 左ドラッグ（空白）：視点回転 /
+        <div class="help">SHIFT＋ドラッグ：いつでも範囲選択（メニューで頂点/辺/面を確定） / 範囲選択モード時 CTRL＋ドラッグ：選択除外 / 移動モード：ドラッグ移動（CTRL＋ドラッグ拡大縮小） / 押出モード：ドラッグ押出 / 回転モード：ドラッグ回転 / 左ドラッグ（空白）：視点回転 /
             右・中ドラッグ：視点移動 / ホイール：拡大縮小</div>
     </main>
     <aside class="right-panel">
@@ -699,19 +735,31 @@
                 value="--" placeholder="Y" disabled><input id="vpz" type="text" value="--" placeholder="Z" disabled>
         </div>
         <button id="setVertexCoord" class="wide secondary" disabled>頂点座標を確定</button>
-        <h2>オブジェクト・履歴</h2>
+        <label>回転角度</label>
+        <div class="color-mode-switch" role="group" aria-label="回転角度モード">
+            <button type="button" id="rotStepFree" class="active">FREE</button>
+            <button type="button" id="rotStepFixed" class="secondary">指定角</button>
+        </div>
+        <div class="row" id="rotStepFixedRow" style="display:none">
+            <input id="rotStepDeg" type="number" min="1" max="180" step="1" value="15" style="ime-mode:disabled" title="回転ステップ角度（度）">
+            <span class="small" style="flex:0 0 auto">度ごと</span>
+        </div>
+        <h2>オブジェクト・入出力</h2>
         <div class="row"><button id="delete" class="warn">モデル削除</button><button id="duplicate"
                 class="secondary">複製</button></div>
-        <div class="row"><button id="undo" class="secondary">↶ Undo</button><button id="redo" class="secondary">↷
-                Redo</button></div>
-        <div class="row"><button id="exportOBJ" class="secondary">OBJ出力</button><button id="exportSTL"
-                class="secondary">STL出力</button></div>
-        <div class="row"><button id="importOBJ" class="secondary">OBJ読込</button><input type="number" id="objScale" min="0.01"
-                max="1" step="0.01" value="1" title="OBJ読み込み時の表示倍率（0.01〜1）" style="max-width:78px;ime-mode:disabled"><input
-                type="file" id="objFileInput" accept=".obj,text/plain" style="display:none"></div>
-        <div class="row"><button id="exportColorJSON" class="secondary">モデル保存(JSON)</button><button id="importColorJSON"
-                class="secondary">モデル読込(JSON)</button></div>
-        <input type="file" id="colorJsonInput" accept=".json,.p3d.json,application/json" style="display:none">
+        <details class="io-drawer" id="ioDrawer">
+            <summary>入出力（OBJ / STL / JSON）</summary>
+            <div class="drawer-body">
+                <div class="row"><button id="exportOBJ" class="secondary">OBJ出力</button><button id="exportSTL"
+                        class="secondary">STL出力</button></div>
+                <div class="row"><button id="importOBJ" class="secondary">OBJ読込</button><input type="number" id="objScale" min="0.01"
+                        max="1" step="0.01" value="1" title="OBJ読み込み時の表示倍率（0.01〜1）" style="max-width:78px;ime-mode:disabled"><input
+                        type="file" id="objFileInput" accept=".obj,text/plain" style="display:none"></div>
+                <div class="row"><button id="exportColorJSON" class="secondary">モデル保存(JSON)</button><button id="importColorJSON"
+                        class="secondary">モデル読込(JSON)</button></div>
+                <input type="file" id="colorJsonInput" accept=".json,.p3d.json,application/json" style="display:none">
+            </div>
+        </details>
         
         <h2>グリッド・表示</h2>
         <label class="check"><input type="checkbox" id="showGrid" checked> 3面グリッドを表示</label>
@@ -952,6 +1000,9 @@
                     let next = (i + 1) % n;
                     f.push([bot[i], bot[next], top[next], top[i]]);
                 }
+            } else if (type === 'plane') {
+                let a = [add(-1, 0, -1), add(1, 0, -1), add(1, 0, 1), add(-1, 0, 1)];
+                f = [[a[0], a[3], a[2], a[1]]];
             } else {
                 let lon = segs, lat = Math.max(4, Math.round(segs / 2)), ids = [];
                 for (let j = 0; j <= lat; j++) {
@@ -1151,60 +1202,300 @@
             return total;
         }
 
-        function applyBoxSelection(x0, y0, x1, y1, add = false) {
+        let pendingBoxRect = null;
+
+        function hideBoxSelectMenu() {
+            const m = $('#boxSelectMenu');
+            if (m) m.style.display = 'none';
+            pendingBoxRect = null;
+        }
+
+        function showBoxSelectMenu(clientX, clientY, x0, y0, x1, y1, opMode = 'replace') {
+            const m = $('#boxSelectMenu');
+            if (!m) return;
+            pendingBoxRect = { x0, y0, x1, y1, opMode };
+            const titleEl = m.querySelector('.ctx-title');
+            if (titleEl) {
+                titleEl.textContent = opMode === 'subtract'
+                    ? '範囲選択から除外する対象'
+                    : opMode === 'add'
+                        ? '範囲選択に追加する対象'
+                        : '範囲選択の対象';
+            }
+            const pad = 8;
+            m.style.left = '0px';
+            m.style.top = '0px';
+            m.style.display = 'block';
+            const mw = m.offsetWidth || 180;
+            const mh = m.offsetHeight || 140;
+            const x = Math.min(window.innerWidth - mw - pad, Math.max(pad, clientX + 4));
+            const y = Math.min(window.innerHeight - mh - pad, Math.max(pad, clientY + 4));
+            m.style.left = x + 'px';
+            m.style.top = y + 'px';
+            $('#status').textContent = opMode === 'subtract'
+                ? '選択から除外する種別（頂点・辺・面）を選択してください。'
+                : '範囲選択の種別（頂点・辺・面）を選択してください。';
+        }
+
+        function applyBoxSelectionByType(targetType, x0, y0, x1, y1, opMode = 'replace') {
             const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
             const minY = Math.min(y0, y1), maxY = Math.max(y0, y1);
             const w = host.clientWidth || 1, h = host.clientHeight || 1;
             camera.updateMatrixWorld();
-            if (!add) {
-                selectedObjects.clear();
-                clearAllVertexSelections();
-            }
-            const matchedVertsByObj = new Map();
+
+            const insideVertMap = new Map();
             for (const o of objects) {
                 o.updateMatrixWorld();
                 const d = o.userData?.data;
                 if (!d || !Array.isArray(d.v) || !d.v.length) continue;
-                const insideIndices = [];
+                const insideSet = new Set();
                 for (let vi = 0; vi < d.v.length; vi++) {
                     const pt = d.v[vi];
                     const wp = new THREE.Vector3(pt[0], pt[1], pt[2]).applyMatrix4(o.matrixWorld);
                     const sp = projectToScreen(wp, w, h);
                     if (sp && sp.x >= minX && sp.x <= maxX && sp.y >= minY && sp.y <= maxY) {
-                        insideIndices.push(vi);
+                        insideSet.add(vi);
                     }
                 }
-                if (insideIndices.length > 0) {
-                    matchedVertsByObj.set(o, insideIndices);
+                if (insideSet.size > 0) {
+                    insideVertMap.set(o, insideSet);
                 }
             }
-            matchedVertsByObj.forEach((indices, o) => {
-                selectedObjects.add(o);
-                const vset = getObjectVertexSet(o, true);
-                indices.forEach(vi => vset.add(vi));
-            });
-            selectedFaces.clear(); selectedEdges.clear();
-            faceIndex = edgeIndex = -1;
-            mode = 'vertex';
-            if (selectedObjects.size > 0) {
-                const list = [...selectedObjects];
-                selected = list[list.length - 1];
-                syncActiveObjectVertices();
-            } else {
-                selected = null;
-                selectedVertices.clear();
-                vertexIndex = -1;
+
+            if (targetType === 'vertex') {
+                if (opMode === 'subtract') {
+                    insideVertMap.forEach((insideSet, o) => {
+                        const vset = getObjectVertexSet(o, false);
+                        if (vset && vset.size > 0) {
+                            insideSet.forEach(vi => vset.delete(vi));
+                            if (vset.size === 0) {
+                                selectedVerticesByObj.delete(o);
+                                selectedObjects.delete(o);
+                            }
+                        }
+                    });
+                    mode = 'vertex';
+                    if (selected && !selectedVerticesByObj.has(selected)) {
+                        const rem = [...selectedVerticesByObj.keys()];
+                        selected = rem.length ? rem[rem.length - 1] : null;
+                    }
+                    syncActiveObjectVertices();
+                    resetAllObjectFaceColors();
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    const allCount = getTotalSelectedVertexCount();
+                    $('#status').textContent = allCount > 0
+                        ? `選択除外（頂点）：残り${selectedObjects.size}プリミティブ・${allCount}個の頂点を選択中`
+                        : '範囲内の頂点を除外しました（選択なし）';
+                    return;
+                }
+
+                if (opMode === 'replace') {
+                    selectedObjects.clear();
+                    clearAllVertexSelections();
+                }
+                insideVertMap.forEach((insideSet, o) => {
+                    selectedObjects.add(o);
+                    const vset = getObjectVertexSet(o, true);
+                    insideSet.forEach(vi => vset.add(vi));
+                });
+                selectedFaces.clear();
+                selectedEdges.clear();
+                faceIndex = edgeIndex = -1;
+                mode = 'vertex';
+                if (selectedObjects.size > 0) {
+                    const list = [...selectedObjects];
+                    selected = list[list.length - 1];
+                    syncActiveObjectVertices();
+                } else {
+                    selected = null;
+                    selectedVertices.clear();
+                    vertexIndex = -1;
+                }
+                resetAllObjectFaceColors();
+                refreshAllObjectOutlines();
+                refreshSelectionVisuals();
+                syncNumericPanel();
+                const allCount = getTotalSelectedVertexCount();
+                if (allCount > 0) {
+                    if (actionMode === 'select') setActionMode('move', true);
+                    $('#status').textContent = `範囲選択（頂点）：${selectedObjects.size}プリミティブ・${allCount}個の頂点を選択中`;
+                } else {
+                    $('#status').textContent = '範囲内に頂点はありませんでした（未選択）';
+                }
+                return;
             }
-            resetAllObjectFaceColors();
-            refreshAllObjectOutlines();
-            refreshSelectionVisuals();
-            syncNumericPanel();
-            const allCount = getTotalSelectedVertexCount();
-            if (allCount > 0) {
-                if (actionMode === 'select') setActionMode('move', true);
-                $('#status').textContent = `範囲選択：${selectedObjects.size}プリミティブ・${allCount}個の頂点を選択中（そのままドラッグまたは右パネル数値で移動可能）`;
-            } else {
-                $('#status').textContent = '範囲内に頂点はありませんでした（未選択）';
+
+            if (targetType === 'edge') {
+                if (opMode === 'subtract') {
+                    if (selected && insideVertMap.has(selected)) {
+                        const d = selected.userData.data;
+                        const insideSet = insideVertMap.get(selected);
+                        const es = edgeList(d);
+                        es.forEach(([a, b], ei) => {
+                            if (insideSet.has(a) && insideSet.has(b)) {
+                                selectedEdges.delete(ei);
+                            }
+                        });
+                        edgeIndex = selectedEdges.size ? [...selectedEdges].at(-1) : -1;
+                    }
+                    mode = 'edge';
+                    resetAllObjectFaceColors();
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    $('#status').textContent = selectedEdges.size > 0
+                        ? `選択除外（辺）：残り${selectedEdges.size}本の辺を選択中`
+                        : '範囲内の辺を除外しました（辺選択なし）';
+                    return;
+                }
+
+                let bestObj = null;
+                let bestEdges = [];
+                const orderedObjs = selected && insideVertMap.has(selected)
+                    ? [selected, ...[...insideVertMap.keys()].filter(o => o !== selected)]
+                    : [...insideVertMap.keys()];
+
+                for (const o of orderedObjs) {
+                    const d = o.userData.data;
+                    const insideSet = insideVertMap.get(o);
+                    const es = edgeList(d);
+                    const matched = [];
+                    es.forEach(([a, b], ei) => {
+                        if (insideSet.has(a) && insideSet.has(b)) {
+                            matched.push(ei);
+                        }
+                    });
+                    if (matched.length > bestEdges.length) {
+                        bestObj = o;
+                        bestEdges = matched;
+                        if (o === selected) break;
+                    }
+                }
+
+                if (opMode === 'replace') {
+                    selectedObjects.clear();
+                    clearAllVertexSelections();
+                    selectedFaces.clear();
+                    selectedEdges.clear();
+                    faceIndex = vertexIndex = edgeIndex = -1;
+                }
+
+                if (bestObj && bestEdges.length > 0) {
+                    if (selected !== bestObj) {
+                        selectedObjects.clear();
+                        clearAllVertexSelections();
+                        selectedFaces.clear();
+                        selectedEdges.clear();
+                        selected = bestObj;
+                    }
+                    selectedObjects.add(bestObj);
+                    clearAllVertexSelections();
+                    selectedFaces.clear();
+                    faceIndex = vertexIndex = -1;
+                    mode = 'edge';
+                    bestEdges.forEach(ei => selectedEdges.add(ei));
+                    edgeIndex = selectedEdges.size ? [...selectedEdges].at(-1) : -1;
+                    resetAllObjectFaceColors();
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    if (actionMode === 'select') setActionMode('move', true);
+                    $('#status').textContent = `範囲選択（辺）：${selectedEdges.size}本の辺を選択中`;
+                } else {
+                    if (opMode === 'replace') selected = null;
+                    resetAllObjectFaceColors();
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    $('#status').textContent = '範囲内に両端が含まれる辺はありませんでした';
+                }
+                return;
+            }
+
+            if (targetType === 'face') {
+                if (opMode === 'subtract') {
+                    if (selected && insideVertMap.has(selected)) {
+                        const d = selected.userData.data;
+                        const insideSet = insideVertMap.get(selected);
+                        d.f.forEach((fc, fi) => {
+                            if (Array.isArray(fc) && fc.length >= 3 && fc.every(vi => insideSet.has(vi))) {
+                                selectedFaces.delete(fi);
+                            }
+                        });
+                        faceIndex = selectedFaces.size ? [...selectedFaces].at(-1) : -1;
+                    }
+                    mode = 'face';
+                    resetAllObjectFaceColors();
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    $('#status').textContent = selectedFaces.size > 0
+                        ? `選択除外（面）：残り${selectedFaces.size}個の面を選択中`
+                        : '範囲内の面を除外しました（面選択なし）';
+                    return;
+                }
+
+                let bestObj = null;
+                let bestFaces = [];
+                const orderedObjs = selected && insideVertMap.has(selected)
+                    ? [selected, ...[...insideVertMap.keys()].filter(o => o !== selected)]
+                    : [...insideVertMap.keys()];
+
+                for (const o of orderedObjs) {
+                    const d = o.userData.data;
+                    const insideSet = insideVertMap.get(o);
+                    const matched = [];
+                    d.f.forEach((fc, fi) => {
+                        if (Array.isArray(fc) && fc.length >= 3 && fc.every(vi => insideSet.has(vi))) {
+                            matched.push(fi);
+                        }
+                    });
+                    if (matched.length > bestFaces.length) {
+                        bestObj = o;
+                        bestFaces = matched;
+                        if (o === selected) break;
+                    }
+                }
+
+                if (opMode === 'replace') {
+                    selectedObjects.clear();
+                    clearAllVertexSelections();
+                    selectedFaces.clear();
+                    selectedEdges.clear();
+                    faceIndex = vertexIndex = edgeIndex = -1;
+                }
+
+                if (bestObj && bestFaces.length > 0) {
+                    if (selected !== bestObj) {
+                        selectedObjects.clear();
+                        clearAllVertexSelections();
+                        selectedFaces.clear();
+                        selectedEdges.clear();
+                        selected = bestObj;
+                    }
+                    selectedObjects.add(bestObj);
+                    clearAllVertexSelections();
+                    selectedEdges.clear();
+                    vertexIndex = edgeIndex = -1;
+                    mode = 'face';
+                    bestFaces.forEach(fi => selectedFaces.add(fi));
+                    faceIndex = selectedFaces.size ? [...selectedFaces].at(-1) : -1;
+                    resetAllObjectFaceColors();
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    if (actionMode === 'select') setActionMode('move', true);
+                    $('#status').textContent = `範囲選択（面）：${selectedFaces.size}個の面を選択中`;
+                } else {
+                    if (opMode === 'replace') selected = null;
+                    resetAllObjectFaceColors();
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    $('#status').textContent = '範囲内にすべての頂点が含まれる面はありませんでした';
+                }
             }
         }
         function refreshSelectionVisuals() {
@@ -1303,7 +1594,7 @@
             isRestoringHistory = false;
             saveAllState();
         }
-        function buttonsHistory() { $('#undo').disabled = historyAt <= 0; $('#redo').disabled = historyAt >= history.length - 1 }
+        function buttonsHistory() { const u = $('#undo'), r = $('#redo'); if (u) u.disabled = historyAt <= 0; if (r) r.disabled = historyAt >= history.length - 1; }
         function refresh() { $('#counter').textContent = 'Objects: ' + objects.length; buttonsHistory() }
         function selectedFaceData() { if (!selected || faceIndex < 0) { alert('先に編集する面をクリックしてください'); return null } return selected.userData.data }
         function subdivide() {
@@ -1704,6 +1995,109 @@
             $('#status').textContent = `選択面（${targetFis.length}面・辺・頂点）を${gridCount}グリッド（${Number(dist.toFixed(4))}）分そのまま移動し、穴を自動補完しました。`;
         }
 
+        function solidifySelectedFaces(thickness) {
+            if (!selected || !selected.userData?.data) {
+                alert('先に編集する面をクリックしてください');
+                return;
+            }
+            const targetFis = getTargetFaceIndicesForContext();
+            if (!targetFis.length) {
+                alert('先に厚みを与える面を選択してください');
+                return;
+            }
+            const t = Number(thickness);
+            if (!Number.isFinite(t) || Math.abs(t) < 1e-6) return;
+
+            const d = selected.userData.data;
+            const targetSet = new Set(targetFis);
+            const origF = d.f.map(fc => fc.slice());
+            const origC = d.c.slice();
+
+            // Collect all vertices used by selected faces and compute averaged inward vertex normals
+            const vertNormals = new Map();
+            const usedVerts = new Set();
+
+            targetFis.forEach(fi => {
+                const fc = origF[fi];
+                if (!fc || fc.length < 3) return;
+                const pts = fc.map(vi => d.v[vi]);
+                const n = faceNormal(pts); // outward normal (CCW)
+                fc.forEach(vi => {
+                    usedVerts.add(vi);
+                    if (!vertNormals.has(vi)) vertNormals.set(vi, new THREE.Vector3());
+                    vertNormals.get(vi).add(n);
+                });
+            });
+
+            // Create offset (inner) vertices along inward direction (-normal)
+            const innerMap = new Map();
+            usedVerts.forEach(vi => {
+                const p = d.v[vi];
+                const vn = vertNormals.get(vi).clone();
+                if (vn.lengthSq() < 1e-8) vn.set(0, 1, 0);
+                else vn.normalize();
+                // Offset inward by thickness t
+                const newPos = [p[0] - vn.x * t, p[1] - vn.y * t, p[2] - vn.z * t];
+                const newVi = d.v.push(newPos) - 1;
+                innerMap.set(vi, newVi);
+            });
+
+            // Add reversed inner faces corresponding to each selected face
+            targetFis.forEach(fi => {
+                const fc = origF[fi];
+                if (!fc || fc.length < 3) return;
+                const col = origC[fi] || '#60a5fa';
+                const innerFace = [...fc].reverse().map(vi => innerMap.get(vi));
+                d.f.push(innerFace);
+                d.c.push(col);
+            });
+
+            // Find boundary half-edges of the selected face region (edges not shared by two selected faces)
+            const directedCount = new Map();
+            const edgeFaceColor = new Map();
+            targetFis.forEach(fi => {
+                const fc = origF[fi];
+                if (!fc || fc.length < 3) return;
+                const col = origC[fi] || '#60a5fa';
+                for (let i = 0; i < fc.length; i++) {
+                    const a = fc[i];
+                    const b = fc[(i + 1) % fc.length];
+                    const dirKey = `${a}->${b}`;
+                    directedCount.set(dirKey, (directedCount.get(dirKey) || 0) + 1);
+                    edgeFaceColor.set(dirKey, col);
+                }
+            });
+
+            let rimCount = 0;
+            targetFis.forEach(fi => {
+                const fc = origF[fi];
+                if (!fc || fc.length < 3) return;
+                for (let i = 0; i < fc.length; i++) {
+                    const a = fc[i];
+                    const b = fc[(i + 1) % fc.length];
+                    const revKey = `${b}->${a}`;
+                    // Boundary edge of the selected patch -> stitch outer (a,b) and inner (inner[b], inner[a])
+                    if (!directedCount.has(revKey)) {
+                        const ia = innerMap.get(a);
+                        const ib = innerMap.get(b);
+                        const col = edgeFaceColor.get(`${a}->${b}`) || '#60a5fa';
+                        d.f.push([a, b, ib, ia]);
+                        d.c.push(col);
+                        rimCount++;
+                    }
+                }
+            });
+
+            setMode('face');
+            selectedFaces = new Set(targetFis);
+            faceIndex = targetFis[targetFis.length - 1];
+            rebuild(selected);
+            refreshSelectionVisuals();
+            syncNumericPanel();
+            record();
+            $('#status').textContent = `選択した${targetFis.length}面に厚み ${t} を与えました（側面${rimCount}枚生成）。`;
+        }
+
         const faceContextMenu = $('#faceContextMenu');
         const faceContextSubMenu = $('#faceContextSubMenu');
         let activeSubType = null;
@@ -1728,6 +2122,7 @@
             });
             $('#ctxExtrudeMenu')?.classList.remove('open');
             $('#ctxMoveMenu')?.classList.remove('open');
+            $('#ctxThickenMenu')?.classList.remove('open');
         }
         function hideFaceContextMenu() {
             hideFaceContextSubMenu();
@@ -1791,6 +2186,25 @@
 
                     faceContextSubMenu.appendChild(btnCur);
                     faceContextSubMenu.appendChild(btnPal);
+                } else if (type === 'thicken') {
+                    const title = document.createElement('div');
+                    title.className = 'ctx-title';
+                    title.textContent = '厚みを与える';
+                    faceContextSubMenu.appendChild(title);
+
+                    const presets = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5];
+                    presets.forEach(val => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'sub-item';
+                        btn.innerHTML = `<span>厚み ${val}</span><span></span>`;
+                        btn.onclick = e => {
+                            e.stopPropagation();
+                            hideFaceContextMenu();
+                            solidifySelectedFaces(val);
+                        };
+                        faceContextSubMenu.appendChild(btn);
+                    });
                 } else if (type === 'selectModel') {
                     const title = document.createElement('div');
                     title.className = 'ctx-title';
@@ -1951,6 +2365,172 @@
                     $('#status').textContent = `モデルを選択しました（#${idx}: ${targetMesh.userData?.type || 'mesh'} · 全頂点 ${selectedVertices.size}個選択中）。`;
                 }
 
+        function deleteSelectedElements() {
+            const hasMultiVerts = (mode === 'vertex' && getTotalSelectedVertexCount() > 0);
+            const hasSingleVerts = (selected && selectedVertices.size > 0);
+            const hasFaces = (selected && (selectedFaces.size > 0 || faceIndex >= 0));
+
+            if (!hasMultiVerts && !hasSingleVerts && !hasFaces) {
+                alert('削除する面または頂点を選択してください。');
+                return;
+            }
+
+            if (hasMultiVerts || hasSingleVerts) {
+                const targetMap = new Map();
+                selectedVerticesByObj.forEach((vset, obj) => {
+                    if (obj?.userData?.data && vset.size > 0) targetMap.set(obj, new Set(vset));
+                });
+                if (targetMap.size === 0 && selected?.userData?.data && selectedVertices.size > 0) {
+                    targetMap.set(selected, new Set(selectedVertices));
+                }
+
+                let deletedVertTotal = 0;
+                const emptyObjs = [];
+
+                targetMap.forEach((delVertSet, obj) => {
+                    const d = obj.userData.data;
+                    const validDel = new Set([...delVertSet].filter(vi => vi >= 0 && vi < d.v.length));
+                    if (!validDel.size) return;
+                    deletedVertTotal += validDel.size;
+
+                    const remap = new Map();
+                    const nextV = [];
+                    for (let vi = 0; vi < d.v.length; vi++) {
+                        if (!validDel.has(vi)) {
+                            remap.set(vi, nextV.length);
+                            nextV.push(d.v[vi]);
+                        }
+                    }
+
+                    const nextF = [];
+                    const nextC = [];
+                    for (let fi = 0; fi < d.f.length; fi++) {
+                        const fc = d.f[fi];
+                        if (!Array.isArray(fc)) continue;
+                        const filtered = [];
+                        for (const vi of fc) {
+                            if (remap.has(vi)) filtered.push(remap.get(vi));
+                        }
+                        if (filtered.length >= 3) {
+                            nextF.push(filtered);
+                            nextC.push(d.c[fi] || '#60a5fa');
+                        }
+                    }
+
+                    if (nextV.length < 3 || nextF.length === 0) {
+                        emptyObjs.push(obj);
+                    } else {
+                        d.v = nextV;
+                        d.f = nextF;
+                        d.c = nextC;
+                        rebuild(obj);
+                    }
+                });
+
+                if (emptyObjs.length > 0) {
+                    const emptySet = new Set(emptyObjs);
+                    emptyObjs.forEach(m => {
+                        if (m.userData?.pixelOutline) {
+                            m.remove(m.userData.pixelOutline);
+                            m.userData.pixelOutline.geometry.dispose();
+                            m.userData.pixelOutline.material.dispose();
+                        }
+                        scene.remove(m);
+                        m.geometry.dispose();
+                        selectedObjects.delete(m);
+                        selectedVerticesByObj.delete(m);
+                    });
+                    objects = objects.filter(o => !emptySet.has(o));
+                    if (selected && emptySet.has(selected)) {
+                        selected = objects.length ? objects[objects.length - 1] : null;
+                        if (selected) selectedObjects.add(selected);
+                    }
+                }
+
+                clearAllVertexSelections();
+                selectedFaces.clear();
+                selectedEdges.clear();
+                faceIndex = vertexIndex = edgeIndex = -1;
+                refreshAllObjectOutlines();
+                refreshSelectionVisuals();
+                syncNumericPanel();
+                record();
+                refresh();
+                $('#status').textContent = `選択中の頂点（${deletedVertTotal}個）を削除しました。`;
+                return;
+            }
+
+            if (hasFaces && selected?.userData?.data) {
+                const d = selected.userData.data;
+                const delFaces = new Set(selectedFaces.size ? [...selectedFaces] : [faceIndex]);
+                const validDelFaces = [...delFaces].filter(fi => fi >= 0 && fi < d.f.length);
+                if (!validDelFaces.length) return;
+                const delSet = new Set(validDelFaces);
+
+                const nextF = [];
+                const nextC = [];
+                for (let fi = 0; fi < d.f.length; fi++) {
+                    if (!delSet.has(fi)) {
+                        nextF.push(d.f[fi]);
+                        nextC.push(d.c[fi] || '#60a5fa');
+                    }
+                }
+
+                if (nextF.length === 0) {
+                    const m = selected;
+                    if (m.userData?.pixelOutline) {
+                        m.remove(m.userData.pixelOutline);
+                        m.userData.pixelOutline.geometry.dispose();
+                        m.userData.pixelOutline.material.dispose();
+                    }
+                    scene.remove(m);
+                    m.geometry.dispose();
+                    objects = objects.filter(o => o !== m);
+                    selectedObjects.delete(m);
+                    selectedVerticesByObj.delete(m);
+                    selected = null;
+                    selectedFaces.clear();
+                    clearAllVertexSelections();
+                    selectedEdges.clear();
+                    faceIndex = vertexIndex = edgeIndex = -1;
+                    refreshAllObjectOutlines();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    record();
+                    refresh();
+                    $('#status').textContent = `すべての面がなくなったためモデルを削除しました。`;
+                    return;
+                }
+
+                // Remove orphan vertices no longer referenced by any remaining face
+                const usedVerts = new Set();
+                nextF.forEach(fc => fc.forEach(vi => usedVerts.add(vi)));
+                const remap = new Map();
+                const nextV = [];
+                for (let vi = 0; vi < d.v.length; vi++) {
+                    if (usedVerts.has(vi)) {
+                        remap.set(vi, nextV.length);
+                        nextV.push(d.v[vi]);
+                    }
+                }
+                d.v = nextV;
+                d.f = nextF.map(fc => fc.map(vi => remap.get(vi)));
+                d.c = nextC;
+
+                selectedFaces.clear();
+                clearAllVertexSelections();
+                selectedEdges.clear();
+                faceIndex = vertexIndex = edgeIndex = -1;
+                rebuild(selected);
+                refreshAllObjectOutlines();
+                refreshSelectionVisuals();
+                syncNumericPanel();
+                record();
+                refresh();
+                $('#status').textContent = `選択中の面（${validDelFaces.length}面）を削除しました。`;
+            }
+        }
+
         renderer.domElement.addEventListener('contextmenu', e => {
                 e.preventDefault();
                 pointer(e);
@@ -1964,8 +2544,58 @@
                     }
                 }
                 contextHitCandidates = uniqueMeshes;
+
+                // Check if user right-clicked on a vertex handle when vertices are shown
+                const w = host.clientWidth, h = host.clientHeight;
+                const clickX = (mouse.x * 0.5 + 0.5) * w, clickY = (-mouse.y * 0.5 + 0.5) * h;
+                if ($('#showVertices').checked) {
+                    let bestHit = null, bestDist = 11;
+                    const candidateObjs = new Set();
+                    if (selected) candidateObjs.add(selected);
+                    selectedVerticesByObj.forEach((vset, obj) => { if (obj && vset.size > 0) candidateObjs.add(obj); });
+                    candidateObjs.forEach(obj => {
+                        const od = obj?.userData?.data;
+                        if (!od?.v) return;
+                        const vset = getObjectVertexSet(obj, false);
+                        od.v.forEach((v, i) => {
+                            if (obj !== selected && !vset.has(i)) return;
+                            const wp = new THREE.Vector3(v[0] + obj.position.x, v[1] + obj.position.y, v[2] + obj.position.z);
+                            const sp = projectToScreen(wp, w, h);
+                            if (!sp) return;
+                            const dist = Math.hypot(sp.x - clickX, sp.y - clickY);
+                            if (dist <= bestDist && isWorldPointVisible(wp, 0.045)) {
+                                bestDist = dist;
+                                bestHit = { obj, vi: i };
+                            }
+                        });
+                    });
+                    if (bestHit) {
+                        const { obj, vi } = bestHit;
+                        const multiActive = (selectedObjects.size > 1 || getTotalSelectedVertexCount() > 1);
+                        const wasSelected = getObjectVertexSet(obj, false).has(vi);
+                        setMode('vertex');
+                        if (!wasSelected) {
+                            if (obj !== selected && !multiActive) select(obj, -1, -1, -1, false);
+                            select(obj, -1, vi, -1, false);
+                        } else {
+                            selected = obj;
+                            syncActiveObjectVertices();
+                            refreshSelectionVisuals();
+                            syncNumericPanel();
+                        }
+                        showFaceContextMenu(e.clientX, e.clientY);
+                        return;
+                    }
+                }
+
+                // If vertices are already selected (e.g. via box select) and user right-clicks on the model, keep vertex selection
+                if (mode === 'vertex' && (getTotalSelectedVertexCount() > 0 || selectedVertices.size > 0) && hits.length) {
+                    showFaceContextMenu(e.clientX, e.clientY);
+                    return;
+                }
+
                 if (!hits.length) { hideFaceContextMenu(); return; }
-                const h = hits[0], m = h.object, fi = m.geometry.userData.faceMap[h.faceIndex];
+                const hit = hits[0], m = hit.object, fi = m.geometry.userData.faceMap[hit.faceIndex];
                 if (fi === undefined || fi < 0) { hideFaceContextMenu(); return; }
                 setMode('face');
                 if (selected !== m) {
@@ -1981,6 +2611,11 @@
             const targetFi = faceIndex >= 0 ? faceIndex : (selectedFaces.size ? [...selectedFaces].at(-1) : -1);
             hideFaceContextMenu();
             pickFaceColor(targetFi);
+        };
+        $('#ctxDeleteSelection').onclick = e => {
+            e.stopPropagation();
+            hideFaceContextMenu();
+            deleteSelectedElements();
         };
         $('#ctxPaintFaceMenu').onclick = e => {
             e.stopPropagation();
@@ -2008,6 +2643,10 @@
             e.stopPropagation();
             showFaceContextSubMenu($('#ctxMoveMenu'), 'move');
         };
+        $('#ctxThickenMenu').onclick = e => {
+            e.stopPropagation();
+            showFaceContextSubMenu($('#ctxThickenMenu'), 'thicken');
+        };
         $('#ctxPaintFaceMenu').addEventListener('mouseenter', () => {
             if (faceContextMenu.style.display === 'block') showFaceContextSubMenu($('#ctxPaintFaceMenu'), 'paint');
         });
@@ -2020,15 +2659,47 @@
         $('#ctxMoveMenu').addEventListener('mouseenter', () => {
             if (faceContextMenu.style.display === 'block') showFaceContextSubMenu($('#ctxMoveMenu'), 'move');
         });
+        $('#ctxThickenMenu').addEventListener('mouseenter', () => {
+            if (faceContextMenu.style.display === 'block') showFaceContextSubMenu($('#ctxThickenMenu'), 'thicken');
+        });
+        $('#boxSelVertex').onclick = e => {
+            e.stopPropagation();
+            if (!pendingBoxRect) return;
+            const { x0, y0, x1, y1, opMode } = pendingBoxRect;
+            hideBoxSelectMenu();
+            applyBoxSelectionByType('vertex', x0, y0, x1, y1, opMode);
+        };
+        $('#boxSelEdge').onclick = e => {
+            e.stopPropagation();
+            if (!pendingBoxRect) return;
+            const { x0, y0, x1, y1, opMode } = pendingBoxRect;
+            hideBoxSelectMenu();
+            applyBoxSelectionByType('edge', x0, y0, x1, y1, opMode);
+        };
+        $('#boxSelFace').onclick = e => {
+            e.stopPropagation();
+            if (!pendingBoxRect) return;
+            const { x0, y0, x1, y1, opMode } = pendingBoxRect;
+            hideBoxSelectMenu();
+            applyBoxSelectionByType('face', x0, y0, x1, y1, opMode);
+        };
         document.addEventListener('pointerdown', e => {
             const inMenu = faceContextMenu && faceContextMenu.style.display === 'block' && faceContextMenu.contains(e.target);
             const inSub = faceContextSubMenu && faceContextSubMenu.style.display === 'block' && faceContextSubMenu.contains(e.target);
             if (!inMenu && !inSub) {
                 hideFaceContextMenu();
             }
+            const boxMenu = $('#boxSelectMenu');
+            const inBoxMenu = boxMenu && boxMenu.style.display === 'block' && boxMenu.contains(e.target);
+            if (!inBoxMenu) {
+                hideBoxSelectMenu();
+            }
         });
         window.addEventListener('keydown', e => {
-            if (e.key === 'Escape') hideFaceContextMenu();
+            if (e.key === 'Escape') {
+                hideFaceContextMenu();
+                hideBoxSelectMenu();
+            }
         });
 
         document.querySelectorAll('[data-prim]').forEach(b => b.onclick = () => build(b.dataset.prim)); $('#subdivide').onclick = subdivide; $('#extrude').onclick = extrude; $('#extrudeAdd').onclick = extrudeAdd; $('#paint').onclick = paint; $('#moveVertex').onclick = moveSelectedNumeric; $('#setVertexCoord').onclick = setVertexCoord;
@@ -2096,8 +2767,8 @@
                 $('#status').textContent = `REDO（履歴 ${historyAt}/${history.length - 1}）`;
             }
         }
-        $('#undo').onclick = doUndo;
-        $('#redo').onclick = doRedo;
+        if ($('#undo')) $('#undo').onclick = doUndo;
+        if ($('#redo')) $('#redo').onclick = doRedo;
         window.addEventListener('keydown', e => { const mod = e.ctrlKey || e.metaKey; if (!mod || e.altKey) return; const tag = (e.target && e.target.tagName || '').toLowerCase(); if (['input', 'textarea', 'select'].includes(tag) || e.target?.isContentEditable) return; const key = e.key.toLowerCase(); if (key === 'z') { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); } else if (key === 'y') { e.preventDefault(); doRedo(); } });
         $('#dotSizeSelect').onchange = () => {
             const v = Math.max(1, Math.min(4, Number($('#dotSizeSelect').value) || 4));
@@ -2152,7 +2823,7 @@
             if (dragLockedAxis) return screenDelta.clone().addScaledVector(dragLockedAxis, -screenDelta.dot(dragLockedAxis));
             return screenDelta;
         }
-        let dragPlane = new THREE.Plane(), dragStart = new THREE.Vector3(), dragOrigin = null, faceStart = null, vertexStart = null, edgeStart = null, dragFaceBase = null, dragFaceIds = null, dragEdgeAxis = null, dragLockedAxis = null, activeDragHud = null, emptyClickPending = false, emptyClickX = 0, emptyClickY = 0, dragOriginalData = null, boxSelectActive = false, boxStartX = 0, boxStartY = 0, boxCurX = 0, boxCurY = 0, boxAdditive = false;
+        let dragPlane = new THREE.Plane(), dragStart = new THREE.Vector3(), dragOrigin = null, faceStart = null, vertexStart = null, edgeStart = null, dragFaceBase = null, dragFaceIds = null, dragEdgeAxis = null, dragLockedAxis = null, activeDragHud = null, emptyClickPending = false, emptyClickX = 0, emptyClickY = 0, dragOriginalData = null, boxSelectActive = false, boxStartX = 0, boxStartY = 0, boxCurX = 0, boxCurY = 0, boxAdditive = false, boxOpMode = 'replace', dragScaleState = null, dragRotateState = null, rotStepMode = 'free';
 
         function buildMultiVertexDragList(fallbackObj = null, fallbackVertIndices = null, includeAllSelectedObjs = false) {
             const list = [];
@@ -2211,10 +2882,279 @@
             return list;
         }
 
+        function setRotStepMode(nextMode, fromLoad = false) {
+            rotStepMode = (nextMode === 'fixed') ? 'fixed' : 'free';
+            const isFixed = (rotStepMode === 'fixed');
+            const btnFree = $('#rotStepFree'), btnFixed = $('#rotStepFixed'), rowFixed = $('#rotStepFixedRow');
+            if (btnFree) {
+                btnFree.classList.toggle('active', !isFixed);
+                btnFree.classList.toggle('secondary', isFixed);
+            }
+            if (btnFixed) {
+                btnFixed.classList.toggle('active', isFixed);
+                btnFixed.classList.toggle('secondary', !isFixed);
+            }
+            if (rowFixed) {
+                rowFixed.style.display = isFixed ? 'flex' : 'none';
+            }
+            if (!fromLoad) saveAllState();
+        }
+        if ($('#rotStepFree')) $('#rotStepFree').onclick = () => setRotStepMode('free');
+        if ($('#rotStepFixed')) $('#rotStepFixed').onclick = () => setRotStepMode('fixed');
+        if ($('#rotStepDeg')) {
+            $('#rotStepDeg').onchange = () => {
+                let v = Number($('#rotStepDeg').value);
+                if (!Number.isFinite(v) || v <= 0) v = 15;
+                v = Math.max(1, Math.min(180, v));
+                $('#rotStepDeg').value = String(v);
+                saveAllState();
+            };
+        }
+
+        function getPrimaryDominantAxis(vec) {
+            const ax = Math.abs(vec.x), ay = Math.abs(vec.y), az = Math.abs(vec.z);
+            if (ax >= ay && ax >= az) return new THREE.Vector3(vec.x >= 0 ? 1 : -1, 0, 0);
+            if (ay >= ax && ay >= az) return new THREE.Vector3(0, vec.y >= 0 ? 1 : -1, 0);
+            return new THREE.Vector3(0, 0, vec.z >= 0 ? 1 : -1);
+        }
+
+        function setupRotateState(e, hitMesh, hitFaceIndex) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
+
+            // Case A: Multiple objects or multi-vertex selection (whole model(s) rotation)
+            if (selectedObjects.size > 1 || (mode === 'vertex' && getTotalSelectedVertexCount() > 1)) {
+                const targetObjs = selectedObjects.size > 1
+                    ? [...selectedObjects].filter(o => o?.userData?.data?.v?.length)
+                    : [...selectedVerticesByObj.entries()].filter(([o, s]) => o?.userData?.data?.v?.length && s.size > 0).map(([o]) => o);
+                if (!targetObjs.length) return null;
+
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                const items = targetObjs.map(obj => {
+                    const od = obj.userData.data;
+                    const vset = getObjectVertexSet(obj, false);
+                    const allSelected = (selectedObjects.size > 1) || (vset.size >= od.v.length);
+                    const targetVs = new Set();
+                    if (allSelected) {
+                        for (let i = 0; i < od.v.length; i++) targetVs.add(i);
+                    } else {
+                        vset.forEach(vi => { if (od.v[vi]) targetVs.add(vi); });
+                    }
+                    targetVs.forEach(vi => {
+                        const p = od.v[vi];
+                        const wx = p[0] + obj.position.x;
+                        const wy = p[1] + obj.position.y;
+                        const wz = p[2] + obj.position.z;
+                        if (wx < minX) minX = wx;
+                        if (wx > maxX) maxX = wx;
+                        if (wy < minY) minY = wy;
+                        if (wy > maxY) maxY = wy;
+                        if (wz < minZ) minZ = wz;
+                        if (wz > maxZ) maxZ = wz;
+                    });
+                    return {
+                        obj,
+                        targetVs,
+                        snapV: od.v.map(p => p.slice())
+                    };
+                });
+
+                let pivotWorld = new THREE.Vector3((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+                let axisWorld = getPrimaryDominantAxis(camera.getWorldDirection(new THREE.Vector3()).negate());
+                let label = targetObjs.length > 1 ? `モデル回転(${targetObjs.length}個)` : 'モデル回転';
+
+                // If 1 edge is selected on active model, rotate around that edge
+                if (selected && selectedEdges.size === 1) {
+                    const sd = selected.userData.data;
+                    const es = edgeList(sd);
+                    const ei = [...selectedEdges][0];
+                    const pair = es[ei];
+                    if (pair && sd.v[pair[0]] && sd.v[pair[1]]) {
+                        const pA = new THREE.Vector3(...sd.v[pair[0]]).add(selected.position);
+                        const pB = new THREE.Vector3(...sd.v[pair[1]]).add(selected.position);
+                        pivotWorld = pA.clone().add(pB).multiplyScalar(0.5);
+                        axisWorld = pB.clone().sub(pA).normalize();
+                        label = 'モデル回転(辺軸)';
+                    }
+                }
+
+                return {
+                    kind: 'model',
+                    label,
+                    startX: sx,
+                    startY: sy,
+                    pivotWorld,
+                    axisWorld,
+                    axisEndA: selected && selectedEdges.size === 1 ? pivotWorld.clone().addScaledVector(axisWorld, -1.5) : null,
+                    axisEndB: selected && selectedEdges.size === 1 ? pivotWorld.clone().addScaledVector(axisWorld, 1.5) : null,
+                    items
+                };
+            }
+
+            const targetObj = hitMesh || selected;
+            if (!targetObj || !targetObj.userData?.data) return null;
+            const d = targetObj.userData.data;
+
+            // Case B: Face(s) selected on targetObj
+            const activeFaceSet = new Set();
+            if (selected === targetObj && selectedFaces.size > 0) {
+                selectedFaces.forEach(fi => activeFaceSet.add(fi));
+            } else if (hitFaceIndex >= 0 && selected === targetObj && mode === 'face') {
+                activeFaceSet.add(hitFaceIndex);
+            }
+
+            if (activeFaceSet.size > 0) {
+                const targetVs = new Set();
+                activeFaceSet.forEach(fi => {
+                    const fc = d.f[fi];
+                    if (Array.isArray(fc)) fc.forEach(vi => { if (d.v[vi]) targetVs.add(vi); });
+                });
+                if (!targetVs.size) return null;
+
+                // Compute face(s) center & average normal
+                const centerLocal = new THREE.Vector3();
+                targetVs.forEach(vi => centerLocal.add(new THREE.Vector3(...d.v[vi])));
+                centerLocal.divideScalar(targetVs.size);
+
+                const avgNormal = new THREE.Vector3();
+                activeFaceSet.forEach(fi => {
+                    const fc = d.f[fi];
+                    if (Array.isArray(fc) && fc.length >= 3) {
+                        avgNormal.add(faceNormal(fc.map(vi => d.v[vi])));
+                    }
+                });
+                if (avgNormal.lengthSq() < 1e-8) avgNormal.set(0, 1, 0);
+                else avgNormal.normalize();
+
+                let pivotWorld = centerLocal.clone().add(targetObj.position);
+                let axisWorld = avgNormal.clone();
+                let label = activeFaceSet.size > 1 ? `面回転(${activeFaceSet.size}面)` : '面回転';
+                let axisEndA = null, axisEndB = null;
+
+                // If 1 edge is ALSO selected -> rotate around that edge!
+                if (selected === targetObj && selectedEdges.size === 1) {
+                    const es = edgeList(d);
+                    const ei = [...selectedEdges][0];
+                    const pair = es[ei];
+                    if (pair && d.v[pair[0]] && d.v[pair[1]]) {
+                        const pA = new THREE.Vector3(...d.v[pair[0]]).add(targetObj.position);
+                        const pB = new THREE.Vector3(...d.v[pair[1]]).add(targetObj.position);
+                        pivotWorld = pA.clone().add(pB).multiplyScalar(0.5);
+                        axisWorld = pB.clone().sub(pA).normalize();
+                        axisEndA = pA;
+                        axisEndB = pB;
+                        label = '面回転(辺軸)';
+                    }
+                }
+
+                return {
+                    kind: 'face',
+                    label,
+                    startX: sx,
+                    startY: sy,
+                    pivotWorld,
+                    axisWorld,
+                    axisEndA,
+                    axisEndB,
+                    items: [{
+                        obj: targetObj,
+                        targetVs,
+                        snapV: d.v.map(p => p.slice())
+                    }]
+                };
+            }
+
+            // Case C: Single model rotation (no face selected)
+            if (d.v && d.v.length > 0) {
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                const targetVs = new Set();
+                d.v.forEach((p, vi) => {
+                    targetVs.add(vi);
+                    const wx = p[0] + targetObj.position.x;
+                    const wy = p[1] + targetObj.position.y;
+                    const wz = p[2] + targetObj.position.z;
+                    if (wx < minX) minX = wx;
+                    if (wx > maxX) maxX = wx;
+                    if (wy < minY) minY = wy;
+                    if (wy > maxY) maxY = wy;
+                    if (wz < minZ) minZ = wz;
+                    if (wz > maxZ) maxZ = wz;
+                });
+
+                let pivotWorld = new THREE.Vector3((minX + maxX) * 0.5, (minY + maxY) * 0.5, (minZ + maxZ) * 0.5);
+                let axisWorld = getPrimaryDominantAxis(camera.getWorldDirection(new THREE.Vector3()).negate());
+                let label = 'モデル回転(中心軸)';
+                let axisEndA = null, axisEndB = null;
+
+                // If 1 edge is selected -> rotate whole model around that edge!
+                if (selected === targetObj && selectedEdges.size === 1) {
+                    const es = edgeList(d);
+                    const ei = [...selectedEdges][0];
+                    const pair = es[ei];
+                    if (pair && d.v[pair[0]] && d.v[pair[1]]) {
+                        const pA = new THREE.Vector3(...d.v[pair[0]]).add(targetObj.position);
+                        const pB = new THREE.Vector3(...d.v[pair[1]]).add(targetObj.position);
+                        pivotWorld = pA.clone().add(pB).multiplyScalar(0.5);
+                        axisWorld = pB.clone().sub(pA).normalize();
+                        axisEndA = pA;
+                        axisEndB = pB;
+                        label = 'モデル回転(辺軸)';
+                    }
+                }
+
+                return {
+                    kind: 'model',
+                    label,
+                    startX: sx,
+                    startY: sy,
+                    pivotWorld,
+                    axisWorld,
+                    axisEndA,
+                    axisEndB,
+                    items: [{
+                        obj: targetObj,
+                        targetVs,
+                        snapV: d.v.map(p => p.slice())
+                    }]
+                };
+            }
+
+            return null;
+        }
+
+        function applyRotateAngle(rotState, rawDeg) {
+            if (!rotState) return 0;
+            let deg = rawDeg;
+            if (rotStepMode === 'fixed') {
+                const step = Math.max(1, Math.min(180, Number($('#rotStepDeg')?.value) || 15));
+                deg = Math.round(deg / step) * step;
+            }
+            const rad = THREE.MathUtils.degToRad(deg);
+            const quat = new THREE.Quaternion().setFromAxisAngle(rotState.axisWorld, rad);
+            const pivot = rotState.pivotWorld;
+            const tmp = new THREE.Vector3();
+
+            for (const item of rotState.items) {
+                const od = item.obj.userData.data;
+                const pos = item.obj.position;
+                od.v = item.snapV.map(p => p.slice());
+                item.targetVs.forEach(vi => {
+                    const sp = item.snapV[vi];
+                    if (!sp) return;
+                    tmp.set(sp[0] + pos.x, sp[1] + pos.y, sp[2] + pos.z);
+                    tmp.sub(pivot).applyQuaternion(quat).add(pivot);
+                    od.v[vi] = [tmp.x - pos.x, tmp.y - pos.y, tmp.z - pos.z];
+                });
+                rebuild(item.obj);
+            }
+            return deg;
+        }
+
         function setActionMode(nextMode, fromLoad = false) {
-            if (!['move', 'extrude', 'select'].includes(nextMode)) nextMode = 'move';
+            if (!['move', 'extrude', 'rotate', 'select'].includes(nextMode)) nextMode = 'move';
             actionMode = nextMode;
-            const btnMove = $('#modeMove'), btnExtrude = $('#modeExtrude'), btnSelect = $('#modeBoxSelect');
+            const btnMove = $('#modeMove'), btnExtrude = $('#modeExtrude'), btnRotate = $('#modeRotate'), btnSelect = $('#modeBoxSelect');
             if (btnMove) {
                 btnMove.classList.toggle('active', actionMode === 'move');
                 btnMove.classList.toggle('secondary', actionMode !== 'move');
@@ -2223,13 +3163,17 @@
                 btnExtrude.classList.toggle('active', actionMode === 'extrude');
                 btnExtrude.classList.toggle('secondary', actionMode !== 'extrude');
             }
+            if (btnRotate) {
+                btnRotate.classList.toggle('active', actionMode === 'rotate');
+                btnRotate.classList.toggle('secondary', actionMode !== 'rotate');
+            }
             if (btnSelect) {
                 btnSelect.classList.toggle('active', actionMode === 'select');
                 btnSelect.classList.toggle('secondary', actionMode !== 'select');
             }
             controls.mouseButtons.LEFT = (actionMode === 'select') ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
             if (!fromLoad) {
-                const labelMap = { move: '移動モード', extrude: '押出モード', select: '範囲選択モード' };
+                const labelMap = { move: '移動モード', extrude: '押出モード', rotate: '回転モード', select: '範囲選択モード' };
                 $('#status').textContent = `${labelMap[actionMode]}に切り替えました。`;
                 saveAllState();
             }
@@ -2297,13 +3241,239 @@
             rebuild(m);
             return extrudeState;
         }
+        function setupCtrlScaleState(e, hitMesh, hitFaceIndex, hitEdgeIndex, hitVertexIndex) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
+
+            // 1. Multiple objects or multi-vertex selection -> whole model(s) scaling around bottom-center
+            if (selectedObjects.size > 1 || (mode === 'vertex' && getTotalSelectedVertexCount() > 1)) {
+                const targetObjs = selectedObjects.size > 1
+                    ? [...selectedObjects].filter(o => o?.userData?.data?.v?.length)
+                    : [...selectedVerticesByObj.entries()].filter(([o, s]) => o?.userData?.data?.v?.length && s.size > 0).map(([o]) => o);
+                if (!targetObjs.length) return null;
+
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, minZ = Infinity, maxZ = -Infinity;
+                const items = targetObjs.map(obj => {
+                    const od = obj.userData.data;
+                    const vset = getObjectVertexSet(obj, false);
+                    const allSelected = (selectedObjects.size > 1) || (vset.size >= od.v.length);
+                    const targetVs = new Set();
+                    if (allSelected) {
+                        for (let i = 0; i < od.v.length; i++) targetVs.add(i);
+                    } else {
+                        vset.forEach(vi => { if (od.v[vi]) targetVs.add(vi); });
+                    }
+                    targetVs.forEach(vi => {
+                        const p = od.v[vi];
+                        const wx = p[0] + obj.position.x;
+                        const wy = p[1] + obj.position.y;
+                        const wz = p[2] + obj.position.z;
+                        if (wx < minX) minX = wx;
+                        if (wx > maxX) maxX = wx;
+                        if (wy < minY) minY = wy;
+                        if (wz < minZ) minZ = wz;
+                        if (wz > maxZ) maxZ = wz;
+                    });
+                    return {
+                        obj,
+                        targetVs,
+                        snapV: od.v.map(p => p.slice())
+                    };
+                });
+
+                const pivotWorld = new THREE.Vector3((minX + maxX) * 0.5, minY, (minZ + maxZ) * 0.5);
+                return {
+                    kind: 'model',
+                    label: targetObjs.length > 1 ? `モデル拡大縮小(${targetObjs.length}個)` : 'モデル拡大縮小',
+                    startX: sx,
+                    startY: sy,
+                    pivotWorld,
+                    items
+                };
+            }
+
+            if (!hitMesh || !hitMesh.userData?.data) return null;
+            const d = hitMesh.userData.data;
+
+            // 2. Selected Face(s) -> scale around center of selected face(s)
+            if (hitFaceIndex >= 0 && selected === hitMesh && selectedFaces.has(hitFaceIndex)) {
+                const faceIndices = selectedFaces.size ? [...selectedFaces] : [hitFaceIndex];
+                const targetVs = new Set();
+                faceIndices.forEach(fi => {
+                    const fc = d.f[fi];
+                    if (Array.isArray(fc)) fc.forEach(vi => { if (d.v[vi]) targetVs.add(vi); });
+                });
+                if (!targetVs.size) return null;
+                const centerLocal = new THREE.Vector3();
+                targetVs.forEach(vi => centerLocal.add(new THREE.Vector3(...d.v[vi])));
+                centerLocal.divideScalar(targetVs.size);
+                return {
+                    kind: 'face',
+                    label: faceIndices.length > 1 ? `面拡大縮小(${faceIndices.length}面)` : '面拡大縮小',
+                    startX: sx,
+                    startY: sy,
+                    pivotWorld: centerLocal.clone().add(hitMesh.position),
+                    items: [{
+                        obj: hitMesh,
+                        targetVs,
+                        snapV: d.v.map(p => p.slice())
+                    }]
+                };
+            }
+
+            // 3. Selected Edge(s) -> scale around center of selected edge(s)
+            if (hitEdgeIndex >= 0 && selected === hitMesh && selectedEdges.has(hitEdgeIndex)) {
+                const es = edgeList(d);
+                const edgeIndices = selectedEdges.size ? [...selectedEdges] : [hitEdgeIndex];
+                const targetVs = new Set();
+                edgeIndices.forEach(ei => {
+                    const pair = es[ei];
+                    if (pair) {
+                        if (d.v[pair[0]]) targetVs.add(pair[0]);
+                        if (d.v[pair[1]]) targetVs.add(pair[1]);
+                    }
+                });
+                if (!targetVs.size) return null;
+                const centerLocal = new THREE.Vector3();
+                targetVs.forEach(vi => centerLocal.add(new THREE.Vector3(...d.v[vi])));
+                centerLocal.divideScalar(targetVs.size);
+                return {
+                    kind: 'edge',
+                    label: edgeIndices.length > 1 ? `辺拡大縮小(${edgeIndices.length}辺)` : '辺拡大縮小',
+                    startX: sx,
+                    startY: sy,
+                    pivotWorld: centerLocal.clone().add(hitMesh.position),
+                    items: [{
+                        obj: hitMesh,
+                        targetVs,
+                        snapV: d.v.map(p => p.slice())
+                    }]
+                };
+            }
+
+            // 4. Whole single model scaling around bottom-center (when clicking already selected model or non-selected face/edge/vertex with Ctrl)
+            if (hitMesh.userData?.data?.v?.length) {
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, minZ = Infinity, maxZ = -Infinity;
+                const targetVs = new Set();
+                d.v.forEach((p, vi) => {
+                    targetVs.add(vi);
+                    const wx = p[0] + hitMesh.position.x;
+                    const wy = p[1] + hitMesh.position.y;
+                    const wz = p[2] + hitMesh.position.z;
+                    if (wx < minX) minX = wx;
+                    if (wx > maxX) maxX = wx;
+                    if (wy < minY) minY = wy;
+                    if (wz < minZ) minZ = wz;
+                    if (wz > maxZ) maxZ = wz;
+                });
+                const pivotWorld = new THREE.Vector3((minX + maxX) * 0.5, minY, (minZ + maxZ) * 0.5);
+                return {
+                    kind: 'model',
+                    label: 'モデル拡大縮小',
+                    startX: sx,
+                    startY: sy,
+                    pivotWorld,
+                    items: [{
+                        obj: hitMesh,
+                        targetVs,
+                        snapV: d.v.map(p => p.slice())
+                    }]
+                };
+            }
+            return null;
+        }
+
+        function applyCtrlScaleFactor(scaleState, rawFactor, useSnap) {
+            if (!scaleState) return 1;
+            let factor = rawFactor;
+            if (useSnap) {
+                const step = Math.max(0.05, gridSpacing * 0.25);
+                factor = Math.round(factor / step) * step;
+            }
+            factor = Math.max(0.05, Math.min(20, factor));
+            const pivot = scaleState.pivotWorld;
+            for (const item of scaleState.items) {
+                const od = item.obj.userData.data;
+                const pos = item.obj.position;
+                od.v = item.snapV.map(p => p.slice());
+                item.targetVs.forEach(vi => {
+                    const sp = item.snapV[vi];
+                    if (!sp) return;
+                    const wx = sp[0] + pos.x;
+                    const wy = sp[1] + pos.y;
+                    const wz = sp[2] + pos.z;
+                    const nwx = pivot.x + (wx - pivot.x) * factor;
+                    const nwy = pivot.y + (wy - pivot.y) * factor;
+                    const nwz = pivot.z + (wz - pivot.z) * factor;
+                    od.v[vi] = [nwx - pos.x, nwy - pos.y, nwz - pos.z];
+                });
+                rebuild(item.obj);
+            }
+            return factor;
+        }
+
         renderer.domElement.addEventListener('pointerdown', e => {
-            if (e.button !== 0) return; pointer(e); dragPointerStart.copy(mouse); dragMoved = false; emptyClickPending = false; shiftPlane = null; shiftAnchor = null; dragOriginalData = null; const add = e.ctrlKey || e.metaKey;
+            if (e.button !== 0) return; pointer(e); dragPointerStart.copy(mouse); dragMoved = false; emptyClickPending = false; shiftPlane = null; shiftAnchor = null; dragOriginalData = null; dragScaleState = null; dragRotateState = null; const add = e.ctrlKey || e.metaKey;
+
+            // Global shortcut: SHIFT + Drag initiates box selection in ANY mode (SHIFT+CTRL subtracts)
+            if (e.shiftKey) {
+                const rect = renderer.domElement.getBoundingClientRect();
+                boxSelectActive = true;
+                boxAdditive = add;
+                boxOpMode = add ? 'subtract' : 'replace';
+                boxStartX = boxCurX = e.clientX - rect.left;
+                boxStartY = boxCurY = e.clientY - rect.top;
+                controls.enabled = false;
+                return;
+            }
+
+            if (actionMode === 'rotate') {
+                // 1. 選択中モデルの辺クリック判定（回転軸の指定）
+                if (selected && edgeLines) {
+                    const es = edgeList(selected.userData.data);
+                    const edgeHits = ray.intersectObject(edgeLines);
+                    const ehit = edgeHits.find(h => {
+                        const ei = Math.floor(h.index / 2);
+                        const pair = es[ei];
+                        return pair && isEdgeVisible(selected, pair) && isWorldPointVisible(h.point, 0.06);
+                    });
+                    if (ehit) {
+                        const ei = Math.floor(ehit.index / 2);
+                        const rotCandidate = setupRotateState(e, selected, -1);
+                        if (rotCandidate) {
+                            dragRotateState = rotCandidate;
+                            dragOriginalData = { pendingRotateEdgeClick: { obj: selected, ei, add } };
+                            controls.enabled = false;
+                            return;
+                        }
+                    }
+                }
+
+                // 2. 面のクリック／ドラッグ判定
+                const hits = ray.intersectObjects(objects, false);
+                if (hits.length) {
+                    const h = hits[0], m = h.object, fi = m.geometry.userData.faceMap[h.faceIndex];
+                    const rotCandidate = setupRotateState(e, m, fi);
+                    if (rotCandidate) {
+                        dragRotateState = rotCandidate;
+                        dragOriginalData = { pendingRotateFaceClick: { obj: m, fi, add } };
+                        controls.enabled = false;
+                        return;
+                    }
+                } else {
+                    emptyClickPending = true;
+                    emptyClickX = e.clientX;
+                    emptyClickY = e.clientY;
+                }
+                return;
+            }
 
             if (actionMode === 'select') {
                 const rect = renderer.domElement.getBoundingClientRect();
                 boxSelectActive = true;
                 boxAdditive = add;
+                boxOpMode = add ? 'subtract' : 'replace';
                 boxStartX = boxCurX = e.clientX - rect.left;
                 boxStartY = boxCurY = e.clientY - rect.top;
                 controls.enabled = false;
@@ -2336,6 +3506,15 @@
 
                 if (bestHit) {
                     const { obj, vi, wp } = bestHit;
+                    if (add && actionMode === 'move') {
+                        const scaleCandidate = setupCtrlScaleState(e, obj, -1, -1, vi);
+                        if (scaleCandidate) {
+                            dragScaleState = scaleCandidate;
+                            dragOriginalData = { pendingCtrlVertexToggle: { obj, vi } };
+                            controls.enabled = false;
+                            return;
+                        }
+                    }
                     const multiActive = (selectedObjects.size > 1 || getTotalSelectedVertexCount() > 1);
                     const wasVertexSelected = getObjectVertexSet(obj, false).has(vi);
                     const alreadySelectedInGroup = wasVertexSelected && multiActive;
@@ -2385,6 +3564,15 @@
                 });
                 if (hit) {
                     let ei = Math.floor(hit.index / 2), ed = es[ei];
+                    if (add && actionMode === 'move') {
+                        const scaleCandidate = setupCtrlScaleState(e, selected, -1, ei, -1);
+                        if (scaleCandidate) {
+                            dragScaleState = scaleCandidate;
+                            dragOriginalData = { pendingCtrlEdgeToggle: { obj: selected, ei } };
+                            controls.enabled = false;
+                            return;
+                        }
+                    }
                     const multiActive = selectedObjects.size > 1;
                     const wasEdgeSelected = selectedEdges.has(ei);
                     pendingDeselect = (!add && wasEdgeSelected) ? { type: 'edge', obj: selected, index: ei } : null;
@@ -2418,6 +3606,15 @@
             const hits = ray.intersectObjects(objects, false);
             if (hits.length) {
                 let h = hits[0], m = h.object, fi = m.geometry.userData.faceMap[h.faceIndex];
+                if (add && actionMode === 'move') {
+                    const scaleCandidate = setupCtrlScaleState(e, m, fi, -1, -1);
+                    if (scaleCandidate) {
+                        dragScaleState = scaleCandidate;
+                        dragOriginalData = { pendingCtrlFaceToggle: { obj: m, fi } };
+                        controls.enabled = false;
+                        return;
+                    }
+                }
                 const isInMultiGroup = (selectedObjects.size > 1) && selectedObjects.has(m);
                 const wasAlreadySelected = (selected === m);
                 const wasFaceSelected = wasAlreadySelected && fi >= 0 && selectedFaces.has(fi);
@@ -2468,6 +3665,42 @@
             if (boxSelectActive) {
                 boxCurX = curX;
                 boxCurY = curY;
+                return;
+            }
+            if (dragRotateState) {
+                const dxPx = curX - dragRotateState.startX;
+                const dyPx = dragRotateState.startY - curY;
+                const distPx = Math.hypot(dxPx, dyPx);
+                if (distPx > 3) dragMoved = true;
+                if (dragMoved) {
+                    const rawDeg = (dxPx + dyPx) * 0.6;
+                    const appliedDeg = applyRotateAngle(dragRotateState, rawDeg);
+                    activeDragHud = {
+                        x: curX,
+                        y: curY,
+                        rotateLabel: dragRotateState.label,
+                        rotateDeg: appliedDeg
+                    };
+                }
+                return;
+            }
+            if (dragScaleState) {
+                const dxPx = curX - dragScaleState.startX;
+                const dyPx = dragScaleState.startY - curY;
+                const distPx = Math.hypot(dxPx, dyPx);
+                if (distPx > 3) dragMoved = true;
+                if (dragMoved) {
+                    const deltaPx = dxPx + dyPx;
+                    const rawFactor = Math.exp(deltaPx * 0.008);
+                    const useGridSnap = Boolean($('#gridSnap')?.checked);
+                    const factor = applyCtrlScaleFactor(dragScaleState, rawFactor, useGridSnap);
+                    activeDragHud = {
+                        x: curX,
+                        y: curY,
+                        scaleLabel: dragScaleState.label,
+                        scaleFactor: factor
+                    };
+                }
                 return;
             }
             if (dragVertex === null && dragFace === null && dragEdge === null) { activeDragHud = null; return; }
@@ -2587,13 +3820,137 @@
                     boxCurY = e.clientY - rect.top;
                 }
                 const dist = Math.hypot(boxCurX - boxStartX, boxCurY - boxStartY);
-                const add = boxAdditive || Boolean(e && (e.ctrlKey || e.metaKey));
+                const isSubtract = (boxOpMode === 'subtract') || Boolean(e && (e.ctrlKey || e.metaKey));
+                const opMode = isSubtract ? 'subtract' : 'replace';
                 boxSelectActive = false;
                 controls.enabled = true;
                 if (dist > 3) {
-                    applyBoxSelection(boxStartX, boxStartY, boxCurX, boxCurY, add);
-                } else if (!add) {
+                    const cx = e ? e.clientX : (renderer.domElement.getBoundingClientRect().left + boxCurX);
+                    const cy = e ? e.clientY : (renderer.domElement.getBoundingClientRect().top + boxCurY);
+                    showBoxSelectMenu(cx, cy, boxStartX, boxStartY, boxCurX, boxCurY, opMode);
+                } else if (opMode === 'replace') {
+                    hideBoxSelectMenu();
                     select(null);
+                }
+                return;
+            }
+            if (dragRotateState) {
+                const state = dragRotateState;
+                const didRot = dragMoved;
+                const pendingClick = dragOriginalData;
+                dragRotateState = null;
+                dragOriginalData = null;
+                dragMoved = false;
+                controls.enabled = true;
+                if (didRot) {
+                    for (const item of state.items) {
+                        fillBoundaryHoles(item.obj.userData.data);
+                        rebuild(item.obj);
+                    }
+                    record();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    $('#status').textContent = `${state.label}を実行しました。`;
+                } else if (e && e.type === 'pointerup' && pendingClick) {
+                    if (pendingClick.pendingRotateEdgeClick) {
+                        const { obj, ei, add } = pendingClick.pendingRotateEdgeClick;
+                        setMode('edge');
+                        if (selected !== obj) {
+                            select(obj, -1, -1, -1, false);
+                        }
+                        if (selectedEdges.has(ei)) {
+                            selectedEdges.delete(ei);
+                            edgeIndex = selectedEdges.size ? [...selectedEdges].at(-1) : -1;
+                        } else {
+                            if (!add) selectedEdges.clear();
+                            selectedEdges.add(ei);
+                            edgeIndex = ei;
+                        }
+                        refreshSelectionVisuals();
+                        syncNumericPanel();
+                        const fCnt = selectedFaces.size;
+                        const eCnt = selectedEdges.size;
+                        $('#status').textContent = eCnt === 1
+                            ? (fCnt > 0 ? `面(${fCnt}面)＋回転軸辺を1本指定しました（ドラッグでその辺を軸に回転）` : `モデルの回転軸辺を1本指定しました（ドラッグでその辺を軸に回転）`)
+                            : `辺選択を解除しました`;
+                    } else if (pendingClick.pendingRotateFaceClick) {
+                        const { obj, fi, add } = pendingClick.pendingRotateFaceClick;
+                        setMode('face');
+                        if (selected !== obj) {
+                            select(obj, -1, -1, -1, false);
+                            if (fi >= 0) {
+                                selectedFaces.add(fi);
+                                faceIndex = fi;
+                                refreshSelectionVisuals();
+                                syncNumericPanel();
+                            }
+                        } else if (fi >= 0) {
+                            if (selectedFaces.has(fi)) {
+                                selectedFaces.delete(fi);
+                                faceIndex = selectedFaces.size ? [...selectedFaces].at(-1) : -1;
+                            } else {
+                                if (!add) selectedFaces.clear();
+                                selectedFaces.add(fi);
+                                faceIndex = fi;
+                            }
+                            refreshSelectionVisuals();
+                            syncNumericPanel();
+                        }
+                        const fCnt = selectedFaces.size;
+                        const eCnt = selectedEdges.size;
+                        if (fCnt > 0) {
+                            $('#status').textContent = eCnt === 1
+                                ? `面(${fCnt}面)＋辺軸指定中（ドラッグで辺を軸に回転）`
+                                : `面(${fCnt}面)を選択中（ドラッグで面中心を軸に回転／辺クリックで辺軸指定）`;
+                        } else {
+                            $('#status').textContent = `面選択を解除しました（ドラッグでモデル全体を回転）`;
+                        }
+                    }
+                }
+                return;
+            }
+            if (dragScaleState) {
+                const state = dragScaleState;
+                const didScale = dragMoved;
+                const pendingToggle = dragOriginalData;
+                dragScaleState = null;
+                dragOriginalData = null;
+                dragMoved = false;
+                controls.enabled = true;
+                if (didScale) {
+                    for (const item of state.items) {
+                        fillBoundaryHoles(item.obj.userData.data);
+                        rebuild(item.obj);
+                    }
+                    record();
+                    refreshSelectionVisuals();
+                    syncNumericPanel();
+                    $('#status').textContent = `${state.label}を実行しました。`;
+                } else if (e && e.type === 'pointerup' && pendingToggle) {
+                    if (pendingToggle.pendingCtrlVertexToggle) {
+                        const { obj, vi } = pendingToggle.pendingCtrlVertexToggle;
+                        const multiActive = (selectedObjects.size > 1 || getTotalSelectedVertexCount() > 1);
+                        setMode('vertex');
+                        if (obj !== selected && !multiActive) select(obj, -1, -1, -1, false);
+                        if (obj !== selected && multiActive) {
+                            const vset = getObjectVertexSet(obj, true);
+                            if (vset.has(vi)) vset.delete(vi); else vset.add(vi);
+                            selected = obj;
+                            syncActiveObjectVertices();
+                            refreshSelectionVisuals();
+                            syncNumericPanel();
+                        } else {
+                            select(obj, -1, vi, -1, true);
+                        }
+                    } else if (pendingToggle.pendingCtrlEdgeToggle) {
+                        const { obj, ei } = pendingToggle.pendingCtrlEdgeToggle;
+                        setMode('edge');
+                        select(obj, -1, -1, ei, true);
+                    } else if (pendingToggle.pendingCtrlFaceToggle) {
+                        const { obj, fi } = pendingToggle.pendingCtrlFaceToggle;
+                        setMode('face');
+                        select(obj, fi, -1, -1, true);
+                    }
                 }
                 return;
             }
@@ -2650,6 +4007,7 @@
 
         $('#modeMove').onclick = () => setActionMode('move');
         $('#modeExtrude').onclick = () => setActionMode('extrude');
+        $('#modeRotate').onclick = () => setActionMode('rotate');
         $('#modeBoxSelect').onclick = () => setActionMode('select');
 
         function download(name, content, type) { let blob = new Blob([content], { type }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url) }
@@ -2906,16 +4264,67 @@
                 ctx2d.restore();
             }
 
+            if (dragRotateState && dragRotateState.pivotWorld) {
+                const spPivot = projectToScreen(dragRotateState.pivotWorld, w, h);
+                if (spPivot) {
+                    const px = Math.round(spPivot.x), py = Math.round(spPivot.y);
+                    ctx2d.save();
+                    ctx2d.strokeStyle = '#f43f5e';
+                    ctx2d.fillStyle = '#facc15';
+                    ctx2d.lineWidth = 2;
+                    ctx2d.beginPath();
+                    ctx2d.arc(px, py, 5, 0, Math.PI * 2);
+                    ctx2d.fill();
+                    ctx2d.stroke();
+                    if (dragRotateState.axisWorld) {
+                        const a0 = dragRotateState.pivotWorld.clone().addScaledVector(dragRotateState.axisWorld, -2.5);
+                        const a1 = dragRotateState.pivotWorld.clone().addScaledVector(dragRotateState.axisWorld, 2.5);
+                        ctx2d.beginPath();
+                        ctx2d.setLineDash([4, 3]);
+                        ctx2d.strokeStyle = '#facc15';
+                        drawClippedLine(a0, a1, w, h);
+                        ctx2d.stroke();
+                        ctx2d.setLineDash([]);
+                    }
+                    ctx2d.restore();
+                }
+            }
+            if (dragScaleState && dragScaleState.pivotWorld) {
+                const spPivot = projectToScreen(dragScaleState.pivotWorld, w, h);
+                if (spPivot) {
+                    const px = Math.round(spPivot.x), py = Math.round(spPivot.y);
+                    ctx2d.save();
+                    ctx2d.strokeStyle = '#38bdf8';
+                    ctx2d.fillStyle = '#facc15';
+                    ctx2d.lineWidth = 2;
+                    ctx2d.beginPath();
+                    ctx2d.arc(px, py, 5, 0, Math.PI * 2);
+                    ctx2d.fill();
+                    ctx2d.stroke();
+                    ctx2d.restore();
+                }
+            }
+
             if (activeDragHud) {
                 const fmt = n => {
                     const v = Math.abs(n) < 1e-4 ? 0 : Number(n.toFixed(2));
                     return (v > 0 ? '+' : '') + v.toFixed(2);
                 };
-                const lines = [
-                    `X: ${fmt(activeDragHud.dx)}`,
-                    `Y: ${fmt(activeDragHud.dy)}`,
-                    `Z: ${fmt(activeDragHud.dz)}`
-                ];
+                const lines = activeDragHud.rotateDeg !== undefined
+                    ? [
+                        `${activeDragHud.rotateLabel}`,
+                        `角度: ${activeDragHud.rotateDeg > 0 ? '+' : ''}${Number(activeDragHud.rotateDeg.toFixed(1))}° (${rotStepMode === 'fixed' ? '指定角' : 'FREE'})`
+                    ]
+                    : activeDragHud.scaleFactor !== undefined
+                    ? [
+                        `${activeDragHud.scaleLabel}`,
+                        `倍率: ${(activeDragHud.scaleFactor * 100).toFixed(0)}% (x${activeDragHud.scaleFactor.toFixed(2)})`
+                    ]
+                    : [
+                        `X: ${fmt(activeDragHud.dx)}`,
+                        `Y: ${fmt(activeDragHud.dy)}`,
+                        `Z: ${fmt(activeDragHud.dz)}`
+                    ];
                 ctx2d.save();
                 ctx2d.font = "11px 'Courier New',monospace";
                 const lineH = 14;
@@ -2936,9 +4345,13 @@
 
                 lines.forEach((txt, idx) => {
                     const ty = by + padY + (idx + 1) * lineH - 3;
-                    if (idx === 0) ctx2d.fillStyle = '#f87171';
-                    else if (idx === 1) ctx2d.fillStyle = '#4ade80';
-                    else ctx2d.fillStyle = '#60a5fa';
+                    if (activeDragHud.scaleFactor !== undefined || activeDragHud.rotateDeg !== undefined) {
+                        ctx2d.fillStyle = idx === 0 ? '#7dd3fc' : '#facc15';
+                    } else {
+                        if (idx === 0) ctx2d.fillStyle = '#f87171';
+                        else if (idx === 1) ctx2d.fillStyle = '#4ade80';
+                        else ctx2d.fillStyle = '#60a5fa';
+                    }
                     ctx2d.fillText(txt, bx + padX, ty);
                 });
                 ctx2d.restore();
@@ -2949,10 +4362,11 @@
                 const ry = Math.min(boxStartY, boxCurY);
                 const rw = Math.abs(boxCurX - boxStartX);
                 const rh = Math.abs(boxCurY - boxStartY);
+                const isSub = (boxOpMode === 'subtract');
                 ctx2d.save();
-                ctx2d.fillStyle = 'rgba(56,189,248,0.16)';
+                ctx2d.fillStyle = isSub ? 'rgba(248,113,113,0.18)' : 'rgba(56,189,248,0.16)';
                 ctx2d.fillRect(rx, ry, rw, rh);
-                ctx2d.strokeStyle = '#38bdf8';
+                ctx2d.strokeStyle = isSub ? '#f87171' : '#38bdf8';
                 ctx2d.lineWidth = 1;
                 ctx2d.setLineDash([4, 2]);
                 ctx2d.strokeRect(Math.round(rx) + 0.5, Math.round(ry) + 0.5, Math.max(1, Math.round(rw)), Math.max(1, Math.round(rh)));
@@ -2969,6 +4383,9 @@
                     mode,
                     actionMode,
                     colorPickerMode,
+                    rotStepMode,
+                    rotStepDeg: $('#rotStepDeg')?.value,
+                    ioDrawerOpen: Boolean($('#ioDrawer')?.open),
                     circleSegments: clampCircleSegments(segNum.value),
                     subdivV: $('#subdivV').value,
                     subdivH: $('#subdivH').value,
@@ -3033,6 +4450,15 @@
                 if (s.colorPickerMode !== undefined) {
                     setColorPickerMode(s.colorPickerMode, true);
                 }
+                if (s.rotStepDeg !== undefined && $('#rotStepDeg')) {
+                    $('#rotStepDeg').value = s.rotStepDeg;
+                }
+                if (s.rotStepMode !== undefined) {
+                    setRotStepMode(s.rotStepMode, true);
+                }
+                if (typeof s.ioDrawerOpen === 'boolean' && $('#ioDrawer')) {
+                    $('#ioDrawer').open = s.ioDrawerOpen;
+                }
                 if (s.vx !== undefined) $('#vx').value = s.vx;
                 if (s.vy !== undefined) $('#vy').value = s.vy;
                 if (s.vz !== undefined) $('#vz').value = s.vz;
@@ -3087,7 +4513,7 @@
                 if (s.mode && ['face', 'edge', 'vertex'].includes(s.mode)) {
                     mode = s.mode;
                 }
-                if (s.actionMode && ['move', 'extrude', 'select'].includes(s.actionMode)) {
+                if (s.actionMode && ['move', 'extrude', 'rotate', 'select'].includes(s.actionMode)) {
                     setActionMode(s.actionMode, true);
                 } else {
                     setActionMode('move', true);
@@ -3424,12 +4850,21 @@
         <button type="button" id="ctxSplitH">縦2分割◫</button>
         <button type="button" id="ctxExtrudeMenu"><span>面押し出し❒</span><span>▶</span></button>
         <button type="button" id="ctxMoveMenu"><span>面移動❐</span><span>▶</span></button>
+        <button type="button" id="ctxThickenMenu"><span>厚み</span><span>▶</span></button>
         <button type="button" id="ctxSelectModelMenu"><span>モデル選択</span><span>▶</span></button>
         <button type="button" id="ctxPaintFaceMenu"><span>面に色を塗る</span><span>▶</span></button>
         <button type="button" id="ctxPaintAllFacesMenu"><span>すべての面に色を塗る</span><span>▶</span></button>
         <button type="button" id="ctxPickFaceColor"><span>面の色を取得</span><span></span></button>
+        <button type="button" id="ctxDeleteSelection" style="color:#f87171;border-top:1px solid #334155"><span>削除（選択面・頂点）</span><span></span></button>
     </div>
     <div id="faceContextSubMenu" class="face-ctx-sub" role="menu"></div>
+
+    <div id="boxSelectMenu" class="face-ctx-menu" role="menu" style="min-width:170px">
+        <div class="ctx-title">範囲選択の対象</div>
+        <button type="button" id="boxSelVertex"><span>頂点選択</span><span></span></button>
+        <button type="button" id="boxSelEdge"><span>辺選択</span><span></span></button>
+        <button type="button" id="boxSelFace"><span>面選択</span><span></span></button>
+    </div>
 
 </body>
 
