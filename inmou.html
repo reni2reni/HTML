@@ -337,7 +337,7 @@
                     <button id="eraserToggleBtn" type="button" aria-pressed="false">消しゴム：OFF</button>
                     <div class="control-group"><label for="eraserSize">大きさ</label><input type="range" id="eraserSize"
                             min="2" max="160" value="30"><span class="val" id="eraserSizeVal">30</span></div>
-                    <div class="control-group"><label for="eraserBlur">ぼかし</label><input type="range" id="eraserBlur"
+                    <div class="control-group"><label for="eraserBlur">周辺ぼかし</label><input type="range" id="eraserBlur"
                             min="0" max="100" value="20"><span class="val" id="eraserBlurVal">20</span></div>
                 </div>
 
@@ -379,8 +379,8 @@
                         max="100" value="0"><span class="val" id="blueVal">0</span></div>
                 
                 <!-- ★追加：全体ぼかし (0=なし, 1〜50px) -->
-                <div class="control-group"><label for="globalBlur">全体ぼかし</label><input type="range" id="globalBlur" min="0" max="50"
-                        value="0"><span class="val" id="globalBlurVal">0</span></div>
+                <div class="control-group"><label for="globalBlur">全体ぼかし</label><input type="range" id="globalBlur" min="0.0" max="10"
+                        step="0.1" value="0"><span class="val" id="globalBlurVal">0</span></div>
                 
                 <!-- ★追加：毛全体の明るさ (-50% 〜 +50%) -->
                 <div class="control-group"><label for="hairBrightness">明るさ</label><input type="range" id="hairBrightness" min="-50"
